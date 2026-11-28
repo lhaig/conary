@@ -4253,7 +4253,7 @@ class BuildMSI(BuildAction):
         pkgfile = pkg.files[-1]
 
         # Upload the archive to the Windows Build Service to initiate the job.
-        pkgfile.path = open(archivePath)
+        pkgfile.path = open(archivePath, 'rb')
 
         # Trigger the MSI packaging job.
         pkg.capsule = pkg.HTTPData(
@@ -4279,7 +4279,7 @@ class BuildMSI(BuildAction):
 
         # Copy the MSI into the %(builddir)s
         msiPath = action._expandOnePath('%(name)s-%(version)s.msi', macros)
-        util.copyfileobj(msifh, open(msiPath, 'w'))
+        self._copyMSI(msifh, msiPath)
 
         # Add the MSI to the recipe
         self.recipe._addCapsule(msiPath, 'msi', self.package)
@@ -4309,6 +4309,12 @@ class BuildMSI(BuildAction):
 
         # Set the arguments.
         self.recipe.winHelper.msiArgs = self.msiArgs
+
+    @staticmethod
+    def _copyMSI(msifh, msiPath):
+        # the MSI is binary payload
+        with open(msiPath, 'wb') as outF:
+            util.copyfileobj(msifh, outF)
 
     def _getWBSClient(self):
         """

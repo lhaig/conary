@@ -274,7 +274,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
 
     def testReset(self):
 
-        class UncloseableFile(io.StringIO):
+        class UncloseableFile(io.BytesIO):
 
             def close(self):
                 assert(0)
@@ -284,11 +284,11 @@ class ChangeSetTest(rephelp.RepositoryHelper):
         otherCs = changeset.ChangeSet()
         otherCs.addFileContents("0pathId", "0fileId",
                                 changeset.ChangedFileTypes.file,
-                                filecontents.FromFile(UncloseableFile("foo")),
+                                filecontents.FromFile(UncloseableFile(b"foo")),
                                 1)
         otherCs.addFileContents("1pathId", "1fileId",
                                 changeset.ChangedFileTypes.file,
-                                filecontents.FromFile(UncloseableFile("foo")),
+                                filecontents.FromFile(UncloseableFile(b"foo")),
                                 0)
         otherCs.writeToFile(self.workDir + "/test1.ccs")
 

@@ -309,7 +309,7 @@ class HttpRequests(SimpleHTTPRequestHandler):
             self.send_error(410)
             return
 
-        out = open(path, "w")
+        out = open(path, "wb")
         try:
             if chunked:
                 while 1:

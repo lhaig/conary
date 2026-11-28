@@ -17,10 +17,7 @@
 
 import gzip
 import zlib
-try:
-    from io import StringIO
-except ImportError:
-    from io import StringIO
+from io import BytesIO
 
 from conary.repository import errors, repository, datastore
 from conary.lib import digestlib
@@ -235,7 +232,7 @@ class SqlDataStore(datastore.AbstractDataStore):
         cu.execute("SELECT data FROM DataStore WHERE hash=?", hash)
         data = next(cu)[0]
         data = zlib.decompress(data)
-        return StringIO(data)
+        return BytesIO(data)
 
     def removeFile(self, hash):
         self.decrementCount(hash)

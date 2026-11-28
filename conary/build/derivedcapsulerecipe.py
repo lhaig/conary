@@ -40,6 +40,12 @@ class AbstractDerivedCapsuleRecipe(AbstractCapsuleRecipe):
     _isDerived = True
     parentVersion = None
 
+    @staticmethod
+    def _saveCapsule(capFileObj, capPath):
+        # the capsule is binary payload
+        with open(capPath, 'wb') as outFile:
+            shutil.copyfileobj(capFileObj, outFile)
+
     def _expandChangeset(self, cs):
         exploder = DerivedChangesetExploder(self, cs, self.macros.destdir)
 
@@ -177,9 +183,7 @@ class AbstractDerivedCapsuleRecipe(AbstractCapsuleRecipe):
                     util.mkdirChain(capDir)
                     capPath = '/'.join((capDir,
                                             h[rpmhelper.NAME] + '.rpm'))
-                    outFile = open(capPath,'w')
-                    ret = shutil.copyfileobj(capFileObj, outFile)
-                    outFile.close()
+                    self._saveCapsule(capFileObj, capPath)
 
                     self._addCapsule(capPath, trv.troveInfo.capsule.type(),
                                      trv.name())

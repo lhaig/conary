@@ -716,9 +716,9 @@ class RecipeLoader(RecipeLoaderFromString):
                  buildFlavor=None, db=None, overrides = None,
                  factory = False, objDict = {}):
         try:
-            f = open(filename)
-            codeString = f.read()
-            f.close()
+            # bytes: compile() honours a PEP 263 coding cookie, as on Py2
+            with open(filename, 'rb') as f:
+                codeString = f.read()
         except Exception as err:
             raise builderrors.LoadRecipeError('unable to load recipe file %s:\n%s' % (filename, err)).with_traceback(sys.exc_info()[2])
 
@@ -807,7 +807,7 @@ class RecipeLoaderFromSourceTrove(RecipeLoader):
 
         (fd, recipeFile) = tempfile.mkstemp(".recipe", 'temp-%s-' %name,
                                             dir=cfg.tmpDir)
-        outF = os.fdopen(fd, "w")
+        outF = os.fdopen(fd, "wb")
 
         inF = getFileFunction(repos, match[0], match[1], recipePath)
 
@@ -1202,8 +1202,8 @@ class RecipeLoaderFromSourceDirectory(RecipeLoaderFromSourceTrove):
                  buildFlavor = None, labelPath = None, parentDir = None):
         def getFile(repos, fileId, fileVersion, path):
             if parentDir:
-                return open(os.sep.join((parentDir, path)))
-            return open(path)
+                return open(os.sep.join((parentDir, path)), 'rb')
+            return open(path, 'rb')
 
         if parentDir is None:
             parentDir = os.getcwd()
