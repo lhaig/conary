@@ -1711,6 +1711,9 @@ class XMLRPCUnmarshaller(xmlrpc.client.Unmarshaller):
     dispatch = xmlrpc.client.Unmarshaller.dispatch.copy()
     def end_base64(self, data):
         value = xmlrpc.client.Binary()
+        # Binary.decode took str up to 3.14 and takes bytes from 3.15 on
+        if isinstance(data, str):
+            data = data.encode('ascii')
         value.decode(data)
         self.append(value.data)
         self._value = 0

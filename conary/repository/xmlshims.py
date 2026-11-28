@@ -69,7 +69,7 @@ class NetworkConvertors(object):
         return sha1helper.toBase64(path)
 
     def toPath(self, path):
-        return sha1helper.fromBase64(path)
+        return sha1helper.toStr(sha1helper.fromBase64(path))
 
     def fromBranch(self, b):
         return b.asString()

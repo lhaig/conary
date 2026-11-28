@@ -2065,7 +2065,7 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
         def _lookupIds(cu, itemList, selectQlist):
             schema.resetTable(cu, "tmpPaths")
             cu.executemany("insert into tmpPaths (path) values (?)",
-                    [(cu.binary(x),) for x in itemList],
+                    [(cu.binary(os.fsencode(x)),) for x in itemList],
                     start_transaction=False)
             self.db.analyze("tmpPaths")
             schema.resetTable(cu, "tmpId")
@@ -2120,8 +2120,11 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
         """ % (prefixQuery,))
         ids = {}
         for (pathId, dirname, basename, version, fileId, timeStamp) in cu:
-            encodedPath = self.fromPath( os.path.join(cu.frombinary(dirname),
-                cu.frombinary(basename)) )
+            # Dirnames/Basenames hold raw bytes; fromPath (toBase64) encodes
+            # utf-8/surrogateescape, which equals fsencode on a UTF-8 fs.
+            encodedPath = self.fromPath(os.path.join(
+                os.fsdecode(cu.frombinary(dirname)),
+                os.fsdecode(cu.frombinary(basename))))
             currVal = ids.get(encodedPath, None)
             newVal = (cu.frombinary(pathId), version, cu.frombinary(fileId))
             if currVal is None:
@@ -2219,13 +2222,17 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
 
         schema.resetTable(cu, 'tmpFilePaths')
         for row, path in enumerate(pathList):
-            if not isinstance(path, str):
+            # Non-ASCII paths arrive as bytes (XML-RPC base64), ASCII as str.
+            if not isinstance(path, (str, bytes)):
                 # Somebody's broken script sends requests where the paths are
                 # lists, so handle that without throwing an exception.
                 return {}
             dirname, basename = os.path.split(path)
+            # path columns are BLOBs; a str would never match on SQLite
             cu.execute("INSERT INTO tmpFilePaths (row, dirname, basename) VALUES (?, ?, ?)",
-                       (row, dirname, basename), start_transaction=False)
+                       (row, cu.binary(os.fsencode(dirname)),
+                        cu.binary(os.fsencode(basename))),
+                       start_transaction=False)
         self.db.analyze("tmpFilePaths")
 
         query = """

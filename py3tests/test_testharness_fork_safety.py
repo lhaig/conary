@@ -112,7 +112,10 @@ def test_child_does_not_stop_parent_wsgi_server(server):
     assert _fetch(server) == b'ok'
 
 
-def test_wsgi_cleanup_runs_in_creating_pid(server):
+def test_wsgi_cleanup_runs_in_creating_pid(server, monkeypatch):
+    # _killAll stops every live server; confine it to this test's server so
+    # servers other tests started in this process stay up.
+    monkeypatch.setattr(wsgi_server, '_live', [server])
     proc = server.process
     wsgi_server._killAll()
     assert proc.poll() is not None
