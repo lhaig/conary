@@ -417,6 +417,10 @@ class StringsStream(list, InfoStream):
     Stores list of arbitrary strings
     """
 
+    # Python 3's list.copy() would shadow InfoStream.copy() and return a
+    # plain list
+    copy = InfoStream.copy
+
     def set(self, val):
         assert(type(val) is str)
         if val not in self:
@@ -486,6 +490,9 @@ class OrderedBinaryStringsStream(StringsStream):
             self.append(s)
 
 class ReferencedTroveList(list, InfoStream):
+
+    # list.copy() would shadow InfoStream.copy() on Python 3
+    copy = InfoStream.copy
 
     def freeze(self, skipSet = None):
         l = []
