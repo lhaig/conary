@@ -609,3 +609,17 @@ PATTERN: testing - Errors and duplicate ids reappearing in one module after a fi
 - py3tests 1309 passed; compile gate clean. Review MINOR.
 
 PATTERN: py3-port - Before "fixing" a None that reaches a Py3-tightened function, check whether the None is by design (schema NULL) and what Py2 did with it; restore the Py2 behaviour at the reader.
+
+## 2026-11-28 - task 3.32 DONE
+
+- Path lookups: netserver getPackageBranchPathIds and getTrovesByPaths fsencode str paths for the BLOB columns and fsdecode
+  them back; xmlshims.toPath returns str; XMLRPCUnmarshaller.end_base64 accepts str on Python 3.15. b00a47988.
+  Run tmp/baseline-20261128-t332: 1697 pass / 944 fail / 169 skip (t331 1509). InternalServerError 282 -> 9.
+- Top signatures: CookError _callSetup 146 (3.34), files.freeze 143 (3.33), util.copyfileobj 102 (3.35), streams.diff 50,
+  localrep.openFile 43, files.restore 37, base_drv.close ProgrammingError 21.
+- py3tests 1319 passed; compile gate clean. Review MINOR.
+
+PATTERN: bytes/str - XML-RPC base64 round trip: non-ASCII str args arrive at the server as bytes, ASCII as str; server code taking client paths accepts both and os.fsencode's.
+PATTERN: py3-port - Python 3.15 xmlrpc.client.Binary.decode takes bytes only; util.XMLRPCUnmarshaller.end_base64 encodes str first.
+PATTERN: testing - In SQLite a TEXT value never equals a BLOB; a raw str bind against a path BLOB column silently matches nothing, so grep joins as well as cu.binary.
+PATTERN: testing - A broad try/except pytest.skip in a test hides regressions; assert instead.
