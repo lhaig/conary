@@ -633,3 +633,16 @@ PATTERN: testing - A broad try/except pytest.skip in a test hides regressions; a
 - py3tests 1324 passed; compile gate clean. Review PASS.
 
 PATTERN: py3-port - Py3 added list.copy(); classes like (list, InfoStream) resolve .copy() to the builtin ahead of the mixin; pin the mixin method instead of reordering bases.
+
+## 2026-11-29 - task 3.34 DONE
+
+- BuildCommand pins addArgs = action.Action.addArgs (Py2 old-style depth-first lookup; C3 picked ShellCommand.addArgs
+  before ShellCommand.__init__ set self.args); removed string-module uses replaced. c0776b5a2.
+  Run tmp/baseline-20261128-t334: 1776 pass / 865 fail / 169 skip (t333 1735). CookError _callSetup 146 -> 0.
+- Top signatures: util.copyfileobj 115 (3.35), files.ThawFile 77, streams.diff 50, files.restore 49, util._handle_rc 49,
+  localrep.openFile 47, fixeddifflib.unified_diff 32.
+- py3tests 1343 passed; compile gate clean. Review MINOR. The orchestrator's diagnosis was wrong; the advisor plan caught it.
+
+PATTERN: py3-port - Py2 old-style classes resolve methods depth-first; Py3 uses C3. Pin the Py2 resolution on the subclass instead of reordering bases.
+PATTERN: testing - Reproduce the reported traceback before fixing; an orchestrator diagnosis can be wrong.
+PATTERN: py3-port - Removed string-module names include attributes (string.uppercase); .kid templates are invisible to the compile gate and pyflakes.
