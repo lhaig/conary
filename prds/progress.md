@@ -623,3 +623,13 @@ PATTERN: bytes/str - XML-RPC base64 round trip: non-ASCII str args arrive at the
 PATTERN: py3-port - Python 3.15 xmlrpc.client.Binary.decode takes bytes only; util.XMLRPCUnmarshaller.end_base64 encodes str first.
 PATTERN: testing - In SQLite a TEXT value never equals a BLOB; a raw str bind against a path BLOB column silently matches nothing, so grep joins as well as cu.binary.
 PATTERN: testing - A broad try/except pytest.skip in a test hides regressions; assert instead.
+
+## 2026-11-28 - task 3.33 DONE
+
+- StringsStream/ReferencedTroveList: Python 3 list.copy() shadowed InfoStream.copy(); pinned copy = InfoStream.copy. 6a952b04e.
+  Run tmp/baseline-20261128-t333: 1735 pass / 906 fail / 169 skip (t332 1697). files.freeze 143 -> 0.
+- Top signatures: CookError _callSetup 146 (3.34), util.copyfileobj 102 (3.35), files.ThawFile AssertionError 76
+  (update.py:895 bytes[0] == '\x01', new), streams.diff 50, localrep.openFile 43, files.restore 37.
+- py3tests 1324 passed; compile gate clean. Review PASS.
+
+PATTERN: py3-port - Py3 added list.copy(); classes like (list, InfoStream) resolve .copy() to the builtin ahead of the mixin; pin the mixin method instead of reordering bases.
