@@ -27,7 +27,7 @@ from urllib import quote
         <div id="inner">
             <h2>Repository Browser</h2>
 
-            <span py:for="l in string.uppercase" py:strip="True">
+            <span py:for="l in string.ascii_uppercase" py:strip="True">
                 <span py:if="totals[l]"><a href="browse?char=${l}" title="${totals[l]} trove(s)">${l}</a> |
                 </span>
             </span>

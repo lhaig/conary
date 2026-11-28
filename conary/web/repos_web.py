@@ -187,7 +187,7 @@ class ReposWeb(object):
 
         # keep a running total of each letter we see so that the display
         # code can skip letters that have no troves
-        totals = dict.fromkeys(list(string.digits) + list(string.uppercase), 0)
+        totals = dict.fromkeys(list(string.digits) + list(string.ascii_uppercase), 0)
         packages = []
         components = {}
 
@@ -198,7 +198,7 @@ class ReposWeb(object):
         for trv in troves:
             totals[trv[0].upper()] += 1
         if defaultPage:
-            for x in string.uppercase:
+            for x in string.ascii_uppercase:
                 if totals[x]:
                     char = x
                     break

@@ -22,7 +22,6 @@ import pdb
 import os
 import re
 import socket
-import string
 import sys
 import tempfile
 import traceback
@@ -183,7 +182,7 @@ class Epdb(pdb.Pdb):
         if self._tb:
             lines = traceback.format_exception(self._exc_type, self._exc_msg, 
                                                self._tb)
-            extracontent = string.joinfields(lines, "")
+            extracontent = ''.join(lines)
         epdb_stackutil.mailStack(frame, tolist, sender + '@' + host, subject,
                             extracontent)
         print("Mailed stack to %s" % tolist)

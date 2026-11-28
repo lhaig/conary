@@ -168,6 +168,10 @@ class BuildCommand(BuildAction, action.ShellCommand):
     Pure virtual class which implements the do method,
     based on the shell command built from a template.
     """
+    # Python 2's old-style lookup order resolved addArgs to Action.addArgs;
+    # C3 would pick ShellCommand.addArgs before ShellCommand.__init__ ran.
+    addArgs = action.Action.addArgs
+
     def __init__(self, recipe, *args, **keywords):
         # enforce pure virtual status
         assert(self.__class__ is not BuildCommand)

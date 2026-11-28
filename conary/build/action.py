@@ -24,7 +24,6 @@ import os
 import re
 import shlex
 import sys
-import string
 import traceback
 
 from conary.lib import debugger, log, util
@@ -151,7 +150,7 @@ def genExcepthook(self):
         sys.excepthook = sys.__excepthook__
         if cfg.debugRecipeExceptions:
             lines = traceback.format_exception(type, exc_msg, tb)
-            print(string.joinfields(lines, ""))
+            print(''.join(lines))
         if self.linenum is not None:
             prefix = "%s:%s:" % (self.file, self.linenum)
             prefix_len = len(prefix)
@@ -400,7 +399,7 @@ class ShellCommand(RecipeAction):
         assert(self.__class__ is not ShellCommand)
         self.recipe = recipe
         self.arglist = args
-        self.args = string.join(args)
+        self.args = ' '.join(args)
         # fill in anything in the template that might be specified
         # as a keyword.  Keywords only because a part of this class
         # instance's dictionary if Action._applyDefaults is called.
@@ -415,7 +414,7 @@ class ShellCommand(RecipeAction):
 
     def addArgs(self, *args, **keywords):
         # append new arguments as well as include keywords
-        self.args = self.args + string.join(args)
+        self.args = self.args + ' '.join(args)
         RecipeAction.addArgs(self, *args, **keywords)
 
 

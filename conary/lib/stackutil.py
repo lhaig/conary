@@ -20,7 +20,6 @@
 import inspect
 import smtplib
 import sys
-import string
 import tempfile
 import traceback
 import xmlrpc.client
@@ -51,7 +50,7 @@ def printTraceBack(tb=None, output=sys.stderr, exc_type=None, exc_msg=None):
         output.write('\n\n')
 
     lines = traceback.format_exception(exc_type, exc_msg, tb)
-    output.write(string.joinfields(lines, ""))
+    output.write(''.join(lines))
 
     while tb:
         _printFrame(tb.tb_frame, output=output)

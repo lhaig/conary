@@ -306,7 +306,7 @@ def find(s, subs, start=0):
     ret = -1
     found = None
     for sub in subs:
-        this = string.find(s, sub, start)
+        this = s.find(sub, start)
         if this > -1 and ( ret < 0 or this < ret):
             ret = this
             found = s[this:this+1]
