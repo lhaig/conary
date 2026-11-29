@@ -17,6 +17,7 @@
 
 import base64
 import bz2
+import codecs
 import io
 import errno
 import gzip
@@ -30,6 +31,7 @@ import threading
 import time
 from xml.sax import saxutils
 from conary.errors import ConaryError
+from conary.lib import sha1helper
 
 try:
     import fcntl
@@ -40,6 +42,9 @@ except ImportError:
 
 
 BUFFER=1024*4096
+# _becomeLogSlave dup2's the pty onto fd 1; sys.stdout may be a wrapper
+# (pytest capture, the test harness) whose fileno() is some other fd.
+STDOUT_FD = 1
 
 MARKER, FREETEXT, NEWLINE, CARRIAGE_RETURN, COMMAND, CLOSE = list(range(6))
 
@@ -73,10 +78,12 @@ def openPath(path):
 
     # The writers emit str; the compressed files take bytes, so wrap them.
     if path.endswith('.bz2'):
-        return io.TextIOWrapper(BZ2File(path, 'w'), encoding='utf-8')
+        return io.TextIOWrapper(BZ2File(path, 'w'), encoding='utf-8',
+                                errors='surrogateescape')
     if path.endswith('.gz'):
-        return io.TextIOWrapper(gzip.GzipFile(path, 'w'), encoding='utf-8')
-    return open(path, 'w', encoding='utf-8')
+        return io.TextIOWrapper(gzip.GzipFile(path, 'w'), encoding='utf-8',
+                                errors='surrogateescape')
+    return open(path, 'w', encoding='utf-8', errors='surrogateescape')
 
 
 class Lexer(object):
@@ -448,6 +455,11 @@ class StreamLogWriter(LogWriter):
     def start(self):
         if not self.stream:
             self.stream = sys.stdout
+            # build output need not be valid UTF-8; never die on it
+            try:
+                self.stream.reconfigure(errors='surrogateescape')
+            except AttributeError:
+                pass
 
     def freetext(self, text):
         if not self.data.__dict__.get('hideLog'):
@@ -517,7 +529,8 @@ class SubscriptionLogWriter(LogWriter):
     def start(self):
         # do not use openPath because this file needs 'a' for
         # immediate synchronize()
-        self.stream = open(self.path, 'a')
+        self.stream = open(self.path, 'a', encoding='utf-8',
+                           errors='surrogateescape')
         self.logging = True
 
     def freetext(self, text):
@@ -588,7 +601,9 @@ class Logger:
         # confidence.
         if not termios:
             raise RuntimeError("The build logger requires the termios module")
-        self.marker = base64.b64encode(os.urandom(42))
+        # str: the pipe carries bytes, encoded in command()/write() and
+        # decoded once in _ChildLogger.log()
+        self.marker = base64.b64encode(os.urandom(42)).decode('ascii')
         self.lexer = Lexer(self.marker)
         for writer in writers:
             self.lexer.registerCallback(writer.handleToken)
@@ -614,11 +629,11 @@ class Logger:
         sys.stdout.flush()
         sys.stderr.flush()
         msg = "\n%s %s\n" % (self.marker, cmdStr)
-        os.write(sys.stdout.fileno(), msg)
+        os.write(STDOUT_FD, sha1helper.toBytes(msg))
 
     def write(self, *msgs):
         for msg in msgs:
-            os.write(sys.stdout.fileno(), msg)
+            os.write(STDOUT_FD, sha1helper.toBytes(msg))
 
     def flush(self):
         sys.stdout.flush()
@@ -879,8 +894,9 @@ class _ChildLogger:
         # set some local variables that are reused often within the loop
         ptyFd = self.ptyFd
         lexer = self.lexer
-        stdin = sys.stdin.fileno()
-        unLogged = ''
+        # fd 0 itself: sys.stdin may be a pseudofile with no fileno()
+        stdin = 0
+        decoder = codecs.getincrementaldecoder('utf-8')('surrogateescape')
 
         pollObj = select.poll()
         pollObj.register(ptyFd, select.POLLIN)
@@ -918,7 +934,7 @@ class _ChildLogger:
                         # due to a SIGWINCH signal.  Raise any other error
                         raise
                 else:
-                    lexer.write(output)
+                    lexer.write(decoder.decode(output))
 
             if stdin in read:
                 # read input from stdin, and pass to
@@ -940,3 +956,8 @@ class _ChildLogger:
             #   disable sigwinch to ensure the window width expected in logs is standardized
             #   self._resizeTerminal()
                 sigwinch = []
+
+        # a trailing partial character is passed on as surrogate escapes
+        tail = decoder.decode(b'', final=True)
+        if tail:
+            lexer.write(tail)
