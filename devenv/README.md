@@ -13,7 +13,8 @@ with this checkout bind-mounted at `/src` (also the working directory).
 - A TTY is allocated only when stdin is a terminal, so `devenv/run` works in
   pipes and scripts.
 - The image provides Fedora's python3 (3.15, meets the >= 3.12 floor),
-  python3.11 (only for lib2to3), gcc, make, git, Cython 3, pytest, pyflakes and
+  python3.11 (only for lib2to3), gcc, glibc-static (test recipes link
+  with -static), make, git, Cython 3, pytest, pyflakes and
   openssl/zlib/sqlite/libelf headers.
 - Non-root by default: `devenv/run` always passes `--user $(id -u):$(id -g)` and
   `HOME=/tmp`, on macOS as well as Linux, so files written to the bind mount belong to
