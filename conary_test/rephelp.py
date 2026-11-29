@@ -31,6 +31,7 @@ import socket
 import stat
 import io
 import subprocess
+import tempfile
 import sys
 import time
 import traceback
@@ -64,6 +65,11 @@ from conary.lib import openpgpkey
 from conary.lib import sha1helper
 from conary.lib import util
 from conary.local import database
+from conary.local import rpmcapsule
+
+# The archive RPM fixtures predate rpm 6 digests; skip rpm's own verify in
+# tests only (production keeps it, see rpmcapsule.SKIP_RPM_VERIFY).
+rpmcapsule.SKIP_RPM_VERIFY = True
 from conary.repository import changeset, filecontents, trovesource
 from conary.repository import searchsource
 from conary.server.server import SecureHTTPServer, makeServerContext
@@ -1393,7 +1399,8 @@ class RepositoryHelper(testhelp.TestCase):
                 assert(capsule.endswith('.rpm'))
                 f = files.FileFromFilesystem(capsule,
                                              trove.CAPSULE_PATHID)
-                hdr = rpmhelper.readHeader(open(capsule))
+                with open(capsule, 'rb') as capFile:
+                    hdr = rpmhelper.readHeader(capFile)
                 t.addRpmCapsule(os.path.basename(capsule),
                                 troveVersion,
                                 f.fileId(), hdr)
@@ -1603,17 +1610,30 @@ class RepositoryHelper(testhelp.TestCase):
         if rpmPath[0] != '/':
             rpmPath = resources.get_archive(rpmPath)
 
-        f = open(rpmPath, "r")
+        f = open(rpmPath, "rb")
         h = rpmhelper.readHeader(f)
         expandDir = self.workDir + '/rpm'
         if os.path.exists(expandDir):
             shutil.rmtree(expandDir)
         os.mkdir(expandDir)
 
-        p = os.popen("cd %s; cpio --quiet -iumd" % (expandDir, ), "w")
-        rpmhelper.extractRpmPayload(f, p)
-        p.close()
-        f.close()
+        # Device nodes cannot be created as a non-root user; their
+        # contents are never read, so only other cpio errors are fatal.
+        with tempfile.TemporaryFile() as errFile:
+            p = subprocess.Popen(['cpio', '--quiet', '-iumd'], cwd=expandDir,
+                                 stdin=subprocess.PIPE, stderr=errFile)
+            try:
+                rpmhelper.extractRpmPayload(f, p.stdin)
+            finally:
+                p.stdin.close()
+                rc = p.wait()
+                f.close()
+            errFile.seek(0)
+            errors = [x for x in errFile.read().decode(
+                          'utf-8', 'replace').splitlines()
+                      if x and 'Cannot mknod' not in x]
+        assert rc == 0 or (rc == 2 and not errors), \
+            'cpio exited with status %d: %s' % (rc, errors)
 
         fl = []
         for path, mode, flags, linksTo, fileColor, rdev in zip(
@@ -1644,7 +1664,7 @@ class RepositoryHelper(testhelp.TestCase):
                         # and config
                         isConfig = False
                     else:
-                        contents = open(expandDir + path)
+                        contents = open(expandDir + path, 'rb')
 
                     if fileColor == 2:
                         req = 'abi: ELF64(SysV x86_64)'

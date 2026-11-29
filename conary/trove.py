@@ -1069,9 +1069,9 @@ class SingleRpmObsolete(CmpMixin, streams.StreamSet):
 
     ignoreUnknown = streams.PRESERVE_UNKNOWN
     streamDict = {
-        _RPM_OBSOLETE_NAME    : (DYNAMIC, streams.StringStream, 'name' ),
+        _RPM_OBSOLETE_NAME    : (DYNAMIC, streams.TextStream,   'name' ),
         _RPM_OBSOLETE_FLAGS   : (DYNAMIC, streams.IntStream,    'flags' ),
-        _RPM_OBSOLETE_VERSION : (DYNAMIC, streams.StringStream, 'version' )
+        _RPM_OBSOLETE_VERSION : (DYNAMIC, streams.TextStream,   'version' )
 
     }
 
@@ -1102,10 +1102,10 @@ class RpmObsoletes(streams.StreamCollection):
 class TroveRpmCapsule(streams.StreamSet):
     ignoreUnknown = streams.PRESERVE_UNKNOWN
     streamDict = {
-        _TROVECAPSULE_RPM_NAME    : (DYNAMIC, streams.StringStream, 'name' ),
-        _TROVECAPSULE_RPM_VERSION : (DYNAMIC, streams.StringStream, 'version' ),
-        _TROVECAPSULE_RPM_RELEASE : (DYNAMIC, streams.StringStream, 'release' ),
-        _TROVECAPSULE_RPM_ARCH    : (DYNAMIC, streams.StringStream, 'arch' ),
+        _TROVECAPSULE_RPM_NAME    : (DYNAMIC, streams.TextStream, 'name' ),
+        _TROVECAPSULE_RPM_VERSION : (DYNAMIC, streams.TextStream, 'version' ),
+        _TROVECAPSULE_RPM_RELEASE : (DYNAMIC, streams.TextStream, 'release' ),
+        _TROVECAPSULE_RPM_ARCH    : (DYNAMIC, streams.TextStream, 'arch' ),
         _TROVECAPSULE_RPM_EPOCH   : (DYNAMIC, streams.IntStream,    'epoch' ),
         _TROVECAPSULE_RPM_OBSOLETES:(DYNAMIC, RpmObsoletes,         'obsoletes' ),
         _TROVECAPSULE_RPM_SHA1HEADER: (DYNAMIC, streams.AbsoluteSha1Stream, 'sha1header' ),
@@ -1195,7 +1195,7 @@ class TroveWimCapsule(streams.StreamSet):
 class TroveCapsule(streams.StreamSet):
     ignoreUnknown = streams.PRESERVE_UNKNOWN
     streamDict = {
-        _TROVECAPSULE_TYPE     : (SMALL, streams.StringStream, 'type'),
+        _TROVECAPSULE_TYPE     : (SMALL, streams.TextStream, 'type'),
         _TROVECAPSULE_RPM      : (SMALL, TroveRpmCapsule,         'rpm'  ),
         _TROVECAPSULE_MSI      : (SMALL, TroveMsiCapsule,         'msi'  ),
         _TROVECAPSULE_WIM      : (SMALL, TroveWimCapsule,         'wim'  ),

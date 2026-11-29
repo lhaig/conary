@@ -15,16 +15,14 @@
 #
 
 
-import ctypes
-import inspect, itertools, re, rpm, os, pwd, stat, tempfile
-from ctypes import c_void_p, c_long, c_int
+import inspect, itertools, rpm, os, pwd, stat, tempfile
 
 from conary import files, trove
 from conary import rpmhelper
 from conary import versions
 from conary.conaryclient import filetypes
 from conary.deps import deps
-from conary.lib import elf, util, log
+from conary.lib import util, log
 from conary.lib import sha1helper
 from conary.lib.compat import namedtuple
 from conary.local import capsules
@@ -32,6 +30,23 @@ from conary.local.capsules import SingleCapsuleOperation
 from conary.local import errors
 from conary.repository import changeset
 from conary.repository import filecontents
+
+# rpm's own digest and signature verification stays on. The conary_test
+# harness turns it off because rpm 6 rejects its 2008-era fixture RPMs as
+# having no digest (user decision 2026-11-29: tests only).
+SKIP_RPM_VERIFY = False
+
+
+def rpmProbFilter():
+    flags = (rpm.RPMPROB_FILTER_IGNOREOS        |
+             rpm.RPMPROB_FILTER_IGNOREARCH      |
+             rpm.RPMPROB_FILTER_REPLACEPKG      |
+             rpm.RPMPROB_FILTER_REPLACENEWFILES |
+             rpm.RPMPROB_FILTER_REPLACEOLDFILES |
+             rpm.RPMPROB_FILTER_OLDPACKAGE)
+    if SKIP_RPM_VERIFY:
+        flags |= rpm.RPMPROB_FILTER_VERIFY
+    return flags
 
 
 try:
@@ -62,12 +77,12 @@ class Callback:
 
     def flushRpmLog(self):
         s = os.read(self.logFd, 50000)
-        data = ''
+        data = b''
         while s:
             data += s
             s = os.read(self.logFd, 50000)
 
-        lines = data.split('\n')
+        lines = sha1helper.toStr(data).split('\n')
         if not lines:
             return
 
@@ -208,12 +223,7 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
         ts.setFlags(tsFlags)
 
         # we use a pretty heavy hammer
-        ts.setProbFilter(rpm.RPMPROB_FILTER_IGNOREOS        |
-                         rpm.RPMPROB_FILTER_IGNOREARCH      |
-                         rpm.RPMPROB_FILTER_REPLACEPKG      |
-                         rpm.RPMPROB_FILTER_REPLACENEWFILES |
-                         rpm.RPMPROB_FILTER_REPLACEOLDFILES |
-                         rpm.RPMPROB_FILTER_OLDPACKAGE)
+        ts.setProbFilter(rpmProbFilter())
 
         for troveCs, (pathId, path, fileId, sha1) in self.installs:
             localPath = fileDict[(pathId, fileId)]
@@ -741,23 +751,8 @@ class RpmCapsulePlugin(BaseCapsulePlugin):
 
 
 def rpmExpandMacro(val):
-    if getattr(rpm, '_rpm', ''):
-        rawRpmModulePath = rpm._rpm.__file__
-    else:
-        rawRpmModulePath = rpm.__file__
-    sonames = [ x[1] for x in elf.inspect(rawRpmModulePath)[0]
-                    if x[0] == 'soname']
-    rpmLibs = [ x for x in sonames if re.match(r'librpm[-\.].*so', x) ]
-    assert(len(rpmLibs) == 1)
-    librpm = ctypes.CDLL(rpmLibs[0])
-    librpm.expandMacros.argtypes = (c_void_p, c_void_p, c_void_p, c_long)
-    librpm.expandMacros.restype = c_int
-
-    buf = ctypes.create_string_buffer(val, len(val) * 100)
-    rc = librpm.expandMacros(None, None, buf, len(buf))
-    if rc != 0:
-        raise RuntimeError("failed to expand RPM macro %r" % (val,))
-    return buf.value
+    """Expand an RPM macro string through the rpm module (str in, str out)."""
+    return rpm.expandMacro(val)
 
 
 # os.stat_result doesn't seem to be usable if you need to populate the fields

@@ -96,8 +96,8 @@ class CapsuleTest(rephelp.RepositoryHelper):
         l = csContents(repos, [ ("simple:rpm", (None, None),
                                 cmp.getNameVersionFlavor()[1:], True) ])
         assert([ x[0][0:16] for x in l ] ==
-               ['CONARYCHANGESET',
-                '\x8d\xeb\xb9\x15M!\xe0\xc5\x08D\x87\xf7\xe1\xf9fW',
+               [b'CONARYCHANGESET',
+                b'\x8d\xeb\xb9\x15M!\xe0\xc5\x08D\x87\xf7\xe1\xf9fW',
                 trove.CAPSULE_PATHID ])
         cmp = self.addRPMComponent("simple:rpm=1.1", 'simple-1.1-1.i386.rpm')
 
@@ -981,9 +981,9 @@ class TestPackage(CapsuleRecipe):
                 raiseError=True)
         path = os.path.join(self.rootDir, 'normal')
         self.assertEqual(os.stat(path).st_size, 7)
-        self.assertEqual(oct(os.stat(path).st_mode), '0100600')
+        self.assertEqual(oct(os.stat(path).st_mode), '0o100600')
         path = os.path.join(self.rootDir, 'dir')
-        self.assertEqual(oct(os.stat(path).st_mode), '040700')
+        self.assertEqual(oct(os.stat(path).st_mode), '0o40700')
 
     @conary_test.rpm
     def testEncapToNativeChanged(self):
@@ -1020,9 +1020,9 @@ class TestPackage(CapsuleRecipe):
                 raiseError=True)
         path = os.path.join(self.rootDir, 'normal')
         self.assertEqual(os.stat(path).st_size, 16)
-        self.assertEqual(oct(os.stat(path).st_mode), '0100600')
+        self.assertEqual(oct(os.stat(path).st_mode), '0o100600')
         path = os.path.join(self.rootDir, 'dir')
-        self.assertEqual(oct(os.stat(path).st_mode), '040700')
+        self.assertEqual(oct(os.stat(path).st_mode), '0o40700')
 
     @conary_test.rpm
     def testUsrmoveUpdate(self):

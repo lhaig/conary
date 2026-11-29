@@ -735,7 +735,7 @@ class TestCookWithRPMCapsule(CapsuleRecipe):
             archivePath = resources.get_archive()
 
             trv = trove.Trove(trvCs)
-            f = open(archivePath + '/' + rpmPath, "r")
+            f = open(archivePath + '/' + rpmPath, "rb")
             h = rpmhelper.readHeader(f)
 
             rpmMtimes = dict( (path, mtime) for path, mtime in
@@ -799,7 +799,7 @@ class TestRPMObsoletes(CapsuleRecipe):
         archivePath = resources.get_archive()
 
         trv = trove.Trove(trvCs)
-        f = open(archivePath + '/' + rpmName, "r")
+        f = open(archivePath + '/' + rpmName, "rb")
         h = rpmhelper.readHeader(f)
 
         obs = [x[1] for x in trv.troveInfo.capsule.rpm.obsoletes.iterAll()]
@@ -833,7 +833,7 @@ class TestRPMSHA1(CapsuleRecipe):
         archivePath = resources.get_archive()
 
         trv = trove.Trove(trvCs)
-        f = open(archivePath + '/' + rpmName, "r")
+        f = open(archivePath + '/' + rpmName, "rb")
         h = rpmhelper.readHeader(f)
 
         sha1header = trv.troveInfo.capsule.rpm.sha1header()
@@ -1144,7 +1144,7 @@ class TestCookWithRPMCapsule(CapsuleRecipe):
             if not updatePackage:
                 self.addfile(recipename)
 
-            if isinstance(filename, bytes):
+            if isinstance(filename, str):
                 filenames = [filename]
             else:
                 filenames = filename

@@ -3082,8 +3082,9 @@ def _getHashConflicts(group, troveCache, callback):
                 # gross hack from rhel4/rhel5 patched rpm
                 continue
 
-            fileIdAndObj = list(set([ (x[2], filesByFileId[x[2]])
-                                        for x in fileInfo ]))
+            # unique by fileId (file objects are not hashable)
+            fileIdAndObj = list(dict([ (x[2], filesByFileId[x[2]])
+                                        for x in fileInfo ]).items())
             # these pathIds might be compatible with each other despite
             # having different fileIds
             if (len(

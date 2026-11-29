@@ -197,7 +197,7 @@ class JobJournal(NoopJobJournal):
             os.unlink(tmpname)
             if not stat.S_ISDIR(sb.st_mode):
                 self._backup(target, tmpname, sb)
-                os.link(target, tmpname)
+                os.link(target, tmpname, follow_symlinks=False)
             elif not skipDirs:
                 self._backdir(target, sb)
 

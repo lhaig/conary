@@ -453,7 +453,11 @@ class _RpmHeader(object):
         return NEVRA.fromHeader(self)
 
     def __init__(self, f, sha1 = None, isSource = False, sigBlock = False):
+        _requireBinary(f)
         intro = f.read(16)
+        if not isinstance(intro, (bytes, bytearray)):
+            raise TypeError('RPM header needs a binary file object, got %r'
+                            % (type(f),))
         (mag1, mag2, mag3, ver, reserved, entries, size) = \
             struct.unpack("!BBBBiii", intro)
 
@@ -501,6 +505,7 @@ class RpmHeader(object):
     __slots__ = ['_sigHeader', '_genHeader', 'isSource']
 
     def __init__(self, f, checkSize = True):
+        _requireBinary(f)
         self._sigHeader = None
         self._genHeader = None
         self.isSource = False
@@ -554,8 +559,19 @@ class RpmHeader(object):
 def readHeader(f, checkSize = True):
     return RpmHeader(f, checkSize = checkSize)
 
+def _requireBinary(f):
+    # A text stream fails inside read() with UnicodeDecodeError, so the
+    # check has to come before the first read.
+    if isinstance(f, io.TextIOBase):
+        raise TypeError('RPM header needs a binary file object, got %r'
+                        % (type(f),))
+
 def readSignatureHeader(f):
+    _requireBinary(f)
     lead = f.read(96)
+    if not isinstance(lead, (bytes, bytearray)):
+        raise TypeError('RPM header needs a binary file object, got %r'
+                        % (type(f),))
     leadMagic = struct.unpack("!i", lead[0:4])[0]
 
     if (leadMagic & 0xffffffff) != 0xedabeedb:

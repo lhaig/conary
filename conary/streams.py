@@ -41,11 +41,12 @@ bytes/str rule for streams (text above the wire, bytes on the wire):
      trove.py: SingleTroveTup and TroveTupStream names, search path label,
        MetadataItem shortDesc/longDesc/url/language, the metadata
        key/value pair, troveinfo sourceName, conaryVersion and factory, DigitalSignature
-       fingerprint (hex text; openpgp lookups take str).
+       fingerprint (hex text; openpgp lookups take str), capsule type and
+       RPM capsule name/version/release/arch and RPM obsolete name/version.
    Still bytes (StringStream), because readers hash, pack or write them:
    file contents, LinkGroupStream, Sha1/Md5 digest streams, DigitalSignature
    signature, MetadataItem id (a sha1), the trove.py digest stream, pkgCreatorData,
-   script bodies, capsule/MSI/RPM obsolete fields, property streams, and the
+   script bodies, MSI/WIM capsule fields, property streams, and the
    troveinfo diff payloads in TroveChangeSet. Their readers were not audited
    for this change; switch them one by one when they are.
    Netrepos SQL storage of troveinfo and changelog values has not been
