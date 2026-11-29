@@ -774,3 +774,13 @@ PATTERN: testing - End-to-end server tests check the server log for Traceback; a
 
 PATTERN: py3-port - SSLVerificationError must not subclass OSError: transport turns every OSError into OpenError.
 PATTERN: tooling - After wrap_socket the raw socket is detached; call settimeout and friends on the wrapped socket.
+
+## 2026-11-29 - task 3.45 DONE
+
+- Dev container: cap_sys_chroot on python3 (RPM capsule tests run), squid, cmake, lzop, breezy, desktop-file-utils,
+  python3-setuptools. f8b3ac2ad. Run tmp/baseline-20261129-t345: 2217 pass / 526 fail / 66 skip (t346 2191 / 448 / 171).
+  105 newly running tests: 26 pass, 78 fail. rpmtest segfaults in rpm._rpm on testRpmLibProvidesSet.
+- Top signatures: rpmhelper.readSignatureHeader UnicodeDecodeError 31, mirrortest createConfigurationFile 16, util._handle_rc 15,
+  grouprecipe._getHashConflicts 13, squid start 10, cookrpmcapsuletest FileNotFoundError 9, capsules.preload KeyError 8.
+
+PATTERN: tooling - A file capability (setcap cap_sys_chroot=ep) on the container's python lets the non-root test user chroot; Docker's default bounding set includes CAP_SYS_CHROOT.
