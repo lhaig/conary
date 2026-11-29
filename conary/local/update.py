@@ -893,7 +893,7 @@ class FilesystemJob:
                       '"conary update --replace-files"')
             raise AssertionError
 
-        if headChanges[0] == '\x01':
+        if files.fileStreamIsDiff(headChanges):
             # the file was stored as a diff
             headFile = baseFile.copy()
             headFile.twm(headChanges, headFile)

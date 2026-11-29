@@ -375,7 +375,7 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
                     # only the version number changed; we don't need
                     # to merge anything here
                     fileObj = fileObjsByPathId[pathId]
-                elif fileChange[0] == '\x01':
+                elif files.fileStreamIsDiff(fileChange):
                     fileObj = fileObjsByPathId[pathId]
                     fileObj.twm(fileChange, fileObj)
                 else:

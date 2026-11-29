@@ -580,7 +580,7 @@ class ChangeSetJob:
                 else:
                     fileStream = cs.getFileChange(oldFileId, fileId)
 
-                    if fileStream and fileStream[0] == "\x01":
+                    if fileStream and files.fileStreamIsDiff(fileStream):
                         if len(fileStream) != 2:
                             # This is awful, but this is how we say a file
                             # stream didn't change. Omitting it or at least ''
