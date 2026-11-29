@@ -620,6 +620,8 @@ class RegularFile(File):
             if inFd is not None and util.sha1Uncompress is not None:
                 actualSha1, tmpname = util.sha1Uncompress(
                         inFd, inStart, inSize, path, name)
+                # the C extension returns the temp path as bytes
+                tmpname = os.fsdecode(tmpname)
             else:
                 if fileContents.isCompressed():
                     src = gzip.GzipFile(mode='r', fileobj=src)
