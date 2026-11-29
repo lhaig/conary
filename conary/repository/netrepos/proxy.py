@@ -1590,6 +1590,7 @@ class ChangesetProducer(object):
             except OSError as err:
                 raise IOError(*err.args)
             self.items.append((manifestPath, expandedSize, 0, 0, 0))
+            self.totalSize += expandedSize
 
     def getSize(self):
         return self.totalSize - (self.resumeOffset or 0)

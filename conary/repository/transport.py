@@ -28,6 +28,7 @@ import xmlrpc.client
 import zlib
 
 from conary import constants
+from conary.lib import sha1helper
 from conary.lib import timeutil
 from conary.lib import util
 from conary.lib.http import connection
@@ -138,13 +139,17 @@ class Transport(xmlrpc.client.Transport):
             l = []
             for entitlement in entitlementList:
                 if entitlement[0] is None:
-                    l.append("* %s" % (base64.b64encode(entitlement[1])))
+                    l.append("* %s" % self._encodeEntitlement(entitlement[1]))
                 else:
                     l.append("%s %s" % (entitlement[0],
-                                        base64.b64encode(entitlement[1])))
+                            self._encodeEntitlement(entitlement[1])))
             self.entitlement = " ".join(l)
         else:
             self.entitlement = None
+
+    @staticmethod
+    def _encodeEntitlement(key):
+        return base64.b64encode(sha1helper.toBytes(key)).decode('ascii')
 
     def getEntitlements(self):
         return self.entitlements

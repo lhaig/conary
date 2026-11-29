@@ -16,8 +16,10 @@
 
 
 import base64
+import binascii
 
 from conary import errors
+from conary.lib import sha1helper
 from conary.lib import util
 
 class PermissionDenied(errors.WebError):
@@ -42,8 +44,8 @@ def getAuth(req):
             return None
 
         try:
-            authString = base64.decodestring(info[1])
-        except:
+            authString = sha1helper.toStr(base64.b64decode(info[1]))
+        except (binascii.Error, ValueError, UnicodeError):
             return None
 
         authToken = authString.split(":", 1)
@@ -56,7 +58,7 @@ def getAuth(req):
     try:
         entitlementList = parseEntitlement(
                         headers_in.get('X-Conary-Entitlement', ''))
-    except:
+    except (IndexError, binascii.Error, ValueError, UnicodeError):
         return None
 
     authToken.append(entitlementList)
@@ -101,7 +103,7 @@ def parseEntitlement(entHeader):
     allEntitlements = entHeader.split()
     for i in range(0, len(allEntitlements), 2):
         ent = [ allEntitlements[i] ]
-        ent.append(base64.decodestring(allEntitlements[i + 1]))
+        ent.append(sha1helper.toStr(base64.b64decode(allEntitlements[i + 1])))
         if ent[0] == '*':
             ent[0] = None
         entitlementList.append(tuple(ent))

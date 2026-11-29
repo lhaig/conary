@@ -17,6 +17,7 @@
 
 
 import base64
+import binascii
 import errno
 import os
 import posixpath
@@ -47,6 +48,7 @@ from conary.lib import coveragehook
 
 from conary import dbstore
 from conary.lib import options
+from conary.lib import sha1helper
 from conary.lib import util
 from conary.lib.cfg import CfgBool, CfgInt, CfgPath
 from conary.lib.tracelog import initLog, logMe
@@ -151,8 +153,8 @@ class HttpRequests(SimpleHTTPRequestHandler):
             info = info.split()
 
             try:
-                authString = base64.decodestring(info[1])
-            except:
+                authString = sha1helper.toStr(base64.b64decode(info[1]))
+            except (IndexError, binascii.Error, ValueError, UnicodeError):
                 self.send_error(400)
                 return None
 
@@ -165,7 +167,7 @@ class HttpRequests(SimpleHTTPRequestHandler):
         try:
             entitlementList = webauth.parseEntitlement(
                         self.headers.get('X-Conary-Entitlement', '') )
-        except:
+        except (IndexError, binascii.Error, ValueError, UnicodeError):
             self.send_error(400)
             return None
 
@@ -250,8 +252,10 @@ class HttpRequests(SimpleHTTPRequestHandler):
 
         rawResponse, headers = response.toWire(request.version)
 
+        # xmlrpcDump writes text; the response body is bytes
         sio = util.BoundedStringIO()
-        util.xmlrpcDump((rawResponse,), stream = sio, methodresponse=1)
+        sio.write(sha1helper.toBytes(
+            util.xmlrpcDump((rawResponse,), methodresponse=1)))
         respLen = sio.tell()
         logMe(3, "encoded xml-rpc response to %d bytes" % respLen)
 
@@ -289,6 +293,7 @@ class HttpRequests(SimpleHTTPRequestHandler):
         else:
             # send 411: Length Required
             self.send_error(411)
+            return
 
         authToken = self.getAuth()
 
@@ -301,6 +306,7 @@ class HttpRequests(SimpleHTTPRequestHandler):
 
         if '/' in path:
             self.send_error(403)
+            return
 
         path = self.tmpDir + '/' + path + "-in"
 
