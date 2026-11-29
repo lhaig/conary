@@ -1990,7 +1990,8 @@ class _dependency(policy.Policy):
         if proc.returncode:
             raise RuntimeError("Process exited with status %s" %
                     (proc.returncode,))
-        return stdout
+        # sys.path entries and the version are paths/ASCII: path rule
+        return os.fsdecode(stdout)
 
     def _getPythonVersion(self, pythonPath, destdir, libdir):
         if pythonPath not in self.pythonVersionCache:
