@@ -659,3 +659,13 @@ PATTERN: py3-port - Removed string-module names include attributes (string.upper
 PATTERN: bytes/str - A payload copy needs binary mode at both ends; flipping the sink to 'wb' forces every producer to 'rb' in the same change.
 PATTERN: bytes/str - Read recipe source as bytes and pass it to compile(): keeps PEP 263 cookie semantics and avoids locale dependence.
 PATTERN: testing - A DisconnectionError in a wsgi test can be the test client aborting the upload; read the client half first.
+
+## 2026-11-29 - task 3.36 DONE
+
+- Stored file diffs detected with files.fileStreamIsDiff at update.py _mergeFile, rpmcapsule and repository.ChangeSetJob. 76a75341f.
+  Run tmp/baseline-20261129-t336: 1924 pass / 715 fail / 171 skip (t335 1855). files.ThawFile 81 -> 0.
+- Top signatures: streams.diff 57 (3.37), util._handle_rc 56 (3.38), fixeddifflib.unified_diff 52 and files.restore 51 (3.39),
+  base_drv.close ProgrammingError 30, InternalServerError 20, cook._getPathIdGen 20.
+- py3tests 1363 passed; compile gate clean. Review MINOR.
+
+PATTERN: bytes/str - Frozen file streams are tested with files.fileStreamIsDiff, never fileStream[0] == '\x01'.
