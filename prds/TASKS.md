@@ -62,6 +62,7 @@ a second one.
 | 3.41 | sqlite3 ProgrammingError "objects created in a thread can only be used in that same thread" at dbstore/base_drv.py close (32 in t339). Diagnose which connection crosses threads and fix. Accept: signature at 0 with py3tests; new baseline | - | ACTIVE | |
 | 3.42 | Build path bytes/str: packagepolicy._getPythonSysPath (23) and logger.command (16) "a bytes-like object is required, not 'str'" in t339. Accept: both at 0 with py3tests; new baseline | - | TODO | |
 | 3.43 | conarycfg.py append ValueError "too many values to unpack (expected 2)" (16 in t339). Diagnose and fix. Accept: signature at 0 with py3tests; new baseline | - | TODO | |
+| 3.44 | End-to-end packaging smoke test (user decision 2026-11-29: add after 3.43; run after each batch). Outside the conary_test harness, in the dev container: a recipe for a small app (a compiled binary plus a config file and a doc), `cvc cook` it to a changeset file, `conary update` the changeset into a scratch root, then query, verify and erase it. A committed script under devenv/ (orchestrator-owned) plus a py3tests or marker-gated test that drives it. Accept: the script runs from a clean checkout and reports pass or the first failing step with its traceback; each failing step is recorded as a follow-up task; result recorded per batch | - | TODO | |
 
 Deferred (no measured count yet): epdb bytes bugs; sqlite PATHTYPE TEXT (decide after 3.14); nginx/gunicorn/uwsgi/memcache
 stand-ins (size after 3.14); M2Crypto (no Fedora 45 package); triage.py harness-gap rule should match only the exception
