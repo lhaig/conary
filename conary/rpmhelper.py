@@ -24,6 +24,7 @@ import os
 import re
 import io
 import struct
+import subprocess
 import tempfile
 from conary.lib import cpiostream, digestlib, openpgpfile, sha1helper, util, log
 from conary.lib.compat import namedtuple
@@ -673,10 +674,33 @@ def getRpmLibProvidesSet(rpm):
     @rtype: conary.deps.deps.DependencySet()
     """
     depset = deps.DependencySet()
-    for prov in rpm.ds.Rpmlib():
-        dep = deps.parseDep('rpmlib: '+prov.N().split('(')[1].split(')')[0])
-        depset.union(dep)
+    for name in _rpmlibFeatures():
+        depset.union(deps.parseDep('rpmlib: ' + name))
     return depset
+
+def _rpmlibFeatures():
+    """
+    Names of the rpmlib(...) features the installed rpm supports. rpm 6.1's
+    python bindings crash (segfault) in rpm.ds.Rpmlib(), so read the same
+    list from "rpm --showrc".
+    """
+    out = subprocess.run(['rpm', '--showrc'], stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, check=True).stdout
+    return _parseRpmlibFeatures(out.decode('utf-8', 'replace'))
+
+def _parseRpmlibFeatures(showrc):
+    names = []
+    inFeatures = False
+    for line in showrc.splitlines():
+        if line.startswith('Features supported by rpmlib'):
+            inFeatures = True
+            continue
+        if inFeatures:
+            m = re.match(r'\s+rpmlib\(([^)]+)\)', line)
+            if not m:
+                break
+            names.append(m.group(1))
+    return names
 
 class BaseError(Exception):
     "Base exception class"
