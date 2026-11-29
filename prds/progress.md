@@ -688,3 +688,16 @@ PATTERN: testing - Trove.applyChangeSet rebuilds troveInfo from the absolute fro
   (tests get further).
 - Top signatures: files.restore 70 and fixeddifflib.unified_diff 53 (3.39), base_drv.close 30, packagepolicy._getPythonSysPath 23,
   InternalServerError 20, cook._getPathIdGen 20.
+
+## 2026-11-29 - task 3.39 DONE
+
+- files.restore decodes the C sha1Uncompress temp path; config-file diffs stay bytes with patch.py decoding at its boundary.
+  4cafe1d1f, 6de81e6d5. Run tmp/baseline-20261129-t339: 2089 pass / 550 fail / 171 skip (t338 1987).
+  unified_diff 53 -> 0, files.restore 70 -> 0. Batch 3.36-3.39 complete: 1855 -> 2089 pass.
+- Top signatures now small: base_drv.close ProgrammingError 32, cook._getPathIdGen 27, packagepolicy._getPythonSysPath 23,
+  util.tupleListBsearchInsert 17, conarycfg.append 16, logger.command 14.
+- py3tests 1391 passed; compile gate clean. Review MINOR.
+
+PATTERN: bytes/str - A C extension that returns a path as bytes is fixed with os.fsdecode where it enters Python; the test must force the C path or it passes on the Python fallback.
+PATTERN: bytes/str - Diff/patch logic stays str; decode and encode at the patch.py boundary so callers get bytes in, bytes out.
+PATTERN: bytes/str - Py3 test helpers encode str fixtures as UTF-8, so a Py2 'binary' fixture like '\x80' becomes valid text; binary cases need bytes literals.
