@@ -713,3 +713,13 @@ PATTERN: bytes/str - Py3 test helpers encode str fixtures as UTF-8, so a Py2 'bi
 
 PATTERN: py3-port - A comparator that falls off the end returns None; Py2 treated None < 0 as True. Fix inside the comparator.
 PATTERN: py3-port - Objects with no ordering in Py2 sorted by id(); use an explicit key and document that the order is chosen.
+
+## 2026-11-29 - task 3.41 DONE
+
+- The update download thread closes the Database it opened (after the main thread sets stopSelf). b4b313ab9.
+  Run tmp/baseline-20261129-t341: 2163 pass / 475 fail / 172 skip (t340 2137). same-thread ProgrammingError 32 -> 0.
+- Top signatures: packagepolicy._getPythonSysPath 23 and logger.command 14 (3.42), conarycfg.append 16 (3.43), util._handle_rc 11,
+  grouprecipe._getHashConflicts 11.
+- py3tests 1414 passed; compile gate clean. Review MINOR.
+
+PATTERN: py3-port - Python 2 Conary used a vendored pysqlite3 with no thread check; with stdlib sqlite3 a connection must be closed by the thread that opened it.
