@@ -317,7 +317,7 @@ class RepoMap(ServerGlobList):
         return r
 
     def __init__(self, repoMap=[]):
-        if hasattr(repoMap, 'iteritems'):
+        if hasattr(repoMap, 'items'):
             ServerGlobList.__init__(self)
             self.update(repoMap)
         else:
