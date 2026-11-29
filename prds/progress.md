@@ -744,3 +744,13 @@ PATTERN: bytes/str - A pty or pipe protocol carries bytes; decode once on read (
 - py3tests 1431 passed; compile gate clean. Review MINOR.
 
 PATTERN: tooling - After a mutation with sed -i on macOS, grep the line to confirm the source changed before trusting the result.
+
+## 2026-11-29 - task 3.44 DONE
+
+- devenv/pkg_smoke.sh: end-to-end packaging check outside the harness, with the standalone repository server.
+  First run: cook -> changeset -> install -> run -> verify -> erase all PASS (first time on Python 3).
+  FAIL at cvc newpkg: standalone server returns 400 to every request (server.py getAuth base64.decodestring) -> task 3.47.
+- User decisions: replace M2Crypto with stdlib ssl (3.46); do not port the kid/webunit web browser, build a new one later.
+
+PATTERN: tooling - A cook of a recipe file gives a local@local trove that cannot be committed; the repository workflow is newpkg, commit, cook.
+PATTERN: tooling - Standalone cvc/conary need the /etc/conary config (arch, use, components, site, macros); in a checkout copy config/* without the Makefiles.
