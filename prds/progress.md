@@ -765,3 +765,12 @@ PATTERN: tooling - Standalone cvc/conary need the /etc/conary config (arch, use,
 
 PATTERN: testing - The conary_test harness uses a WSGI test server, so the standalone server.py path is only exercised by the smoke test and the new end-to-end py3tests.
 PATTERN: testing - End-to-end server tests check the server log for Traceback; a status code alone misses a fall-through after send_error.
+
+## 2026-11-29 - task 3.46 DONE
+
+- HTTPS through the stdlib ssl module (client verification of certificate and hostname, server-side TLS); M2Crypto removed.
+  fc6d1f35b. Run tmp/baseline-20261129-t346: 2191 pass / 448 fail / 171 skip (t347 2185).
+- py3tests 1496 passed; compile gate clean. Review MINOR.
+
+PATTERN: py3-port - SSLVerificationError must not subclass OSError: transport turns every OSError into OpenError.
+PATTERN: tooling - After wrap_socket the raw socket is detached; call settimeout and friends on the wrapped socket.
