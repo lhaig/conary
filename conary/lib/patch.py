@@ -19,8 +19,26 @@
 Applies unified format diffs
 """
 
-from conary.lib import fixeddifflib, log
-import types
+from conary.lib import fixeddifflib, log, sha1helper
+
+
+def _decodeLines(lines):
+    # Diff and patch logic works on str lines. File contents are bytes, so
+    # decode with sha1helper.toStr (UTF-8, surrogateescape), which is
+    # bijective, and report whether the caller handed us bytes so the result
+    # can be encoded back with the same helper.
+    lines = list(lines)
+    isBytes = bool(lines) and isinstance(lines[0], bytes)
+    if isBytes:
+        lines = [ sha1helper.toStr(x) for x in lines ]
+    return lines, isBytes
+
+
+def _encodeLines(lines, isBytes):
+    if isBytes:
+        return [ sha1helper.toBytes(x) for x in lines ]
+    return lines
+
 
 class Hunk:
 
@@ -115,11 +133,16 @@ class FailedHunkList(list):
 # this just applies hunks, not files... in other words, the --- and +++
 # lines should be omitted, and only a single file can be patched
 def patch(oldLines, unifiedDiff):
+    """
+    Apply unifiedDiff to oldLines. Lines may be str or bytes (bytes round
+    trip exactly, including non-UTF-8 data); the new lines are returned in
+    the type of oldLines, falling back to the type of the diff.
+    """
     i = 0
 
-    if type(unifiedDiff) == types.GeneratorType:
-        # convert to a proper list
-        unifiedDiff = [ l for l in unifiedDiff ]
+    oldLines, oldIsBytes = _decodeLines(oldLines)
+    unifiedDiff, diffIsBytes = _decodeLines(unifiedDiff)
+    resultIsBytes = oldIsBytes or (not oldLines and diffIsBytes)
 
     # split the diff up into a set of hunks
     last = len(unifiedDiff)
@@ -231,7 +254,7 @@ def patch(oldLines, unifiedDiff):
         result.append(oldLines[fromLine])
         fromLine = fromLine + 1
 
-    return (result, failedHunks)
+    return (_encodeLines(result, resultIsBytes), failedHunks)
 
 class BadHunkHeader(Exception):
 
@@ -242,6 +265,11 @@ class BadHunk(Exception):
     pass
 
 def reverse(lines):
+    lines, isBytes = _decodeLines(lines)
+    for line in _reverse(lines):
+        yield sha1helper.toBytes(line) if isBytes else line
+
+def _reverse(lines):
     for line in lines:
         if line[0] == " ":
             yield line
@@ -259,6 +287,10 @@ def unifiedDiff(first, second, *args, **kwargs):
     # return a unified diff like difflib.unified_diff, but add the right magic
     # for missing trailing newlines
 
+    first, firstIsBytes = _decodeLines(first)
+    second, secondIsBytes = _decodeLines(second)
+    isBytes = firstIsBytes or secondIsBytes
+
     diff = list(fixeddifflib.unified_diff(first, second, *args, **kwargs))
     missingNewLines = []
     for i, line in enumerate(diff):
@@ -270,5 +302,5 @@ def unifiedDiff(first, second, *args, **kwargs):
         diff[i] += '\n'
 
     # be a drop in replacement for difflib.unified_diff
-    for line in diff:
+    for line in _encodeLines(diff, isBytes):
         yield line

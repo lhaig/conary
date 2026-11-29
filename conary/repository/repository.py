@@ -799,7 +799,7 @@ class ChangeSetJob:
                 (newLines, failedHunks) = patch.patch(oldLines,
                                                       diff)
                 fileContents = filecontents.FromString(
-                                                "".join(newLines))
+                                                b"".join(newLines))
 
                 assert(not failedHunks)
             else:

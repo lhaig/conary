@@ -681,7 +681,7 @@ class ChangeSet(streams.StreamSet):
                         (contType, cont) = self.getFileContents(
                                     newFile.pathId(), newFileId)
                         f = cont.get()
-                        diff = "".join(patch.reverse(f.readlines()))
+                        diff = b"".join(patch.reverse(f.readlines()))
                         f.seek(0)
                         cont = filecontents.FromString(diff)
                         rollback.addFileContents(pathId, curFileId,
@@ -1073,7 +1073,7 @@ class ChangeSet(streams.StreamSet):
             yield "--- a%s\n" % oldPath
             yield "+++ b%s\n" % newPath
             for x in newContents.get().readlines():
-                yield x
+                yield sha1helper.toStr(x)
         else:
             # is the new content a text file?
             isConfig = False
@@ -1108,11 +1108,11 @@ class ChangeSet(streams.StreamSet):
                 yield "+++ b%s\n" % newPath
                 if oldFileId and oldContents:
                     unified = fixeddifflib.unified_diff(
-                                 oldContents.get().readlines(),
-                                 newContents.get().readlines())
+                                 _decodedLines(oldContents),
+                                 _decodedLines(newContents))
                 else:
                     unified = fixeddifflib.unified_diff([],
-                                 newContents.get().readlines())
+                                 _decodedLines(newContents))
                 # skip ---/+++ lines
                 next(unified)
                 next(unified)
@@ -1545,7 +1545,7 @@ Cannot apply a relative changeset to an incomplete trove.  Please upgrade conary
                             (newLines, failures) = patch.patch(oldLines, diff)
                             assert(not failures)
                             fileContents = filecontents.FromString(
-                                                            "".join(newLines))
+                                                            b"".join(newLines))
                             absCs.addFileContents(pathId, newFileId,
                                                   ChangedFileTypes.file,
                                                   fileContents, True)
@@ -1973,6 +1973,10 @@ def fileContentsUseDiff(oldFile, newFile, mirrorMode = False):
                 newFile.flags.isConfig() and
                 (oldFile.flags.isAutoSource() == newFile.flags.isAutoSource()) )
 
+def _decodedLines(contents):
+    # gitDiff output is text; file contents are bytes
+    return [ sha1helper.toStr(x) for x in contents.get().readlines() ]
+
 def fileContentsDiff(oldFile, oldCont, newFile, newCont, mirrorMode = False):
     if fileContentsUseDiff(oldFile, newFile, mirrorMode = mirrorMode):
         first = oldCont.get().readlines()
@@ -1982,10 +1986,10 @@ def fileContentsDiff(oldFile, oldCont, newFile, newCont, mirrorMode = False):
             diff = patch.unifiedDiff(first, second, "old", "new")
             next(diff)
             next(diff)
-            cont = filecontents.FromString("".join(diff))
+            cont = filecontents.FromString(b"".join(diff))
             contType = ChangedFileTypes.diff
         else:
-            cont = filecontents.FromString("".join(second))
+            cont = filecontents.FromString(b"".join(second))
             contType = ChangedFileTypes.file
     else:
         cont = newCont

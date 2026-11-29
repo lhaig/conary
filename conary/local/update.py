@@ -621,9 +621,10 @@ class FilesystemJob:
             except OSError as e:
                 if e.errno != errno.ENOENT:
                     raise
-            f = open(target, "w")
+            f = open(target, "wb")
             opJournal.create(target)
-            f.write(contents)
+            # .conflicts text may carry surrogate-escaped config bytes
+            f.write(sha1helper.toBytes(contents))
             f.close()
             self.callback.warning(msg)
 
@@ -1516,7 +1517,7 @@ class FilesystemJob:
                         if oldOnLocalLabel:
                             # we're applying a change to the local file, not
                             # the repository one
-                            baseLineF = open(realPath, "r")
+                            baseLineF = open(realPath, "rb")
                         else:
                             baseLineF = repos.getFileContents([ (baseFileId,
                                     baseTrove.getFile(pathId)[2]) ])[0].get()
@@ -1527,7 +1528,7 @@ class FilesystemJob:
                         log.info('patching %s', realPath)
                         (newLines, failedHunks) = patch.patch(baseLines, diff)
                         assert(not failedHunks)
-                        newContents = "".join(newLines)
+                        newContents = b"".join(newLines)
                         headFileContents = filecontents.FromString(newContents)
 
                         # now set the sha1 and size of the fsFile's
@@ -1588,12 +1589,13 @@ class FilesystemJob:
                                 changeset.fileContentsDiff(baseFile, oldCont,
                                                            headFile, cont)
 
-                    cur = open(realPath, "r").readlines()
+                    with open(realPath, "rb") as curF:
+                        cur = curF.readlines()
                     diff = headFileContents.get().readlines()
                     log.info('patching %s' % realPath)
                     (newLines, failedHunks) = patch.patch(cur, diff)
 
-                    cont = filecontents.FromString("".join(newLines))
+                    cont = filecontents.FromString(b"".join(newLines))
                     # XXX update fsFile.contents.{sha1,size}?
                     self._restore(fsFile, realPath, newTroveInfo,
                           "merging changes from repository into %s",
