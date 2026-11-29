@@ -805,3 +805,12 @@ PATTERN: py3-port - Guard file objects before the first read: a text stream's re
   3.50 widened to all of them.
 
 PATTERN: py3-port - rpm 6.1's python bindings segfault in rpm.ds.Rpmlib(); read rpmlib features from rpm --showrc.
+
+## 2026-11-30 - task 3.50 DONE
+
+- Hash-seed nondeterminism: gitDiff list alignment (real bug), sorted messages/walks, None compare in mirror, LZMAFile fd
+  handling, splitSocketError args. 7e88669b1. Run tmp/baseline-20261129-t350: 2286 pass / 458 fail / 66 skip (t349 2271).
+  The 8 flippers pass; grouptest testReplaceCreatesConflict is a new flipper.
+
+PATTERN: py3-port - Python 3 randomises str and bytes hashes per process; sort set/dict-derived output at the source; a "real" bug can hide behind a lucky order.
+PATTERN: testing - Sweep PYTHONHASHSEED 0..10 per test (devenv/run env PYTHONHASHSEED=N) to separate seed effects from order/state.
