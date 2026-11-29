@@ -784,3 +784,13 @@ PATTERN: tooling - After wrap_socket the raw socket is detached; call settimeout
   grouprecipe._getHashConflicts 13, squid start 10, cookrpmcapsuletest FileNotFoundError 9, capsules.preload KeyError 8.
 
 PATTERN: tooling - A file capability (setcap cap_sys_chroot=ep) on the container's python lets the non-root test user chroot; Docker's default bounding set includes CAP_SYS_CHROOT.
+
+## 2026-11-29 - task 3.48 DONE
+
+- RPM capsule path on Python 3 (binary opens, TextStream capsule fields, rpm.expandMacro, bytes rpm log, symlink-safe journal
+  backup). rpm verification stays on in production; only the test harness skips it (user decision). 18d41ffca.
+  Run tmp/baseline-20261129-t348: 2273 pass / 470 fail / 66 skip (t345 2217).
+- py3tests 1514 passed; compile gate clean. Review MINOR.
+
+PATTERN: security - A workaround that weakens a production check to make old fixtures pass goes behind a test-only switch, default off, with a test pinning the default.
+PATTERN: py3-port - Guard file objects before the first read: a text stream's read() raises UnicodeDecodeError before a check on its result can run.
