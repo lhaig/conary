@@ -14,8 +14,11 @@ with this checkout bind-mounted at `/src` (also the working directory).
   pipes and scripts.
 - The image provides Fedora's python3 (3.15, meets the >= 3.12 floor),
   python3.11 (only for lib2to3), gcc, glibc-static (test recipes link
-  with -static), make, git, Cython 3, pytest, pyflakes and
-  openssl/zlib/sqlite/libelf headers.
+  with -static), openssl, squid, cmake, lzop, breezy (bzr), desktop-file-utils,
+  python3-setuptools, make, git, Cython 3, pytest, pyflakes and
+  openssl/zlib/sqlite/libelf headers. The container's python3 carries the file
+  capability cap_sys_chroot=ep so the RPM capsule tests can chroot as the
+  non-root test user (conary_test.requireChroot).
 - Non-root by default: `devenv/run` always passes `--user $(id -u):$(id -g)` and
   `HOME=/tmp`, on macOS as well as Linux, so files written to the bind mount belong to
   you and permission tests (for example in `py3tests/test_util_rmtree.py`) run instead of
