@@ -814,3 +814,12 @@ PATTERN: py3-port - rpm 6.1's python bindings segfault in rpm.ds.Rpmlib(); read 
 
 PATTERN: py3-port - Python 3 randomises str and bytes hashes per process; sort set/dict-derived output at the source; a "real" bug can hide behind a lucky order.
 PATTERN: testing - Sweep PYTHONHASHSEED 0..10 per test (devenv/run env PYTHONHASHSEED=N) to separate seed effects from order/state.
+
+## 2026-11-30 - task 3.51 DONE
+
+- squid 7 harness (rephelp.HTTPProxy): foreground cache init, squid 7 config syntax, synchronous stop. 09ab8593a.
+  Run tmp/baseline-20261130-t351: 2291 pass / 451 fail / 68 skip (t350 2286). pkg_smoke ALL STEPS PASSED.
+- Batch 3.48-3.51 complete: 2217 -> 2291 pass.
+
+PATTERN: tooling - Start long background runs with run_in_background, never `( ... ) &` inside a foreground call: the job dies when the shell returns.
+PATTERN: tooling - squid 7 backgrounds `squid -z`; run it with -N so the cache exists before the daemon starts.
