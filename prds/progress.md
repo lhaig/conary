@@ -669,3 +669,14 @@ PATTERN: testing - A DisconnectionError in a wsgi test can be the test client ab
 - py3tests 1363 passed; compile gate clean. Review MINOR.
 
 PATTERN: bytes/str - Frozen file streams are tested with files.fileStreamIsDiff, never fileStream[0] == '\x01'.
+
+## 2026-11-29 - task 3.37 DONE
+
+- FrozenVersionStream keeps object.__hash__ (Py2 identity hash; ordered diffs rely on equal items not cancelling). ded28ba0b.
+  Run tmp/baseline-20261129-t337: 1980 pass / 659 fail / 171 skip (t336 1924). streams.diff 57 -> 0.
+- Top signatures: util._handle_rc 56 (3.38), fixeddifflib.unified_diff 53 and files.restore 51 (3.39), base_drv.close 30,
+  InternalServerError 20, cook._getPathIdGen 20.
+- py3tests 1382 passed; compile gate clean. Review MINOR. Orchestrator's value-hash idea was wrong; the advisor caught it.
+
+PATTERN: py3-port - Before adding __hash__ to a Py2 class that defined __eq__, find what Py2 hashed (nearest __hash__ in the MRO, C tp_hash); identity is sometimes load-bearing.
+PATTERN: testing - Trove.applyChangeSet rebuilds troveInfo from the absolute frozen form; test TroveInfo.twm directly to exercise the relative merge.
