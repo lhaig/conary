@@ -735,3 +735,12 @@ PATTERN: py3-port - Python 2 Conary used a vendored pysqlite3 with no thread che
 
 PATTERN: tooling - Check measurement outdir mtimes against the last source edit before trusting a before/after table.
 PATTERN: bytes/str - A pty or pipe protocol carries bytes; decode once on read (incremental decoder for split multibyte chars) and encode once on write.
+
+## 2026-11-29 - task 3.43 DONE
+
+- RepoMap detects a mapping with hasattr 'items'. 4a63ca806. Run tmp/baseline-20261129-t343: 2184 pass / 454 fail / 172 skip
+  (flat, as expected); conarycfg.append 16 -> 0, the same mirrortest ids fail next in createConfigurationFile.
+- Batch 3.40-3.43 complete: 2089 -> 2184 pass.
+- py3tests 1431 passed; compile gate clean. Review MINOR.
+
+PATTERN: tooling - After a mutation with sed -i on macOS, grep the line to confirm the source changed before trusting the result.
