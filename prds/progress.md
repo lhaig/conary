@@ -794,3 +794,14 @@ PATTERN: tooling - A file capability (setcap cap_sys_chroot=ep) on the container
 
 PATTERN: security - A workaround that weakens a production check to make old fixtures pass goes behind a test-only switch, default off, with a test pinning the default.
 PATTERN: py3-port - Guard file objects before the first read: a text stream's read() raises UnicodeDecodeError before a check on its result can run.
+
+## 2026-11-29 - task 3.49 DONE
+
+- rpm 6.1's python bindings segfault in rpm.ds.Rpmlib(); rpmlib features now come from rpm --showrc. ba9608d9e.
+  Run tmp/baseline-20261129-t349: 2271 pass / 473 fail / 66 skip. rpmtest runs to completion.
+- 8 tests flip pass/fail across t343..t349 with no related change (changesettest gitDiff x2, packagepolicytest
+  testComponentPackageSpecDepLoop, shadowtest testReShadowBinaryGroupWithVersions, utiltest testPreferXZoverUNLZMA,
+  redirecttest testDoubleRedirect, mirrortest testUnchangedConfigFileMirrorDistRepos, updatetest testUpdateMirrorOutOfDate):
+  3.50 widened to all of them.
+
+PATTERN: py3-port - rpm 6.1's python bindings segfault in rpm.ds.Rpmlib(); read rpmlib features from rpm --showrc.
