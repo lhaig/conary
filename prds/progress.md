@@ -754,3 +754,14 @@ PATTERN: tooling - After a mutation with sed -i on macOS, grep the line to confi
 
 PATTERN: tooling - A cook of a recipe file gives a local@local trove that cannot be committed; the repository workflow is newpkg, commit, cook.
 PATTERN: tooling - Standalone cvc/conary need the /etc/conary config (arch, use, components, site, macros); in a checkout copy config/* without the Makefiles.
+
+## 2026-11-29 - task 3.47 DONE
+
+- Standalone repository server accepts Python 3 clients (auth/entitlement decoding, bytes response buffer, PUT fall-through,
+  changeset Content-Length). dcfadc649, aa0362699. devenv/pkg_smoke.sh ALL STEPS PASSED: cook, install, run, verify, erase
+  from a changeset and from the repository (newpkg, commit, cook into the repository) on Python 3.
+- Run tmp/baseline-20261129-t347: 2185 pass / 453 fail / 172 skip (t343 2184). transport.setEntitlements 8 -> 0.
+- py3tests 1482 passed; compile gate clean. Review MINOR.
+
+PATTERN: testing - The conary_test harness uses a WSGI test server, so the standalone server.py path is only exercised by the smoke test and the new end-to-end py3tests.
+PATTERN: testing - End-to-end server tests check the server log for Traceback; a status code alone misses a fall-through after send_error.
