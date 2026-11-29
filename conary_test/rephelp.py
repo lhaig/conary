@@ -36,11 +36,6 @@ import time
 import traceback
 import unittest
 
-try:
-    from M2Crypto import SSL
-except ImportError:
-    SSL = None
-
 #conary
 from conary.cmds import branch
 from conary import callbacks
@@ -71,11 +66,7 @@ from conary.lib import util
 from conary.local import database
 from conary.repository import changeset, filecontents, trovesource
 from conary.repository import searchsource
-try:
-    from conary.server.server import SecureHTTPServer
-except ImportError:
-    # conary.server.server only defines it when M2Crypto is available
-    SecureHTTPServer = None
+from conary.server.server import SecureHTTPServer, makeServerContext
 #test
 from testrunner import testhelp
 from testrunner.testcase import safe_repr
@@ -3056,8 +3047,6 @@ class HTTPServerController(base_server.BaseServer):
         # this is racy :-(
         self.port = testhelp.findPorts(num = 1)[0]
         self.ssl = ssl
-        if ssl and (SSL is None or SecureHTTPServer is None):
-            raise testhelp.SkipTestException('M2Crypto is not installed')
 
         self.childPid = os.fork()
         if self.childPid > 0:
@@ -3068,7 +3057,6 @@ class HTTPServerController(base_server.BaseServer):
             try:
                 if ssl:
                     klass = SecureHTTPServer
-                    ctx = SSL.Context("sslv23")
                     if isinstance(ssl, tuple):
                         # keypair
                         sslCert, sslKey = ssl
@@ -3077,8 +3065,7 @@ class HTTPServerController(base_server.BaseServer):
                         sslCert, sslKey = 'ssl-cert.crt', 'ssl-cert.key'
                     sslCert = os.path.join(resources.get_archive(sslCert))
                     sslKey = os.path.join(resources.get_archive(sslKey))
-                    ctx.load_cert_chain(sslCert, sslKey)
-                    args = (ctx,)
+                    args = (makeServerContext(sslCert, sslKey),)
                 else:
                     klass = http.server.HTTPServer
                     args = ()

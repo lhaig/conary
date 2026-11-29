@@ -23,16 +23,12 @@ import os
 import posixpath
 import select
 import socket
+import ssl
 import sys
 import urllib.request, urllib.parse, urllib.error
 import http.server
 from http.server import SimpleHTTPRequestHandler
 
-# Secure server support
-try:
-    from M2Crypto import SSL
-except ImportError:
-    SSL = None
 
 cresthooks = None
 
@@ -352,63 +348,52 @@ class HTTPServer(http.server.HTTPServer):
         pollObj = select.poll()
         pollObj.register(request, select.POLLIN)
 
-        while pollObj.poll(0):
+        while (getattr(request, 'pending', None) and request.pending()
+                ) or pollObj.poll(0):
             # drain any remaining data on this request
             # This avoids the problem seen with the keepalive code sending
             # extra bytes after all the request has been sent.
-            if not request.recv(8096):
+            try:
+                if not request.recv(8096):
+                    break
+            except (ssl.SSLError, OSError):
+                # Client closed the connection too
                 break
 
         http.server.HTTPServer.close_request(self, request)
 
-if SSL:
-    class SSLConnection(SSL.Connection):
-        def gettimeout(self):
-            return self.socket.gettimeout()
 
-    class SecureHTTPServer(HTTPServer):
-        isSecure = True
+class SecureHTTPServer(HTTPServer):
+    isSecure = True
+    handshakeTimeout = 30
 
-        def __init__(self, server_address, RequestHandlerClass, sslContext):
-            self.sslContext = sslContext
-            HTTPServer.__init__(self, server_address, RequestHandlerClass)
+    def __init__(self, server_address, RequestHandlerClass, sslContext):
+        self.sslContext = sslContext
+        HTTPServer.__init__(self, server_address, RequestHandlerClass)
 
-        def server_bind(self):
-            HTTPServer.server_bind(self)
-            conn = SSLConnection(self.sslContext, self.socket)
-            self.socket = conn
+    def get_request(self):
+        # Handshake here, with a timeout, rather than on the listening
+        # socket: the server is single-process and must not block on a
+        # silent client.
+        conn, addr = HTTPServer.get_request(self)
+        try:
+            conn.settimeout(self.handshakeTimeout)
+            wrapped = self.sslContext.wrap_socket(conn, server_side=True)
+            wrapped.settimeout(None)
+        except BaseException:
+            conn.close()
+            raise
+        return wrapped, addr
 
-        def get_request(self):
-            try:
-                return HTTPServer.get_request(self)
-            except SSL.SSLError as e:
-                raise socket.error(*e.args)
 
-        def close_request(self, request):
-            pollObj = select.poll()
-            pollObj.register(request, select.POLLIN)
+def makeServerContext(certFile, keyFile):
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(certFile, keyFile)
+    return ctx
 
-            while pollObj.poll(0):
-                # drain any remaining data on this request
-                # This avoids the problem seen with the keepalive code sending
-                # extra bytes after all the request has been sent.
-                try:
-                    if not request.recv(8096):
-                        break
-                except SSL.SSLError as e:
-                    if e.args[0] != 'unexpected eof':
-                        raise
-                    # Client closed connection too
-                    break
-            request.set_shutdown(SSL.SSL_RECEIVED_SHUTDOWN |
-                                 SSL.SSL_SENT_SHUTDOWN)
-            HTTPServer.close_request(self, request)
 
-    def createSSLContext(cfg):
-        ctx = SSL.Context("sslv23")
-        sslCert, sslKey = cfg.sslCert, cfg.sslKey
-        ctx.load_cert_chain(sslCert, sslKey)
-        return ctx
+def createSSLContext(cfg):
+    return makeServerContext(cfg.sslCert, cfg.sslKey)
 
 
 class ServerConfig(netserver.ServerConfig):
@@ -555,9 +540,6 @@ def getServer(argv = sys.argv, reqClass = HttpRequests):
 
     if cfg.useSSL:
         errmsg = "Unable to start server with SSL support."
-        if not SSL:
-            print(errmsg + " Please install m2crypto.")
-            sys.exit(1)
         if not (cfg.sslCert and cfg.sslKey):
             print(errmsg + (" Please set the sslCert and sslKey "
                             "configuration options."))

@@ -41,7 +41,6 @@ from conary.lib import httputils
 from conary.lib import util
 from conary.repository import changeset, calllog, errors, filecontainer
 from conary.repository import netclient
-from conary.server import server as conaryserver
 
 
 class NetclientTest(rephelp.RepositoryHelper):
@@ -986,8 +985,6 @@ class ServerProxyTest(rephelp.RepositoryHelper):
 
     def testHttpProxyHttpsServer(self):
         # CNY-2067
-        if not conaryserver.SSL:
-            raise testhelp.SkipTestException("m2crypto not installed")
         self.stopRepository(1)
         self.openRepository(1, useSSL=True)
         try:

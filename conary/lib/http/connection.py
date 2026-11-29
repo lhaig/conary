@@ -21,6 +21,7 @@ import http.client
 import os
 import select
 import socket
+import ssl
 import time
 import warnings
 
@@ -30,13 +31,11 @@ from conary.lib.http import http_error
 from conary.lib.http.request import basicAuth
 
 
-try:
-    from M2Crypto import SSL
-    SSLVerificationError = SSL.Checker.SSLVerificationError
-except ImportError:
-    SSL = None
-    class SSLVerificationError(Exception):
-        pass
+class SSLVerificationError(Exception):
+    """Server certificate or hostname verification failed.
+
+    Deliberately not an OSError: transport turns socket errors into OpenError.
+    """
 
 
 class Connection(object):
@@ -114,7 +113,7 @@ class Connection(object):
         sock = self.connectSocket()
         sock = self.startTunnel(sock)
         wrapped = self.startSSL(sock)
-        sock.settimeout(socket.getdefaulttimeout())
+        wrapped.settimeout(socket.getdefaulttimeout())
 
         host, port = self.endpoint.hostport
         conn = http.client.HTTPConnection(str(host), port)
@@ -168,21 +167,7 @@ class Connection(object):
         """If needed, start SSL on the proxy or endpoint connection."""
         if not self.doSSL:
             return sock
-        if self.caCerts:
-            # If cert checking is requested use m2crypto
-            if SSL:
-                return startSSLWithChecker(sock, self.caCerts, self.commonName)
-            else:
-                warnings.warn("m2crypto is not installed; server certificates "
-                        "will not be validated!")
-        try:
-            # Python >= 2.6
-            import ssl
-            return ssl.SSLSocket(sock)
-        except ImportError:
-            # Python < 2.6
-            sslSock = socket.ssl(sock, None, None)
-            return http.client.FakeSocket(sock, sslSock)
+        return startSSLWithChecker(sock, self.caCerts, self.commonName)
 
     def requestOnce(self, conn, req):
         if self.proxy and self.proxy.userpass[0] and not self.doTunnel:
@@ -203,6 +188,9 @@ class Connection(object):
                 raise http_error.AbortError()
 
             # Wait 5 seconds for a response.
+            pending = getattr(conn.sock, 'pending', None)
+            if pending and pending():
+                break
             try:
                 active = select.select([conn.sock], [], [], 5)[0]
             except select.error as err:
@@ -219,32 +207,46 @@ class Connection(object):
             # firewall with short connection timeouts.
             now = time.time()
             if now - lastTimeout >= 15:
-                conn.send('\r\n')
+                conn.send(b'\r\n')
                 lastTimeout = now
 
         return conn.getresponse()
 
 
-def startSSLWithChecker(sock, caCerts, commonName):
-    """Start SSL on the given socket and do server certificate validation.
+def makeClientContext(caCerts):
+    """Build a client TLS context.
 
-    Returns the new M2Crypto SSL Connection object.
+    With caCerts (files, directories or globs) the server certificate and
+    hostname are verified. Without them the connection is encrypted but the
+    peer is not verified, as in Python 2 Conary.
     """
-    ssl_ctx = SSL.Context('sslv23')
-    ssl_ctx.set_verify(SSL.verify_peer, depth=9)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    if not caCerts:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        warnings.warn("no trustedCerts are configured; server certificates "
+                "will not be validated!")
+        return ctx
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    ctx.check_hostname = True
     paths = []
     for path in caCerts:
-        paths.extend(sorted(list(glob.glob(path))))
+        paths.extend(sorted(glob.glob(path)))
     for path in paths:
         if os.path.isdir(path):
-            ssl_ctx.load_verify_locations(capath=path)
+            ctx.load_verify_locations(capath=path)
         elif os.path.exists(path):
-            ssl_ctx.load_verify_locations(cafile=path)
-    sslSock = SSL.Connection(ssl_ctx, sock)
-    sslSock.setup_ssl()
-    sslSock.set_connect_state()
-    sslSock.connect_ssl()
-    checker = SSL.Checker.Checker()
-    if not checker(sslSock.get_peer_cert(), commonName):
-        raise SSLVerificationError("post connection check failed")
-    return sslSock
+            ctx.load_verify_locations(cafile=path)
+    return ctx
+
+
+def startSSLWithChecker(sock, caCerts, commonName):
+    """Start TLS on the given socket, verifying the server if caCerts is set.
+
+    Returns the wrapped socket.
+    """
+    ctx = makeClientContext(caCerts)
+    try:
+        return ctx.wrap_socket(sock, server_hostname=commonName)
+    except ssl.SSLCertVerificationError as err:
+        raise SSLVerificationError(str(err)) from err

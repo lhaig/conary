@@ -55,8 +55,6 @@ class ServerTest(rephelp.RepositoryHelper):
 
     def testSlowActionWithStandaloneSSL(self):
         raise testhelp.SkipTestException("Fails periodically in automated tests")
-        if not server.SSL:
-            raise testhelp.SkipTestException("m2crypto not installed")
         return self._testSlowActionWithStandalone(useSSL = True)
 
     @conary_test.installed_conarydb
@@ -144,9 +142,6 @@ class ServerTest(rephelp.RepositoryHelper):
 
     def testSecureHTTPServer(self):
         # Checks that the secure SSL server works
-        if not server.SSL:
-            raise testhelp.SkipTestException("m2crypto not installed")
-
         cfg = server.ServerConfig()
         cfg.port = testhelp.findPorts(1)[0]
         cfg.tmpdir = os.path.join(self.workDir, 'proxyTmpDir')

@@ -18,6 +18,7 @@
 import os
 import http.server
 import socket
+import ssl
 import time
 import http.client
 from http.server import SimpleHTTPRequestHandler
@@ -31,12 +32,9 @@ from conary.lib.http import request
 from conary.repository import transport, errors
 from conary.repository.netrepos import netserver
 from conary.lib import httputils
+from conary.lib.http import connection
 from conary.lib import networking
 from conary.lib import util
-try:
-    from M2Crypto import SSL
-except ImportError:
-    SSL = None
 from testrunner import testhelp
 from testutils import sock_utils
 from conary_test import resources
@@ -69,8 +67,8 @@ class TransportTest(rephelp.RepositoryHelper):
                       mockCountdown)
 
             # test ssl errors
-            self.theException = socket.sslerror(socket.SSL_ERROR_EOF,
-                                                'A particular ssl error')
+            self.theException = ssl.SSLError(ssl.SSL_ERROR_EOF,
+                                             'A particular ssl error')
             self.mockMax = 2
             try:
                 client.repos.c['localhost'].checkVersion()
@@ -751,7 +749,7 @@ class TransportTest(rephelp.RepositoryHelper):
         self._testSSLCertCheck(('ssl-cert.crt', 'ssl-cert.key'))
 
         # Bad (self-signed)
-        self.assertRaises(SSL.SSLError, self._testSSLCertCheck,
+        self.assertRaises(connection.SSLVerificationError, self._testSSLCertCheck,
                 ('ssl-self-signed.pem', 'ssl-self-signed.pem'))
 
 
