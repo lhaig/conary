@@ -680,3 +680,11 @@ PATTERN: bytes/str - Frozen file streams are tested with files.fileStreamIsDiff,
 
 PATTERN: py3-port - Before adding __hash__ to a Py2 class that defined __eq__, find what Py2 hashed (nearest __hash__ in the MRO, C tp_hash); identity is sometimes load-bearing.
 PATTERN: testing - Trove.applyChangeSet rebuilds troveInfo from the absolute frozen form; test TroveInfo.twm directly to exercise the relative merge.
+
+## 2026-11-29 - task 3.38 DONE
+
+- Dev container installs glibc-static (test recipes link -static). cdbaa0e77.
+  Run tmp/baseline-20261129-t338: 1987 pass / 652 fail / 171 skip (t337 1980). util._handle_rc 56 -> 11; files.restore 51 -> 70
+  (tests get further).
+- Top signatures: files.restore 70 and fixeddifflib.unified_diff 53 (3.39), base_drv.close 30, packagepolicy._getPythonSysPath 23,
+  InternalServerError 20, cook._getPathIdGen 20.
