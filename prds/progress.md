@@ -701,3 +701,15 @@ PATTERN: testing - Trove.applyChangeSet rebuilds troveInfo from the absolute fro
 PATTERN: bytes/str - A C extension that returns a path as bytes is fixed with os.fsdecode where it enters Python; the test must force the C path or it passes on the Python fallback.
 PATTERN: bytes/str - Diff/patch logic stays str; decode and encode at the patch.py boundary so callers get bytes in, bytes out.
 PATTERN: bytes/str - Py3 test helpers encode str fixtures as UTF-8, so a Py2 'binary' fixture like '\x80' becomes valid text; binary cases need bytes literals.
+
+## 2026-11-29 - task 3.40 DONE
+
+- Python 2 implicit orderings: cook sorts troves by (n, v, f); fileQueueCmp returns -1 where it returned None; unset troveVersion
+  guarded in trove.applyChangeSet and fsrepos. 547a70445. Run tmp/baseline-20261129-t340: 2137 pass / 502 fail / 171 skip
+  (t339 2089). The three signatures 53 -> 0.
+- Correction to 3.37: Trove and File objects are hashed by real call sites (unhashable Trove/RegularFile in cooktest, derivedtest,
+  sharedfiletest); the lost Py2 value hash is a live bug, not latent.
+- py3tests 1410 passed; compile gate clean. Review MINOR. Orchestrator's diagnosis wrong on two of three; the advisor caught it.
+
+PATTERN: py3-port - A comparator that falls off the end returns None; Py2 treated None < 0 as True. Fix inside the comparator.
+PATTERN: py3-port - Objects with no ordering in Py2 sorted by id(); use an explicit key and document that the order is chosen.
