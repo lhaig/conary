@@ -31,6 +31,7 @@ import socket
 import stat
 import io
 import subprocess
+import sysconfig
 import tempfile
 import sys
 import time
@@ -2863,9 +2864,9 @@ class HTTPProxy(base_server.BaseServer):
 http_port %(port)s
 http_port %(authPort)s
 cache_dir ufs %(cacheDir)s 100 4 4
-access_log %(accessLog)s squid
+access_log stdio:%(accessLog)s squid
 cache_log %(cacheLog)s
-cache_store_log %(storeLog)s
+cache_store_log stdio:%(storeLog)s
 pid_filename %(pidFile)s
 
 auth_param basic program %(authprog)s %(passwdFile)s
@@ -2874,12 +2875,10 @@ auth_param basic realm Squid proxy-caching web server
 auth_param basic credentialsttl 2 hours
 auth_param basic casesensitive on
 
-acl acl_myport_nonauth myport %(port)s
-acl acl_myport_auth myport %(authPort)s
+acl acl_myport_nonauth localport %(port)s
+acl acl_myport_auth localport %(authPort)s
 
-cache_effective_user %(user)s
-cache_effective_group %(group)s
-
+%(effective)s
 visible_hostname localhost.localdomain
 
 %(acls)s
@@ -2911,28 +2910,48 @@ visible_hostname localhost.localdomain
 
         self.writeConfigFile()
 
-        stdout = open(os.devnull, "w+")
-        stderr = open(os.devnull, "w+")
-        # For debugging squid, uncomment the next line
-        #stderr = None
-
         # Kill any existing proxies first
-        p = subprocess.Popen(self.getStopCmd(), stdout=stderr, stderr=stderr)
-        ret = p.wait()
+        subprocess.Popen(self.getStopCmd(), stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL).wait()
+        if os.path.exists(self.pidFile):
+            os.unlink(self.pidFile)
 
-        # Initialize cache
-        p = subprocess.Popen(self.getInitCmd(), stdout=stderr, stderr=stderr)
-        ret = p.wait()
-        if ret != 0:
-            raise Exception("Unable to init squid with config file %s: %s" %
-                (self.configFile, ret))
-
+        # Initialize cache (-N keeps it in the foreground so the swap dirs
+        # exist when it returns)
+        self._run(self.getInitCmd(), "init")
         # Start it
-        p = subprocess.Popen(self.getStartCmd(), stdout=stderr, stderr=stderr)
-        ret = p.wait()
+        self._run(self.getStartCmd(), "start")
+
+        # Some tests never stop their proxy; do not outlive the process
+        atexit.register(self.stop)
+        try:
+            self._waitForStart()
+        except BaseException:
+            self.stopped = False
+            self.stop()
+            raise
+        self.stopped = False
+        return "127.0.0.1:%s" % self.port
+
+    def _run(self, cmd, what):
+        errPath = os.path.join(self.topdir, "squid.stderr")
+        with open(errPath, "w+") as err:
+            ret = subprocess.Popen(cmd, stdout=err, stderr=err).wait()
         if ret != 0:
-            raise Exception("Unable to start squid with config file %s: %s" %
-                (self.configFile, ret))
+            raise Exception("Unable to %s squid with config file %s: %s\n%s" %
+                (what, self.configFile, ret, self._diagnostics(errPath)))
+
+    def _diagnostics(self, errPath):
+        lines = []
+        for path in (errPath, self.cacheLog):
+            try:
+                with open(path, errors="replace") as f:
+                    lines.extend(f.read().splitlines()[-8:])
+            except OSError:
+                pass
+        return "\n".join(lines)
+
+    def _waitForStart(self):
 
         # Wait till we can open a connection
         sock_utils.tryConnect("127.0.0.1", self.port)
@@ -2949,35 +2968,53 @@ visible_hostname localhost.localdomain
             time.sleep(2)
         self.pid = int(open(self.pidFile).readline().strip())
 
-        self.stopped = False
-        proxyUri = "127.0.0.1:%s" % self.port
-        return proxyUri
+        # squid logs the tryConnect probe asynchronously; let the access log
+        # settle so callers can measure it from a stable size
+        last = -1
+        for i in range(20):
+            try:
+                size = self.getAccessLogSize()
+            except OSError:
+                size = 0
+            if size == last:
+                break
+            last = size
+            time.sleep(.1)
 
     def getStartCmd(self):
         return self.getBaseCmd()
 
     def getInitCmd(self):
-        return self.getBaseCmd() + [ '-z' ]
+        return self.getBaseCmd() + [ '-N', '-z' ]
 
     def getStopCmd(self):
         return self.getBaseCmd() + [ '-k', 'kill' ]
 
     def getBaseCmd(self):
-        return [self.proxyBinPath, '-D', '-f', self.configFile]
+        return [self.proxyBinPath, '-f', self.configFile]
 
     def writeConfigFile(self):
         util.mkdirChain(os.path.dirname(self.configFile))
         acls = self.getAcls()
-        # Determine libdir
-        from distutils import sysconfig
-        libdir = sysconfig.get_config_vars()['LIBDIR']
-
-        for name in ('basic_ncsa_auth', 'ncsa_auth'):
-            authprog = os.path.join(libdir, 'squid', name)
-            if os.path.exists(authprog):
-                break
+        libdirs = [sysconfig.get_config_var('LIBDIR') or '/usr/lib']
+        libdirs += ['/usr/lib64', '/usr/lib', '/usr/libexec']
+        for libdir in libdirs:
+            for name in ('basic_ncsa_auth', 'ncsa_auth'):
+                authprog = os.path.join(libdir, 'squid', name)
+                if os.path.exists(authprog):
+                    break
+            else:
+                continue
+            break
         else:
             raise RuntimeError("Couldn't find basic_ncsa_auth for squid")
+        # squid only honours cache_effective_user/group when started as
+        # root; as another user with no passwd entry it breaks the start.
+        if os.geteuid() == 0:
+            effective = "cache_effective_user %s\ncache_effective_group %s\n" % (
+                    os_utils.effectiveUser, os_utils.effectiveGroup)
+        else:
+            effective = ""
 
         opts = dict(port = self.port, authPort = self.authPort,
                     cacheDir = self.cacheDir,
@@ -2986,8 +3023,7 @@ visible_hostname localhost.localdomain
                     passwdFile = self.authPasswdFile,
                     acls = "\n".join(acls),
                     libdir = libdir,
-                    user = os_utils.effectiveUser,
-                    group = os_utils.effectiveGroup,
+                    effective = effective,
                     authprog = authprog,
                     )
         open(self.configFile, "w+").write(self.configTemplate % opts)
@@ -3001,39 +3037,73 @@ visible_hostname localhost.localdomain
                 "http_access deny acl_myport_auth !acl_proxy_auth",
                 "http_access allow all"]
 
+    def _procsForConfig(self):
+        pids = []
+        for name in os.listdir('/proc'):
+            if not name.isdigit() or int(name) == os.getpid():
+                continue
+            try:
+                with open('/proc/%s/cmdline' % name, 'rb') as f:
+                    cmd = f.read()
+            except OSError:
+                continue
+            # the master and kid carry the config path; unlinkd and the
+            # auth helpers only carry paths under this proxy's topdir
+            topdir = os.fsencode(os.path.dirname(self.configFile))
+            if any(arg == os.fsencode(self.configFile)
+                   or arg.startswith(topdir + b'/')
+                   for arg in cmd.split(b'\0')):
+                pids.append(int(name))
+        return pids
+
     def stop(self):
         if self.stopped:
             return
 
-        stdout = open(os.devnull, "w+")
-        stderr = open(os.devnull, "w+")
-        # For debugging squid, uncomment the next line
-        #stderr = None
-
         # Insist on killing squid
         for i in range(5):
-            p = subprocess.Popen(self.getStopCmd(), stdout=stdout, stderr=stderr)
-            ret = p.wait()
-            if ret == 0:
+            p = subprocess.Popen(self.getStopCmd(), stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL)
+            if p.wait() == 0:
                 break
             time.sleep(.1)
 
-        if ret != 0:
-            sys.stderr.write("Unable to stop squid with config file %s: %s\n" %
-                (self.configFile, ret))
-            # Try harder to kill it
-            sys.stderr.write("Killing squid process %d\n" % self.pid)
+        # -k kill returns at once; wait for the daemon to go away
+        deadline = time.time() + 5
+        while self.pid and time.time() < deadline:
             try:
-                os.kill(self.pid, 15)
-                time.sleep(1)
-                os.kill(self.pid, 9)
-            except OSError as e:
-                if e.errno != 3: # No such process
-                    raise
-            if os.path.exists(self.pidFile):
-                os.unlink(self.pidFile)
+                os.kill(self.pid, 0)
+            except OSError:
+                break
+            time.sleep(.05)
+
+        # Kill whatever is left of this proxy (kid, unlinkd, helpers)
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            left = self._procsForConfig()
+            if self.pid and self._alive(self.pid):
+                left.append(self.pid)
+            if not left:
+                break
+            for pid in left:
+                try:
+                    os.kill(pid, sig)
+                except OSError as e:
+                    if e.errno != errno.ESRCH:
+                        raise
+            time.sleep(.2)
+
+        if os.path.exists(self.pidFile):
+            os.unlink(self.pidFile)
 
         self.stopped = True
+
+    @staticmethod
+    def _alive(pid):
+        try:
+            os.kill(pid, 0)
+        except OSError:
+            return False
+        return True
 
     def getFileSize(self, fname):
         st = os.stat(fname)
