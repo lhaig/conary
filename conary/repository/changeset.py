@@ -1391,6 +1391,9 @@ class ReadOnlyChangeSet(ChangeSet):
                 if (a[2:] == ChangedFileTypes.diff[4:] or
                     b[2:] == ChangedFileTypes.diff[4:]):
                     raise ChangeSetKeyConflictError(a[0])
+                # Python 2 compared the None this used to return as < 0:
+                # the entry being inserted goes after the existing one
+                return -1
         else:
             return 1
 

@@ -76,7 +76,9 @@ class FilesystemChangeSetJob(ChangeSetJob):
             raise errors.TroveChecksumMissing(trv.getName(), trv.getVersion(),
                                               trv.getFlavor())
         if trv.troveInfo.incomplete():
-            if trv.troveInfo.troveVersion() > trove.TROVE_VERSION:
+            # unset troveVersion is None; Python 2 had None > int False
+            troveVersion = trv.troveInfo.troveVersion()
+            if troveVersion is not None and troveVersion > trove.TROVE_VERSION:
                 raise errors.TroveSchemaError(trv.getName(), trv.getVersion(),
                                               trv.getFlavor(),
                                               trv.troveInfo.troveVersion(),

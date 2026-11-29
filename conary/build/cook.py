@@ -1656,7 +1656,10 @@ def _getPathIdGen(repos, sourceName, targetVersion, targetLabel, pkgNames,
     try:
         latestTroves = repos.getTroves(trovesToGet, withFiles=True)
         d = {}
-        for trv in sorted(latestTroves):
+        # Python 2 sorted Trove objects (which define no ordering) by
+        # address, so the order was arbitrary; order by (n, v, f) so the
+        # pathId choice is deterministic.
+        for trv in sorted(latestTroves, key=lambda t: t.getNameVersionFlavor()):
             for pathId, path, fileId, fileVersion in trv.iterFileList():
                 if path in fileIdsPathMap:
                     newFileId = fileIdsPathMap[path]

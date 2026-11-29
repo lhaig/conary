@@ -2218,8 +2218,10 @@ class Trove(streams.StreamSet):
         if not allowIncomplete and not self.getVersion().isOnLocalHost():
             assert(not self.troveInfo.incomplete())
 
-        if TROVE_VERSION < self.troveInfo.troveVersion() and \
-           TROVE_VERSION_1_1 < self.troveInfo.troveVersion():
+        # an unset troveVersion is None; Python 2 had int < None False
+        troveVersion = self.troveInfo.troveVersion()
+        if troveVersion is not None and TROVE_VERSION < troveVersion and \
+           TROVE_VERSION_1_1 < troveVersion:
             self.troveInfo.incomplete.set(1)
         elif self.troveInfo.incomplete() is None:
             # old troves don't have an incomplete flag - we want it to
