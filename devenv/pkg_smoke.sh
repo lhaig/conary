@@ -56,6 +56,9 @@ buildPath         $WORK/builds
 lookaside         $WORK/cache
 baseClassDir      $WORK/baseclasses
 policyDirs        $POLICY
+# the policy files come from the conary-policy checkout, not an installed
+# trove, as in the conary_test harness
+enforceManagedPolicy False
 archDirs          $WORK/etc/arch
 useDirs           $WORK/etc/use
 componentDirs     $WORK/etc/components
