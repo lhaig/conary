@@ -3550,34 +3550,43 @@ conary erase '%s=%s[%s]'
         # errors, so make the timeout some really large value (5 minutes)
         db = database.Database(cfg.root, cfg.dbPath, timeout = 300000)
         uJob.troveSource.db = db
-        repos = self.createRepos(db, cfg)
-        self.updateCallback.setAbortEvent(stopSelf)
+        try:
+            repos = self.createRepos(db, cfg)
+            self.updateCallback.setAbortEvent(stopSelf)
 
-        for i, job in enumerate(allJobs):
-            if stopSelf.isSet():
-                return
+            for i, job in enumerate(allJobs):
+                if stopSelf.isSet():
+                    return
 
-            self.updateCallback.setChangesetHunk(i + 1, len(allJobs))
-            try:
-                newCs = self._createCs(repos, db, job, uJob)
-            except:
-                q.put((True, sys.exc_info()))
-                return
-
-            while True:
-                # block for no more than 5 seconds so we can
-                # check to see if we should abort
+                self.updateCallback.setChangesetHunk(i + 1, len(allJobs))
                 try:
-                    q.put((False, newCs), True, 5)
-                    break
-                except queue.Full:
-                    # if the queue is full, check to see if the
-                    # other thread wants to quit
-                    if stopSelf.isSet():
-                        return
+                    newCs = self._createCs(repos, db, job, uJob)
+                except:
+                    q.put((True, sys.exc_info()))
+                    return
 
-        self.updateCallback.setAbortEvent(None)
-        q.put(None)
+                while True:
+                    # block for no more than 5 seconds so we can
+                    # check to see if we should abort
+                    try:
+                        q.put((False, newCs), True, 5)
+                        break
+                    except queue.Full:
+                        # if the queue is full, check to see if the
+                        # other thread wants to quit
+                        if stopSelf.isSet():
+                            return
+
+            self.updateCallback.setAbortEvent(None)
+            q.put(None)
+        finally:
+            # sqlite3 connections may only be used by the thread that
+            # created them, so this thread closes its own db. The main
+            # thread may still read lazily through uJob.troveSource.db
+            # until it sets stopSelf (always, before it joins us).
+            while not stopSelf.wait(5):
+                pass
+            db.close()
 
         # returning terminates the thread
 
