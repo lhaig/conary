@@ -292,6 +292,11 @@ class FrozenVersionStream(InfoStream):
         return other.__class__ == self.__class__ and \
                self.v == other.v
 
+    # Py2 inherited object's identity hash. Ordered-collection diffs rely on
+    # equal items not cancelling (twm rebuilds the list in order), so do not
+    # hash by value.
+    __hash__ = object.__hash__
+
     def __init__(self, v = None):
         self.thaw(v)
 
