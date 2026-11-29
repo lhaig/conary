@@ -202,6 +202,13 @@ class ChangeSetFileDict(dict, streams.InfoStream):
             self.thaw(data)
 
 
+def _gitDiffJobKey(job):
+    """Sort key for a job tuple; versions and flavors may be None."""
+    name, (oldVersion, oldFlavor), (newVersion, newFlavor) = job[:3]
+    return (name, str(oldVersion), str(oldFlavor),
+            str(newVersion), str(newFlavor))
+
+
 class ChangeSet(streams.StreamSet):
 
     streamDict = {
@@ -1140,13 +1147,18 @@ class ChangeSet(streams.StreamSet):
         @param diffBinaries: Include base64 differences of binary files
         @type diffBinaries: bool
         """
-        jobs = list(self.getJobSet())
+        # getJobSet() is a set; walk the jobs in a fixed order because the
+        # file objects fetched below are consumed in job order
+        jobs = sorted(self.getJobSet(), key=_gitDiffJobKey)
         oldTroves = troveSource.getTroves(
             [ (x[0], x[1][0], x[1][1]) for x in jobs if x[1][0] is not None ])
 
         # get the old file objects we need
         filesNeeded = []
+        # how many entries of filesNeeded each job contributed
+        jobFileCounts = []
         for job in jobs:
+            jobFileStart = len(filesNeeded)
             if job[1][0] is not None:
                 oldTrv = oldTroves.pop(0)
             else:
@@ -1159,10 +1171,11 @@ class ChangeSet(streams.StreamSet):
                 # we need to have available
                 for (pathId, path, fileId, fileVersion) in \
                                             trvCs.getChangedFileList():
+                    # path-only changes have no fileVersion, but the second
+                    # loop pops one entry per changed file
                     oldPath = oldTrv.getFile(pathId)[0]
-                    if fileVersion:
-                        filesNeeded.append(
-                            (pathId, ) + oldTrv.getFile(pathId)[1:3] + (oldPath, ))
+                    filesNeeded.append(
+                        (pathId, ) + oldTrv.getFile(pathId)[1:3] + (oldPath, ))
 
                 for pathId in trvCs.getOldFileList():
                     oldPath = oldTrv.getFile(pathId)[0]
@@ -1172,6 +1185,7 @@ class ChangeSet(streams.StreamSet):
             else:
                 filesNeeded.extend((pathId, fileId, version, path)
                     for pathId, path, fileId, version in oldTrv.iterFileList())
+            jobFileCounts.append(len(filesNeeded) - jobFileStart)
 
         fileObjects = troveSource.getFileVersions(
                             [ x[0:3] for x in filesNeeded ])
@@ -1182,7 +1196,7 @@ class ChangeSet(streams.StreamSet):
         normalList = []
         removeList = []
         encapsulatedList = []
-        for job in jobs:
+        for job, jobFileCount in zip(jobs, jobFileCounts):
             if self.hasNewTrove(job[0], job[2][0], job[2][1]):
                 trvCs = self.getNewTroveVersion(job[0], job[2][0], job[2][1])
                 for (pathId, path, fileId, fileVersion) in \
@@ -1206,13 +1220,17 @@ class ChangeSet(streams.StreamSet):
                     oldFileObj = fileObjects.pop(0)
                     fileObj = oldFileObj.copy()
                     oldFileId, oldFileVersion, oldPath = filesNeeded.pop(0)[1:4]
-                    diff = self.getFileChange(oldFileId, fileId)
-                    # check if new and old files are of the same type
-                    if fileObj.lsTagBytes == diff[1:2]:
-                        fileObj.twm(diff, fileObj)
+                    if fileVersion is None:
+                        # only the path changed; there is no file diff
+                        pass
                     else:
-                        fileObj = troveSource.getFileVersion(
-                            pathId, fileId, fileVersion)
+                        diff = self.getFileChange(oldFileId, fileId)
+                        # check if new and old files are of the same type
+                        if fileObj.lsTagBytes == diff[1:2]:
+                            fileObj.twm(diff, fileObj)
+                        else:
+                            fileObj = troveSource.getFileVersion(
+                                pathId, fileId, fileVersion)
 
                     if path is None:
                         path = oldPath
@@ -1237,10 +1255,14 @@ class ChangeSet(streams.StreamSet):
                     oldFileId, oldFileVersion, oldPath = filesNeeded.pop(0)[1:4]
                     removeList.append((oldPath, oldFileObj))
             else:
-                for (pathId, fileId, version, path), fileObj in \
-                        zip(filesNeeded, fileObjects):
-                    removeList.append((path, fileObj))
+                # the whole old trove is gone; consume its entries so the
+                # following jobs stay aligned with filesNeeded
+                for i in range(jobFileCount):
+                    oldFileObj = fileObjects.pop(0)
+                    oldPath = filesNeeded.pop(0)[3]
+                    removeList.append((oldPath, oldFileObj))
 
+        removeList.sort(key=lambda x: os.fsencode(x[0]))
         for path, fileObj in removeList:
             yield "diff --git a%s b%s\n" % (path, path)
             yield "deleted file mode %o\n" % (fileObj.statType |

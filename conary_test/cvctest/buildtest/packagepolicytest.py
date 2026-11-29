@@ -1940,7 +1940,7 @@ class TestComponent(PackageRecipe):
             recipestr, "TestComponent")
         self.logFilter.remove()
         self.logFilter.compare([
-            'error: ComponentSpec: dependency loop(s) in component filters: loop2:loop1',
+            'error: ComponentSpec: dependency loop(s) in component filters: loop1:loop2',
         ])
         self.cfg.componentDirs = oldComponentDirs
 

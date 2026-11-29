@@ -60,9 +60,9 @@ class ResponseError(TransportError):
 def splitSocketError(error):
     """Break a socket.error into a message and a "everything else" tuple."""
     if len(error.args) > 1:
-        msg = error[1]
-        args = (error[0],)
+        msg = error.args[1]
+        args = (error.args[0],)
     else:
-        msg = error[0]
+        msg = error.args[0]
         args = ()
     return args, msg

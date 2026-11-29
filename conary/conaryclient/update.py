@@ -173,7 +173,8 @@ class ClientUpdate(object):
         # The outer loop is to allow redirects to point to redirects. The
         # inner loop handles one set of troves.
 
-        initialSet = zip(itertools.repeat(True), jobSet)
+        initialSet = sorted(zip(itertools.repeat(True), jobSet),
+                            key=_redirectJobKey)
         while initialSet:
             alreadyHandled = set()
             nextSet = set()
@@ -237,8 +238,9 @@ class ClientUpdate(object):
                     l = redirectHack.setdefault(None, redirectSourceList)
                     l.append(item)
                 else:
-                    for matchList in matches.values():
-                        for match in matchList:
+                    # walk the matches in the order of the redirect's targets
+                    for troveSpec in allTargets:
+                        for match in matches.get(troveSpec, []):
                             if match in redirectSourceList:
                                 raise UpdateError("Redirect loop found which includes " \
                                     "troves %s, %s" % (item[0],
@@ -259,7 +261,7 @@ class ClientUpdate(object):
 
             # The targets of redirects need to be loaded - but only
             # if they're not already in the job.
-            nextSet = list(nextSet)
+            nextSet = sorted(nextSet, key=_redirectJobKey)
             hasTroves = uJob.getTroveSource().hasTroves([
                             (x[1][0], x[1][2][0], x[1][2][1]) for x in nextSet])
             nextSet = [ x[0] for x in zip(nextSet, hasTroves) \
@@ -3851,6 +3853,16 @@ conary erase '%s=%s[%s]'
         return self.db.syncCapsuleDatabase(makePins, callback)
 
 
+def _redirectJobKey(item):
+    """Fixed order for the (isPrimary, job) pairs of a redirect pass; the
+    jobs come from sets, so hash order must not decide which redirect is
+    followed first or which one a loop is reported against."""
+    isPrimary, (name, (oldVersion, oldFlavor), (newVersion, newFlavor),
+                isAbsolute) = item
+    return (not isPrimary, name, str(oldVersion), str(oldFlavor),
+            str(newVersion), str(newFlavor))
+
+
 class UpdateError(ClientError):
     """Base class for update errors"""
     def display(self):
@@ -3862,8 +3874,13 @@ class DowngradeError(UpdateError):
         self.downgrades = downgrades
         msg = []
         msg.append('Updating would install older versions of the following packages.  This means that the installed version on the system is not available in the repository.  To override, specify the version explicitly.\n')
-        for (troveSpec, label), \
-             (localTups, repoTups) in downgrades.items():
+        # sets and dicts feed this message; order it so it is stable
+        def tupKey(x):
+            return (x[1], str(x[2]))
+        for (troveSpec, label), (localTups, repoTups) in sorted(
+                downgrades.items(), key=lambda x: (x[0][0][0], str(x[0][1]))):
+            localTups = sorted(localTups, key=tupKey)
+            repoTups = sorted(repoTups, key=tupKey)
             repoVersions = ['%s/%s[%s]' % (x[1].trailingLabel(),
                                            x[1].trailingRevision(),
                                         deps.getInstructionSetFlavor(x[2]))

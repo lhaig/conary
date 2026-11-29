@@ -232,7 +232,10 @@ cannot shadow earlier trove
             # check for duplicates
             hasTroves = self.repos.hasTroves(branchedTroves)
 
-            for (name, version, flavor), troveCs in branchedTroves.items():
+            # branchedTroves comes from sets; fix the order
+            for (name, version, flavor), troveCs in sorted(
+                    branchedTroves.items(),
+                    key=lambda x: (x[0][0], str(x[0][1]), str(x[0][2]))):
                 if hasTroves[name, version, flavor]:
                     dupList.append((name, version.branch()))
                 else:

@@ -361,7 +361,12 @@ def buildJobList(src, target, groupList, absolute=False, splitNodes=True,
                             closeness = 100000
                         else:
                             closeness = version.closeness(repVersion)
-                        if score < currentMatch[3]:
+                        if currentMatch[3] is None:
+                            # nothing chosen yet; Python 2 ordered None
+                            # below every number
+                            currentMatch = (repVersion, repFlavor, closeness,
+                                            score)
+                        elif score < currentMatch[3]:
                             continue
                         elif score > currentMatch[3]:
                             currentMatch = (repVersion, repFlavor, closeness,

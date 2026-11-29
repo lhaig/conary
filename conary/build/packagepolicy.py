@@ -489,8 +489,8 @@ class ComponentSpec(_filterSpec):
                         if len(x) > 1]
             if depLoops:
                 self.error('dependency loop(s) in component filters: %s',
-                           ' '.join(sorted(':'.join(x)
-                                           for x in sorted(list(depLoops)))))
+                           ' '.join(sorted(':'.join(sorted(x))
+                                           for x in depLoops)))
                 return
 
             # Create a stably-sorted list of config filters where

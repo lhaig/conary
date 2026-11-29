@@ -20,6 +20,7 @@ import bdb
 import bz2
 from . import debugger
 import errno
+import fcntl
 import fnmatch
 import gzip
 import hashlib
@@ -1997,17 +1998,22 @@ class LZMAFile:
                     f.seek(0)
                     fileobj.close()
                     fileobj = f
-                os.close(0)
-                os.close(1)
-
                 fd = fileobj.fileno()
                 # this undoes any buffering
                 os.lseek(fd, fileobj.tell(), 0)
 
-                os.dup2(fd, 0)
+                # fileobj's fd or the pipe may sit on 0 or 1 when the parent
+                # has those closed; move both clear of the standard
+                # descriptors before they are replaced
+                fdCopy = fcntl.fcntl(fd, fcntl.F_DUPFD, 3)
+                outCopy = fcntl.fcntl(outfd, fcntl.F_DUPFD, 3)
                 fileobj.close() # This closes fd
-                os.dup2(outfd, 1)
-                os.close(outfd)
+                if outfd > 2:
+                    os.close(outfd)
+                os.dup2(fdCopy, 0)
+                os.dup2(outCopy, 1)
+                os.close(fdCopy)
+                os.close(outCopy)
                 os.execv(self.executable, commandLine)
             finally:
                 os._exit(1)
