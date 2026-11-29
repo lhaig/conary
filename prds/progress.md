@@ -646,3 +646,16 @@ PATTERN: py3-port - Py3 added list.copy(); classes like (list, InfoStream) resol
 PATTERN: py3-port - Py2 old-style classes resolve methods depth-first; Py3 uses C3. Pin the Py2 resolution on the subclass instead of reordering bases.
 PATTERN: testing - Reproduce the reported traceback before fixing; an orchestrator diagnosis can be wrong.
 PATTERN: py3-port - Removed string-module names include attributes (string.uppercase); .kid templates are invisible to the compile gate and pyflakes.
+
+## 2026-11-29 - task 3.35 DONE
+
+- Payload copies binary at both ends (loadrecipe temp recipe, getFile, read-back as bytes; localrep.openFile BytesIO;
+  MSI, capsule save, do_PUT 'wb'); psycopg2 _formatBulk keeps text. 0ce99222d.
+  Run tmp/baseline-20261129-t335: 1855 pass / 786 fail / 169 skip (t334 1776). copyfileobj 115 -> 0, openFile 47 -> 0.
+- Top signatures: files.ThawFile 81, streams.diff 57, util._handle_rc 56, fixeddifflib.unified_diff 52, files.restore 50,
+  base_drv.close 26, InternalServerError 21.
+- py3tests 1356 passed; compile gate clean. Review MINOR. Batch 3.32-3.35 complete: 1509 -> 1855 pass.
+
+PATTERN: bytes/str - A payload copy needs binary mode at both ends; flipping the sink to 'wb' forces every producer to 'rb' in the same change.
+PATTERN: bytes/str - Read recipe source as bytes and pass it to compile(): keeps PEP 263 cookie semantics and avoids locale dependence.
+PATTERN: testing - A DisconnectionError in a wsgi test can be the test client aborting the upload; read the client half first.
