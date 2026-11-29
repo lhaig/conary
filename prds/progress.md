@@ -723,3 +723,15 @@ PATTERN: py3-port - Objects with no ordering in Py2 sorted by id(); use an expli
 - py3tests 1414 passed; compile gate clean. Review MINOR.
 
 PATTERN: py3-port - Python 2 Conary used a vendored pysqlite3 with no thread check; with stdlib sqlite3 a connection must be closed by the thread that opened it.
+
+## 2026-11-29 - task 3.42 DONE
+
+- packagepolicy decodes the python sys.path probe with os.fsdecode; logger marker protocol is bytes on the pty, str elsewhere,
+  writes to fd 1 / reads fd 0. 3eaf9325f, 06ea96760. Run tmp/baseline-20261129-t342: 2184 pass / 454 fail / 172 skip
+  (t341 2163). _getPythonSysPath 23 -> 0, logger.command 14 -> 0.
+- Top signatures: conarycfg.append 16 (3.43), util._handle_rc 12, grouprecipe._getHashConflicts 11, transport.setEntitlements 8,
+  pydeps ModuleFinderInitializationError 8, source._applyPatch 8.
+- py3tests 1425 passed; compile gate clean. Review MINOR.
+
+PATTERN: tooling - Check measurement outdir mtimes against the last source edit before trusting a before/after table.
+PATTERN: bytes/str - A pty or pipe protocol carries bytes; decode once on read (incremental decoder for split multibyte chars) and encode once on write.
