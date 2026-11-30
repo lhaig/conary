@@ -1352,7 +1352,7 @@ class PythonSetup(BuildCommand):
         else:
             # hack to use setuptools instead of disttools
             macros.pythonsetup = (
-                '''python%(pyver)s -c "import setuptools;execfile('%(setupName)s')"''')
+                '''python%(pyver)s -c "import setuptools;exec(open('%(setupName)s').read())"''')
         # python-setuptools:python is required either way
         self._addActionTroveBuildRequires(['python-setuptools:python'])
 

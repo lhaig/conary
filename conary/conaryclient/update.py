@@ -2513,7 +2513,6 @@ conary erase '%s=%s[%s]'
         if installedTroves is None:
             assert(missingTroves is None)
             chain = itertools.chain
-            izip = itertools.izip
             childNew = list(set(chain(*(x.iterTroveList(strongRefs=True,
                                                            weakRefs=True)
                                                         for x in newTroves))))
@@ -3557,7 +3556,7 @@ conary erase '%s=%s[%s]'
             self.updateCallback.setAbortEvent(stopSelf)
 
             for i, job in enumerate(allJobs):
-                if stopSelf.isSet():
+                if stopSelf.is_set():
                     return
 
                 self.updateCallback.setChangesetHunk(i + 1, len(allJobs))
@@ -3576,7 +3575,7 @@ conary erase '%s=%s[%s]'
                     except queue.Full:
                         # if the queue is full, check to see if the
                         # other thread wants to quit
-                        if stopSelf.isSet():
+                        if stopSelf.is_set():
                             return
 
             self.updateCallback.setAbortEvent(None)

@@ -1576,7 +1576,7 @@ class Test(PackageRecipe):
     def setup(r):
         r.Create('setup.py', contents='\n'.join((
             '#import setuptools',
-            'file("%(destdir)s/setuptools", "w").close()',
+            'open("%(destdir)s/setuptools", "w").close()',
             '')))
         r.PythonSetup()
 """
@@ -1594,7 +1594,7 @@ class Test(PackageRecipe):
     def setup(r):
         r.Create('setup.py', contents='\n'.join((
             '#from setuptools import setup',
-            'file("%(destdir)s/setuptools", "w").close()',
+            'open("%(destdir)s/setuptools", "w").close()',
             '')))
         r.PythonSetup()
 """
@@ -1616,7 +1616,7 @@ class Test(PackageRecipe):
     def setup(r):
         r.Create('blah/setupfoo.py', contents='\n'.join((
             '#import disttools',
-            'file("%(destdir)s/disttools", "w").close()',
+            'open("%(destdir)s/disttools", "w").close()',
             '')))
         r.PythonSetup(setupName='setupfoo.py', dir='blah', action='whatever',
                       rootDir='')
@@ -1636,7 +1636,7 @@ class Test(PackageRecipe):
         r.macros.pyver = '%(pversion)s'
         r.Create('setup.py', contents='\n'.join((
             '#from setuptools import setup',
-            'file("%%(destdir)s/setuptools", "w").close()',
+            'open("%%(destdir)s/setuptools", "w").close()',
             '')))
         r.PythonSetup()
 """
@@ -1683,8 +1683,8 @@ class Test(PackageRecipe):
         # test multilib breakage that purePython=False could help
         r.Create('setup.py', contents='\n'.join((
             '#import setuptools',
-            'file("%(destdir)s%(prefix)s/lib/python2.4/site-packages/foo", "w").close()',
-            'file("%(destdir)s%(prefix)s/lib64/python2.4/site-packages/bar", "w").close()',
+            'open("%(destdir)s%(prefix)s/lib/python2.4/site-packages/foo", "w").close()',
+            'open("%(destdir)s%(prefix)s/lib64/python2.4/site-packages/bar", "w").close()',
             '')))
         r.PythonSetup()
 """

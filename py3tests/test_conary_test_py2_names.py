@@ -20,7 +20,8 @@ CONARY_TEST = os.path.join(ROOT, 'conary_test')
 OWNED_BY_STREAMS_TASK = ()
 
 PY2_NAMES = ('file|cmp|unicode|long|basestring|xmlrpclib|cPickle|StringIO|'
-             'cStringIO|raw_input|reduce|unichr|execfile|xrange')
+             'cStringIO|raw_input|reduce|unichr|execfile|xrange|apply|intern|'
+             'buffer|reload|StandardError')
 PY2_MODULES = frozenset([
     'cPickle', 'StringIO', 'cStringIO', 'xmlrpclib', 'urllib2', 'urlparse',
     'httplib', 'Queue', 'ConfigParser', 'commands'])
@@ -45,7 +46,8 @@ def _sources(root=None):
 
 
 def _pyflakes_lines():
-    proc = subprocess.run([sys.executable, '-m', 'pyflakes', CONARY_TEST],
+    proc = subprocess.run([sys.executable, '-m', 'pyflakes', CONARY_TEST,
+                           os.path.join(ROOT, 'testharness')],
                           capture_output=True, text=True, cwd=ROOT)
     # pyflakes exits 1 when it has warnings; anything else is a crash
     assert proc.returncode in (0, 1), proc.stderr

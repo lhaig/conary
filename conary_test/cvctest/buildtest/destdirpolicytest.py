@@ -1218,7 +1218,7 @@ class TestNormalizePythonInterpreterVersion(PackageRecipe):
     clearBuildReqs()
     
     def setup(r):
-        py = file('/usr/bin/python', 'rb')
+        py = open('/usr/bin/python', 'rb')
         pyc = py.read()
         %(interpreter)s
         %(variant)s
@@ -1307,7 +1307,7 @@ class TestNormalizePythonInterpreterVersionMap(PackageRecipe):
     clearBuildReqs()
     
     def setup(r):
-        py = file('/usr/bin/python', 'rb')
+        py = open('/usr/bin/python', 'rb')
         pyc = py.read()
         py.close()
 

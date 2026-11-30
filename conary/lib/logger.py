@@ -349,7 +349,7 @@ class XmlLogWriter(LogWriter):
         macros['message'] = message
         macros['level'] = levelname
         macros['pid'] = os.getpid()
-        threadName = threading.currentThread().getName()
+        threadName = threading.current_thread().name
         if threadName != 'MainThread':
             macros['threadName'] = threadName
         macros['messageId'] = self.messageId

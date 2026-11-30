@@ -1938,10 +1938,10 @@ touch %(root)s/%(package)s;
             self.assertEqual(val1, val2)
         finally:
             cbThread.join(5)
-            if cbThread.isAlive():
+            if cbThread.is_alive():
                 raise Exception("Thread did not finish")
             othThread.join(5)
-            if othThread.isAlive():
+            if othThread.is_alive():
                 raise Exception("Thread did not finish")
 
     def testCmdlineDumpOnRestart(self):

@@ -476,7 +476,7 @@ class UpdateCallback(ChangesetCallback):
 
 
     def checkAbort(self):
-        return (self.abortEvent and self.abortEvent.isSet()) or self.cancelOperation()
+        return (self.abortEvent and self.abortEvent.is_set()) or self.cancelOperation()
 
     def setAbortEvent(self, event = None):
         self.abortEvent = event

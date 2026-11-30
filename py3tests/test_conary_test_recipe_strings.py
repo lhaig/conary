@@ -192,6 +192,102 @@ def candidate_strings(tree):
     yield from visit(tree)
 
 
+REMOVED_BUILTINS = frozenset([
+    'file', 'unicode', 'basestring', 'long', 'xrange', 'raw_input', 'execfile',
+    'reduce', 'cmp', 'apply', 'intern', 'buffer', 'unichr'])
+
+
+def _parsed(text):
+    """The ast of embedded text, with %-placeholders filled, else None."""
+    text = _substitute(textwrap.dedent(text))
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        try:
+            return ast.parse(text)
+        except (SyntaxError, ValueError):
+            return None
+
+
+def removed_builtins(text, recipe):
+    """Names of removed builtins that embedded Python source uses.
+
+    A recipe text is cooked as Python, so any load of a removed name counts.
+    Other text (the contents of a generated setup.py, for one) is checked
+    only when it parses, and then only for calls, so that a bare word like
+    'file' in a message is not a hit.  Names the text binds itself are fine.
+    """
+    tree = _parsed(text)
+    if tree is None:
+        return []
+    bound = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            bound.add(node.name)
+        elif isinstance(node, ast.arg):
+            bound.add(node.arg)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            bound.update((a.asname or a.name).split('.')[0]
+                         for a in node.names)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bound.add(node.id)
+    called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+    hits = ['%s (line %d)' % (n.id, n.lineno) for n in ast.walk(tree)
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+            and n.id in REMOVED_BUILTINS and n.id not in bound
+            and (recipe or id(n) in called)]
+    if recipe:
+        # a recipe that writes a setup.py (r.Create(contents=...)) carries
+        # Python source in its own strings
+        for _lineno, inner, _r in python_candidates(tree, nested=True):
+            for h in removed_builtins(inner, False):
+                tagged = '%s [embedded in recipe]' % h.split()[0]
+                if tagged not in hits:
+                    hits.append(tagged)
+    return hits
+
+
+def python_candidates(tree, nested=False):
+    """Yield (lineno, text, is_recipe) for every string that may be Python.
+
+    Constants, "sep".join([...]) rebuilds and a + b rebuilds are all
+    returned; removed_builtins decides whether the text parses and matters.
+    """
+    seen = set()
+    if not nested:
+        for lineno, text in candidate_strings(tree):
+            seen.add(text)
+            yield lineno, text, True
+    for node in ast.walk(tree):
+        text = None
+        joined = _join_parts(node)
+        if joined is not None:
+            sep, elts = joined
+            text = _rebuild(elts, sep)
+        elif (isinstance(node, ast.Constant) and isinstance(node.value, str)
+              and len(node.value) > 3):
+            text = node.value
+        if text and text not in seen:
+            yield node.lineno, text, False
+
+
+def scan_removed_builtins(root=None):
+    hits = []
+    for path, source in _sources(root):
+        rel = os.path.relpath(path, ROOT)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            try:
+                tree = ast.parse(source, path)
+            except SyntaxError:
+                continue    # reported by scan()
+        found = set()
+        for lineno, text, recipe in python_candidates(tree):
+            for h in removed_builtins(text, recipe):
+                found.add('%s:%d %s' % (rel, lineno, h))
+        hits.extend(sorted(found))
+    return hits
+
+
 def _sources(root=None):
     for dirpath, dirnames, filenames in os.walk(root or CONARY_TEST):
         dirnames.sort()
@@ -331,3 +427,40 @@ def test_unparseable_module_is_a_failure(tmp_path):
     failures, _used, count = scan(str(tmp_path))
     assert count == 0
     assert len(failures) == 1 and 'module does not parse' in failures[0]
+
+
+def test_embedded_python_uses_no_removed_builtins():
+    hits = scan_removed_builtins()
+    assert hits == [], '\n' + '\n'.join(hits)
+
+
+@pytest.mark.parametrize('text, recipe, expected', [
+    ('class Foo(PackageRecipe):\n    def setup(r):\n'
+     '        py = file("/usr/bin/python", "rb")\n', True, ['file']),
+    ('class Foo(PackageRecipe):\n    def setup(r):\n'
+     '        py = open("/usr/bin/python", "rb")\n', True, []),
+    ('class Foo(PackageRecipe):\n    def setup(r):\n'
+     '        r.x = reduce\n', True, ['reduce']),
+    ('class Foo(PackageRecipe):\n    def setup(r):\n'
+     '        def file(x): pass\n        file(1)\n', True, []),
+    ('class Foo(PackageRecipe):\n    def setup(r):\n'
+     '        r.Create("setup.py", contents="\\n".join((\n'
+     '            "file(\'%(destdir)s/x\', \'w\').close()", "")))\n',
+     True, ['file']),
+    ('file("%(destdir)s/setuptools", "w").close()', False, ['file']),
+    ('open("%(destdir)s/setuptools", "w").close()', False, []),
+    ('file', False, []),
+    ('file(s) annotated', False, []),
+    ('x = unicode(y)\nprint(xrange(3))', False, ['unicode', 'xrange']),
+])
+def test_removed_builtin_scanner_bites(text, recipe, expected):
+    got = [h.split()[0] for h in removed_builtins(text, recipe)]
+    assert got == expected
+
+
+def test_scan_finds_a_planted_file_call_in_a_join(tmp_path):
+    (tmp_path / 'planted.py').write_text(
+        "contents = '\\n'.join(('import os',\n"
+        "    'file(\"%(destdir)s/x\", \"w\").close()'))\n")
+    hits = scan_removed_builtins(str(tmp_path))
+    assert hits and all('file' in h for h in hits)
