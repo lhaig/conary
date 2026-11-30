@@ -831,3 +831,11 @@ PATTERN: tooling - squid 7 backgrounds `squid -z`; run it with -N so the cache e
 
 PATTERN: tooling - Running a module as a script puts its directory at sys.path[0]; a package dir holding stdlib-named modules (enum.py, http/) then shadows the stdlib.
 PATTERN: tooling - A helper subprocess that execs a module file does not see parent-side monkeypatches; mutation-check helper code with a modified copy.
+
+## 2026-11-30 - task 3.53 DONE
+
+- Python 2 leftovers swept (izip, execfile in PythonSetup, file() in recipes, isAlive, exception indexing, deprecated
+  threading aliases) with AST/pyflakes guards over conary/, conary_test/, testharness/. 6e134cd2d.
+  Run tmp/baseline-20261130-t353: 2312 pass / 429 fail / 69 skip (t352 2300).
+
+PATTERN: py3-port - pyflakes cannot see removed module attributes (itertools.izip, sys.maxint) or Py2 code inside recipe strings and generated source; guard them with AST scans.
