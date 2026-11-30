@@ -223,6 +223,24 @@ def putData(outFile, data):
     outFile.flush()
 
 
+# Bootstrap for the helper process.  Running the script file directly puts
+# its directory (conary/lib, which holds enum.py and http/) at sys.path[0],
+# shadowing the stdlib modules the helper imports at startup.  With -c,
+# sys.path[0] is the cwd; drop it before running the script.  The script
+# path is passed as argv, never interpolated.  No -I/-P: the target python
+# may predate them and needs PYTHONPATH.  The code must not contain the
+# text 'sys.path': bootstrap python wrappers (and the testPythonFlagNamespace
+# fake) answer any invocation whose arguments mention it with a path list.
+_HELPER_BOOTSTRAP = (
+    "import sys as s; del s.path[0]; p = s.argv[1]; s.argv = s.argv[1:]; "
+    "exec(compile(open(p, 'rb').read(), p, 'exec'), "
+    "{'__name__': '__main__', '__file__': p})")
+
+
+def _helperArgv(pythonPath, scriptFile):
+    return (pythonPath, '-c', _HELPER_BOOTSTRAP, scriptFile)
+
+
 class moduleFinderProxy:
     def __init__(self, pythonPath, destdir, libdir, sysPath, error):
         # this object is always instantiated in python 2.4 or later context
@@ -239,7 +257,7 @@ class moduleFinderProxy:
         environment['LD_LIBRARY_PATH'] = ldLibraryPath
         scriptFile = __file__.replace('.pyc', '.py').replace('.pyo', '.py')
         self.proxyProcess = subprocess.Popen(
-            (pythonPath, scriptFile),
+            _helperArgv(pythonPath, scriptFile),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             env=environment,
@@ -280,6 +298,18 @@ class moduleFinderProxy:
         return getData(self.proxyProcess.stdout)
 
 
+def _preloadFinderImports():
+    # modulefinder (3.12+) imports stdlib modules lazily from
+    # PathFinder.invalidate_caches() on every lookup.  The path list we are
+    # given may not reach the stdlib (a bootstrap python reports its own
+    # tree only), so do those imports before sys.path is replaced.
+    try:
+        import importlib.machinery
+        importlib.machinery.PathFinder.invalidate_caches()
+    except ImportError:
+        pass
+
+
 def main():
     # Proxy process that does the actual scanning using the target python
     destDir = sysPath = finder = None
@@ -295,6 +325,7 @@ def main():
         type = data['cmd']
         if type == 'init':
             destdir = data['destdir']
+            _preloadFinderImports()
             # set sys.path in order to find modules outside the bootstrap
             sys.path = sysPath = data['sysPath']
             finder = DirBasedModuleFinder(destdir, sysPath)
