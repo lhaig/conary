@@ -823,3 +823,11 @@ PATTERN: testing - Sweep PYTHONHASHSEED 0..10 per test (devenv/run env PYTHONHAS
 
 PATTERN: tooling - Start long background runs with run_in_background, never `( ... ) &` inside a foreground call: the job dies when the shell returns.
 PATTERN: tooling - squid 7 backgrounds `squid -z`; run it with -N so the cache exists before the daemon starts.
+
+## 2026-11-30 - task 3.52 DONE
+
+- pydeps helper started through a -c bootstrap so conary/lib is not on its sys.path; modulefinder lazy imports preloaded.
+  6bcae2ecc. Run tmp/baseline-20261130-t352: 2300 pass / 442 fail / 68 skip (t351 2291). ModuleFinderInitializationError 8 -> 0.
+
+PATTERN: tooling - Running a module as a script puts its directory at sys.path[0]; a package dir holding stdlib-named modules (enum.py, http/) then shadows the stdlib.
+PATTERN: tooling - A helper subprocess that execs a module file does not see parent-side monkeypatches; mutation-check helper code with a modified copy.
