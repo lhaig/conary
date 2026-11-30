@@ -464,3 +464,66 @@ def test_scan_finds_a_planted_file_call_in_a_join(tmp_path):
         "    'file(\"%(destdir)s/x\", \"w\").close()'))\n")
     hits = scan_removed_builtins(str(tmp_path))
     assert hits and all('file' in h for h in hits)
+
+
+# -- tab-indented pieces ------------------------------------------------------
+#
+# Python 2 read a tab as indentation up to column 8, so a piece such as
+# '\n\tif x: pass' appended to a space-indented recipe loaded.  Python 3 raises
+# TabError.  The scan above cannot see those pieces (the base is not
+# constant), so look for them directly.
+
+# A piece whose first code line is tab-indented and is a statement of the
+# recipe language.  Tabs inside continuation lines or in text that is
+# compared against output are not recipe indentation.
+_TAB_CODE = re.compile(
+    r'^\n*\t+(?:if|for|while|def|class|else|elif|try|except|with|import|'
+    r'from|return|pass|raise|r\.|self\.)\b')
+
+
+def tab_indented_code(text):
+    return bool(_TAB_CODE.search(text))
+
+
+def scan_tab_indented(root=None):
+    hits = []
+    for path, source in _sources(root):
+        rel = os.path.relpath(path, ROOT)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                tree = ast.parse(source, path)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                    and tab_indented_code(node.value)):
+                hits.append('%s:%d %r' % (rel, node.lineno,
+                                          node.value[:50]))
+    return hits
+
+
+def test_no_tab_indented_recipe_pieces():
+    hits = scan_tab_indented()
+    assert hits == [], '\n' + '\n'.join(hits)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('\n\tif Use.builddocs: pass', True),
+    ('\tr.addSource("foo")\n', True),
+    ('\n\n\tself.x = 1\n', True),
+    ('\t# a comment\n', False),
+    ('\n        if Use.builddocs: pass', False),
+    ('col1\tcol2\n', False),
+    ('\tprotocol\t= tcp', False),
+    ('        self.replace("a",\n\t\t   allow=1)', False),
+    ('r.5:\n\t   erased: x\n', False),
+])
+def test_tab_scanner(text, expected):
+    assert tab_indented_code(text) == expected
+
+
+def test_tab_scan_finds_a_planted_tab(tmp_path):
+    (tmp_path / 'planted.py').write_text(
+        "x = base + '\\n\\tif Use.builddocs: pass'\n")
+    assert len(scan_tab_indented(str(tmp_path))) == 1

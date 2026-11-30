@@ -1759,7 +1759,7 @@ class %(cname)sPackage(PackageRecipe):
     def testLookupPathIdsFlavors(self):
         self.addComponent('simple:runtime=1[~!builddocs]')
         self.addCollection('simple=1[~!builddocs]', [':runtime'])
-        simpleRecipe = recipes.simpleRecipe + '\n\tif Use.builddocs: pass'
+        simpleRecipe = recipes.simpleRecipe + '\n        if Use.builddocs: pass'
         os.chdir(self.workDir)
         self.writeFile('simple.recipe', simpleRecipe)
         item = ('simple.recipe', None, [deps.parseFlavor('~builddocs')])

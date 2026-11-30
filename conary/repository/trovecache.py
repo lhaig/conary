@@ -46,13 +46,13 @@ class TroveCache(trovesource.AbstractTroveSource):
 
     VERSION = (4, 0)                    # (major, minor)
 
-    _fileId = '\0' * 40
-    _troveCacheVersionPathId = 'TROVE-CACHE-FILE-VERSION--------'
-    _depCachePathId = 'SYSTEM-MODEL-DEPENDENCY-CACHE---'
-    _depSolutionsPathId = 'SYSTEM-MODEL-DEPENDENCY-SOLUTION'
-    _findCachePathId = 'SYSTEM-MODEL-FIND-CACHE---------'
-    _timeStampsPathId = 'SYSTEM-MODEL-TIMESTAMP-CACHE----'
-    _includeFilePathId = 'SYSTEM-MODEL-INCLUDE-FILE-CACHE-'
+    _fileId = b'\0' * 40
+    _troveCacheVersionPathId = b'TROVE-CACHE-FILE-VERSION--------'
+    _depCachePathId = b'SYSTEM-MODEL-DEPENDENCY-CACHE---'
+    _depSolutionsPathId = b'SYSTEM-MODEL-DEPENDENCY-SOLUTION'
+    _findCachePathId = b'SYSTEM-MODEL-FIND-CACHE---------'
+    _timeStampsPathId = b'SYSTEM-MODEL-TIMESTAMP-CACHE----'
+    _includeFilePathId = b'SYSTEM-MODEL-INCLUDE-FILE-CACHE-'
 
     def __init__(self, troveSource):
         self.troveInfoCache = {}
@@ -324,7 +324,7 @@ class TroveCache(trovesource.AbstractTroveSource):
         except KeyError:
             self.version = (0, 0)
         else:
-            versionList = depContents.get().read().split(' ')
+            versionList = depContents.get().read().split(b' ')
             self.version = (int(versionList[0]), int(versionList[1]))
 
         if self.version[0] > self.VERSION[0]:

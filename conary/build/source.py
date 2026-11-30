@@ -1125,6 +1125,9 @@ class addPatch(_Source):
         self.applymacros = self.macros
 
     def _applyPatch(self, patchlevel, patch, destDir, dryRun=True):
+        if not isinstance(patch, bytes):
+            raise TypeError('a patch is payload and must be bytes, not %s'
+                            % type(patch).__name__)
         patchProgram = self.patchName %self.recipe.macros
         self._addActionPathBuildRequires([patchProgram])
         patchArgs = [ patchProgram, '-d', destDir, '-p%s'%patchlevel, ]
@@ -1138,7 +1141,8 @@ class addPatch(_Source):
 
         fd, path = tempfile.mkstemp()
         os.unlink(path)
-        logFile = os.fdopen(fd, 'w+')
+        # patch echoes file names, which need not be UTF-8
+        logFile = os.fdopen(fd, 'w+', errors='replace')
         if dryRun:
             patchArgs.append('--dry-run')
 
@@ -1150,7 +1154,7 @@ class addPatch(_Source):
         except OSError as e:
             raise SourceError('Could not run %s: %s' % (patchProgram, e))
 
-        p2.stdin.write(patch)
+        p2.stdin.write(patch)   # bytes: a patch is payload
         p2.stdin.close() # since stdin is closed, we can't
                          # answer y/n questions.
 
@@ -1279,12 +1283,22 @@ class addPatch(_Source):
                         self._addActionPathBuildRequires([shellToken])
                         commandReported = True
 
-        pin = util.popen("%s '%s' %s" %(provides, patchPath, filterString))
+        # A patch is payload: read it as bytes (os.popen is text only).
+        cmd = "%s '%s' %s" %(provides, patchPath, filterString)
+        pin = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE)
+        patch = pin.stdout.read()
+        pin.stdout.close()
+        rc = pin.wait()
+        if rc:
+            # same error as util.popen.close(): a corrupt archive or a
+            # failing filter must not become an empty patch
+            if rc < 0:
+                util._handle_rc(-rc, cmd)
+            util._handle_rc(rc << 8, cmd)
         if self.applymacros:
-            patch = pin.read() % self.recipe.macros
-        else:
-            patch = pin.read()
-        pin.close()
+            # Macros keys are str; surrogateescape keeps non-UTF-8 bytes
+            patch = sha1helper.toBytes(
+                sha1helper.toStr(patch) % self.recipe.macros)
         self._patchAtLevels(patchPath, patch, destDir, leveltuple)
 Patch = addPatch
 
@@ -1504,10 +1518,13 @@ class addSource(_Source):
             f = self.doDownload()
             if self.applymacros:
                 log.info('applying macros to source %s' %f)
-                pin = open(f)
-                pout = open(destFile, 'w')
+                # file contents are payload: bytes in, bytes out; the
+                # str round trip keeps non-UTF-8 bytes intact
+                pin = open(f, 'rb')
+                pout = open(destFile, 'wb')
                 log.info('copying %s to %s' %(f, destFile))
-                pout.write(pin.read()%self.recipe.macros)
+                pout.write(sha1helper.toBytes(
+                    sha1helper.toStr(pin.read()) % self.recipe.macros))
                 pin.close()
                 pout.close()
             else:

@@ -929,7 +929,7 @@ contents(sha1)
         os.remove('foo')
         self.assertRaises(errors.CvcError, self.commit)
         # or we could try to reference a non-existant source in the recipe
-        myRecipe = recipes.simpleRecipe + '\tr.addSource("foo.baz")\n'
+        myRecipe = recipes.simpleRecipe + '        r.addSource("foo.baz")\n'
         self.writeFile('simple.recipe', myRecipe)
         self.writeFile('foo', '')
         self.assertRaises(errors.CvcError, self.commit)
@@ -1401,9 +1401,9 @@ class foo(PackageRecipe):
                         'distcc-2.9.tar.bz2'),
                          dir + '/foo')
         simpleRecipe = (recipes.simpleRecipe
-                     + '\tr.addSource("a/foo", dir="/foo1")\n'
-                     + '\tr.addSource("b/foo", dir="/foo2")\n'
-                     + '\tr.addSource("http://localhost/foo", dir="/foo3")\n'
+                     + '        r.addSource("a/foo", dir="/foo1")\n'
+                     + '        r.addSource("b/foo", dir="/foo2")\n'
+                     + '        r.addSource("http://localhost/foo", dir="/foo3")\n'
                      )
         os.chdir(self.workDir)
         self.newpkg('simple')
@@ -1442,8 +1442,8 @@ class foo(PackageRecipe):
                         sourceDir + '/' + rpm)
 
         simpleRecipe = ((recipes.simpleRecipe
-                     + '\tr.addSource("a/%(tarfile)s", dir="/foo1")\n'
-                     + '\tr.addSource("b/%(tarfile)s", dir="/foo2")\n')
+                     + '        r.addSource("a/%(tarfile)s", dir="/foo1")\n'
+                     + '        r.addSource("b/%(tarfile)s", dir="/foo2")\n')
                       % dict(tarfile=tarfile, rpm=rpm))
 
         os.chdir(self.workDir)
@@ -1476,9 +1476,9 @@ class foo(PackageRecipe):
                         'distcc-2.9.tar.bz2'),
                          dir + '/foo')
         simpleRecipe = (recipes.simpleRecipe
-                     + '\tr.addSource("foo", dir="/foo1")\n'
-                     + '\tr.addSource("a/foo", dir="/foo2")\n'
-                     + '\tr.addSource("http://localhost/foo", dir="/foo3")\n'
+                     + '        r.addSource("foo", dir="/foo1")\n'
+                     + '        r.addSource("a/foo", dir="/foo2")\n'
+                     + '        r.addSource("http://localhost/foo", dir="/foo3")\n'
                      )
         os.chdir(self.workDir)
         self.newpkg('simple')
@@ -1625,7 +1625,7 @@ branch /conary.rpath.com@rpl:linux
         self.newpkg('simple')
         os.chdir('simple')
         simpleRecipe = (recipes.simpleRecipe
-                     + '\tr.addSource("foo.txt", dir="/foo1")\n'
+                     + '        r.addSource("foo.txt", dir="/foo1")\n'
                      )
         self.writeFile('simple.recipe', simpleRecipe)
         self.writeFile('foo.txt', 'lines\n')
@@ -1678,7 +1678,7 @@ branch /conary.rpath.com@rpl:linux
         self.newpkg('simple')
         os.chdir('simple')
         simpleRecipe = (recipes.simpleRecipe
-                        + '\tr.addSource("foo.tar")\n')
+                        + '        r.addSource("foo.tar")\n')
         self.writeFile('simple.recipe', simpleRecipe)
 
         self.writeFile('simple.recipe', simpleRecipe)
@@ -2455,7 +2455,7 @@ class BarRecipe(PackageRecipe):
         repos = self.openRepository()
         self.addComponent('autosource:source',
                           [('autosource.recipe', recipes.autoSource0 +
-                          '\tr.Install("localfile", "/foo")\n\n'),
+                          '        r.Install("localfile", "/foo")\n\n'),
                            ('localfile', 'contents\n')])
         self.cookItem(repos, self.cfg, 'autosource')
         trv = self.findAndGetTrove('autosource:runtime')

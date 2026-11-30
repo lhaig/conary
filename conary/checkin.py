@@ -47,6 +47,7 @@ from conary.conaryclient import cmdline
 from conary.lib import api
 from conary.lib import fixeddifflib
 from conary.lib import log
+from conary.lib import sha1helper
 from conary.lib import magic
 from conary.lib import util
 from conary.lib import graph
@@ -909,8 +910,7 @@ def findRelativeVersion(repos, troveName, count, newV):
 def rdiff(repos, buildLabel, troveName, oldVersion, newVersion):
     i = _getIterRdiff(repos, buildLabel, troveName, oldVersion, newVersion)
     if i is not None:
-        for line in i:
-            print(line)
+        _printLines(i)
 
 def rdiffChangeSet(repos, job):
     # creates a changeset, but only puts in file contents for config files, and
@@ -1102,13 +1102,28 @@ def revert(repos, fileList):
 
     conaryState.write("CONARY")
 
+def _printLines(lines):
+    # Lines are str decoded with surrogateescape; write them back as the
+    # original bytes so non-UTF-8 content does not break a strict stdout.
+    out = getattr(sys.stdout, 'buffer', None)
+    if out is None:
+        for line in lines:
+            print(line)
+        return
+    # keep earlier print() output ahead of the buffered writes
+    sys.stdout.flush()
+    try:
+        for line in lines:
+            out.write(sha1helper.toBytes(line) + b'\n')
+    finally:
+        out.flush()
+
 def diff(repos, versionStr = None, pathList = None, logErrors = True, dirName='.'):
     # return 0 if no differences, 1 if differences, 2 on error
     i = _getIterDiff(repos, versionStr, pathList, logErrors, dirName)
     if i in (0, 2):
         return i
-    for line in i:
-        print(line)
+    _printLines(i)
     return 1
 
 def _getIterDiff(repos, versionStr, pathList=None, logErrors=True, dirName='.'):
@@ -1189,7 +1204,8 @@ def _iterChangeSet(repos, changeSet, oldTrove, newTrove,
             if (displayAutoSourceFiles or not f.flags.isAutoSource()) \
                     and f.hasContents and f.flags.isConfig():
                 (contType, contents) = changeSet.getFileContents(pathId, fileId)
-                lines = contents.get().readlines()
+                lines = [ sha1helper.toStr(x)
+                          for x in contents.get().readlines() ]
 
                 yield '--- /dev/null'
                 yield '+++ ' +path
@@ -1237,7 +1253,7 @@ def _iterChangeSet(repos, changeSet, oldTrove, newTrove,
                 yield '--- %s %s' %(path, oldTrove.getVersion().asString())
                 yield '+++ %s %s' %(path, newVersion.asString())
                 for line in contents.get().readlines():
-                    yield line.rstrip('\n')
+                    yield sha1helper.toStr(line).rstrip('\n')
                 yield ''
                 yield ''
 
