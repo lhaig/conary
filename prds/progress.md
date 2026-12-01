@@ -884,3 +884,11 @@ PATTERN: testing - Compare per-test outcomes between baselines (junit diff), not
 PATTERN: py3-port - Py3 sets __hash__ to None on a subclass defining __eq__; Py2 inherited the base hash (here the C StreamSet_Hash, a value hash). Pin `__hash__ = Base.__hash__`; check per class whether the base was a value or identity hash.
 PATTERN: py3-port - fnmatch.translate output is (?s:...)\Z on 3.12-3.13 and (?s:...)\z on 3.14+; parse the wrapper.
 PATTERN: testing - conary_test fixtures hardcode is:x86; on native aarch64 they fail with TroveNotFound (Closest alternate flavors found: [is: x86]): category arch.
+
+## 2026-12-02 - task 3.59 DONE
+
+- Flat datastore paths, model include text, elf.getRPATH text; dev container gets a passwd entry for the host uid
+  (user approved). 8afd1a699, c885f5b66. Run tmp/baseline-20261201-t359: 2400 pass / 344 fail / 69 skip (t358 2379).
+
+PATTERN: bytes/str - A C extension returning a path or name as bytes breaks every str caller downstream; decode at the C boundary with surrogateescape (elf.getRPATH), and check sibling functions in the same file (getDynSym still bytes).
+PATTERN: tooling - devenv/run runs as the host uid; the image carries a passwd/group entry for it (Fedora gid 20 is games), so getpwuid/getgrgid work in tests.
