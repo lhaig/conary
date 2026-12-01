@@ -865,3 +865,13 @@ PATTERN: tooling - devenv/pkg_smoke.sh runs as `devenv/run bash devenv/pkg_smoke
 PATTERN: testing - Calendar-expiring fixtures (PGP keys) fail only with the date; read the server's rejection text before assuming a Py3 cause, and sign with a non-expiring key instead of weakening the expiry check.
 PATTERN: tooling - To see what a time-bombed test hits next, shift time.time back via a scratch sitecustomize on PYTHONPATH (it reaches forked servers); delete it afterwards.
 PATTERN: testing - A test subclass tearDown that skips the base tearDown leaks self.mock() patches into later tests.
+
+## 2026-12-01 - task 3.57 DONE
+
+- C fixtures fixed for GCC 14; pyver test uses sys.version_info; gcc-c++ and popt-devel added to the dev container
+  (user approved). 817f374bf, acc6adc33. Run tmp/baseline-20261201-t357: 2360 pass / 384 fail / 69 skip (t356 2361):
+  7 fixed, 8 hash-order or timing flips (Later).
+
+PATTERN: testing - GCC 14 rejects implicit declarations and return-type mismatches; old C fixtures in recipe strings need prototypes and includes.
+PATTERN: tooling - A throwaway DEVENV_ROOT=1 devenv/run container with dnf install verifies a missing-package diagnosis without editing the Dockerfile.
+PATTERN: testing - Compare per-test outcomes between baselines (junit diff), not only totals; flat totals can hide fixes offset by flips.
