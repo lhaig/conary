@@ -698,7 +698,8 @@ static PyObject *doGetRPATH(Elf * elf) {
 	}
     }
     if (NULL != runpath)
-	return PYBYTES_FromString(runpath);
+	/* RPATH is a path string: str, UTF-8 with surrogateescape */
+	return PyUnicode_DecodeUTF8(runpath, strlen(runpath), "surrogateescape");
     else {
 	Py_INCREF(Py_None);
 	return Py_None;

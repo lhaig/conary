@@ -232,7 +232,7 @@ class FlatDataStore(DataStore):
         assert len(hash) == 20
         hash = base64.urlsafe_b64encode(hash)
         # Omit trailing padding
-        return os.sep.join((self.top, hash[:27]))
+        return os.sep.join((self.top, sha1helper.toStr(hash[:27])))
 
     def makeDir(self, path):
         pass

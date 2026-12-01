@@ -23,16 +23,17 @@ import unittest
 from conary.repository.datastore import (DataStore, DataStoreSet,
         FlatDataStore, ShallowDataStore)
 from conary.local.localrep import SqlDataStore
+from conary.lib import sha1helper
 from conary.lib import util
 from conary import dbstore
 
 class DataStoreTest(unittest.TestCase):
 
     def addFile(self, store, contents, hash, precompressed = False):
-        hash = hash.decode('hex')
+        hash = sha1helper.sha1FromString(hash)
         (fd, name) = tempfile.mkstemp()
         os.close(fd)
-        f = open(name, "w+")
+        f = open(name, "w+b")
         os.unlink(name)
         f.write(contents)
 
@@ -43,7 +44,7 @@ class DataStoreTest(unittest.TestCase):
         return name
 
     def checkFile(self, store, contents, hash):
-        hash = hash.decode('hex')
+        hash = sha1helper.sha1FromString(hash)
         f = store.openFile(hash)
         str = f.read()
         f.close()
@@ -76,26 +77,26 @@ class DataStoreTest(unittest.TestCase):
         # create a data store and place three files in it
         list = []
 
-        gzipStream = '\x1f\x8b\x08\x00|\xc1\x83B\x02\x03\xcbH\xcd\xc9\xc9' \
-                     '\x07\x00\x86\xa6\x106\x05\x00\x00\x00' 
+        gzipStream = b'\x1f\x8b\x08\x00|\xc1\x83B\x02\x03\xcbH\xcd\xc9\xc9' \
+                     b'\x07\x00\x86\xa6\x106\x05\x00\x00\x00' 
 
-        self.addFile(d, "test file 1\n", 
+        self.addFile(d, b"test file 1\n", 
                      "5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")
-        self.addFile(d, "test file 2\n", 
+        self.addFile(d, b"test file 2\n", 
                      "48091aae70bd2bd56ffcd2e5ed4b1ded56511b69")
-        self.addFile(d, "test file 3\n", 
+        self.addFile(d, b"test file 3\n", 
                      "d94f97fec5188ca5ca38981303aa6a364bdf3283")
         self.addFile(d, gzipStream,
                      "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d",
                      precompressed = True)
 
-        self.checkFile(d, "test file 1\n", 
+        self.checkFile(d, b"test file 1\n", 
                        "5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")
-        self.checkFile(d, "test file 2\n",
+        self.checkFile(d, b"test file 2\n",
                        "48091aae70bd2bd56ffcd2e5ed4b1ded56511b69")
-        self.checkFile(d, "test file 3\n",
+        self.checkFile(d, b"test file 3\n",
                        "d94f97fec5188ca5ca38981303aa6a364bdf3283")
-        self.checkFile(d, "hello",
+        self.checkFile(d, b"hello",
                        "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d")
 
         if d.__class__ is DataStore:
@@ -112,30 +113,30 @@ class DataStoreTest(unittest.TestCase):
         elif d.__class__ is FlatDataStore:
             assert os.path.exists(self.top + "/XivUkYvTvwoyvhbqhcdNUr-ifMM")
 
-        assert(d.hasFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex')))
-        assert(d.hasFile("48091aae70bd2bd56ffcd2e5ed4b1ded56511b69".decode('hex')))
-        assert(d.hasFile("d94f97fec5188ca5ca38981303aa6a364bdf3283".decode('hex')))
-        assert(d.hasFile("aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d".decode('hex')))
-        assert(not d.hasFile("d94f97fec5188ca5ca38981303aa6a364bdf3284".decode('hex')))
+        assert(d.hasFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")))
+        assert(d.hasFile(sha1helper.sha1FromString("48091aae70bd2bd56ffcd2e5ed4b1ded56511b69")))
+        assert(d.hasFile(sha1helper.sha1FromString("d94f97fec5188ca5ca38981303aa6a364bdf3283")))
+        assert(d.hasFile(sha1helper.sha1FromString("aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d")))
+        assert(not d.hasFile(sha1helper.sha1FromString("d94f97fec5188ca5ca38981303aa6a364bdf3284")))
 
         # duplicate file
-        self.addFile(d, "test file 1\n", 
+        self.addFile(d, b"test file 1\n", 
                      "5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")
 
         if isinstance(d, DataStore) or isinstance(d, DataStoreSet):
             # not reference counted
-            d.removeFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex'))
-            if d.hasFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex')):
+            d.removeFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3"))
+            if d.hasFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")):
                 raise AssertionError
             self.assertRaises(OSError, d.removeFile,
-                    "5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex'))
+                    sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3"))
         else:
             # reference counted
-            d.removeFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex'))
-            if not d.hasFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex')):
+            d.removeFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3"))
+            if not d.hasFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")):
                 raise AssertionError
-            d.removeFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex'))
-            if d.hasFile("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3".decode('hex')):
+            d.removeFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3"))
+            if d.hasFile(sha1helper.sha1FromString("5e2bd4918bd3bf0a32be16ea85c74d52bfa27cc3")):
                 raise AssertionError
 
     def tearDown(self):

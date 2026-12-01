@@ -1087,7 +1087,8 @@ class IncludeAction(DelayedTupleSetAction):
         key = "%s=%s[%s]" % nvf
         lines = troveCache.getCachedFile(key)
         if lines is not None:
-            return lines
+            # a cache pickled before CML text was decoded may hold bytes
+            return [ sha1helper.toStr(x) for x in lines ]
 
         cs = troveCache.getRepos().createChangeSet(
             [ (nvf[0], (None, None), (nvf[1], nvf[2]), True) ],
@@ -1105,7 +1106,8 @@ class IncludeAction(DelayedTupleSetAction):
             raise IncludeException('No cml files found in %s=%s[%s]' % nvf)
 
         fileContents = cs.getFileContents(files[0][0], files[0][2])
-        lines = fileContents[1].get().readlines()
+        lines = [ sha1helper.toStr(x)
+                  for x in fileContents[1].get().readlines() ]
         troveCache.cacheFile(key, lines)
 
         return lines
