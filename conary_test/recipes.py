@@ -176,7 +176,7 @@ class Libhello(PackageRecipe):
         self.Create('libhello.c', contents='''
 /* libhello.c - Simple example of a shared library */
 
-void return_one(void) {
+int return_one(void) {
     return 1;
 }
         ''')
@@ -186,6 +186,7 @@ int main() {
 }
         ''')
         self.Create('user.c', contents='''
+int return_one(void);
 int main() {
     return return_one();
 }
@@ -325,6 +326,9 @@ class ChkconfigTest(PackageRecipe):
     def setup(self):
         self.Run('''
 cat > chkconfig.c <<'EOF'
+#include <fcntl.h>
+#include <string.h>
+#include <unistd.h>
 int main(int argc, char ** argv) {
     int fd;
     char ** chptr;
@@ -337,6 +341,7 @@ int main(int argc, char ** argv) {
 
     write(fd, \"\\\\n\", 1);
     close(fd);
+    return 0;
 }
 EOF
 ''')
@@ -442,6 +447,9 @@ class Double(PackageRecipe):
 
 simpleTagHandler = """r.Run('''
 cat > testtag.taghandler.c <<'EOF'
+#include <fcntl.h>
+#include <string.h>
+#include <unistd.h>
 int main(int argc, char ** argv) {
     int fd;
     char ** chptr;
@@ -454,6 +462,7 @@ int main(int argc, char ** argv) {
 
     write(fd, \"\\\\n\", 1);
     close(fd);
+    return 0;
 }
 EOF
 ''')

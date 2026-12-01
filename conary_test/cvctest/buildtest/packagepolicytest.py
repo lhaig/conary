@@ -5755,7 +5755,7 @@ class TestReq(PackageRecipe):
 
     def setup(r):
         r.Create('useshlib.c', contents='')
-        r.Create('useshlib.c', contents='int main(void) { shlib() ; return ;}')
+        r.Create('useshlib.c', contents='void shlib(void); int main(void) { shlib(); return 0;}')
         r.Make('useshlib.o')
         r.Run('%%(cc)s -o useshlib useshlib.o -L%s%%(libdir)s -lshlib' %r.cfg.root)
         r.Install('useshlib', '%(bindir)s/')
@@ -5957,7 +5957,7 @@ class TestReq(PackageRecipe):
 
     def setup(r):
         r.Create('useshlib.c', contents='')
-        r.Create('useshlib.c', contents='int main(void) { shlib() ; return ;}')
+        r.Create('useshlib.c', contents='void shlib(void); int main(void) { shlib(); return 0;}')
         r.Make('useshlib.o')
         r.Run('%%(cc)s -o useshlib useshlib.o -L%s%%(libdir)s -lshlib' %r.cfg.root)
         r.Install('useshlib', '%(bindir)s/')

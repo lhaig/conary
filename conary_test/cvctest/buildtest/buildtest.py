@@ -1644,7 +1644,7 @@ class Test(PackageRecipe):
         self.assertRaises(RuntimeError, self.build, recipestr %
                           {'pversion':'bogus'}, "Test")
         # we should succeed with a the currently running  python version
-        trv = self.build(recipestr % {'pversion': sys.version[0:3]}, "Test")
+        trv = self.build(recipestr % {'pversion': '%d.%d' % sys.version_info[:2]}, "Test")
         assert trv is not None
 
 
