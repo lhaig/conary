@@ -846,3 +846,12 @@ PATTERN: py3-port - pyflakes cannot see removed module attributes (itertools.izi
   tab-indented test recipes fixed. a3eb25e78. Run tmp/baseline-20261130-t354: 2335 pass / 406 fail / 69 skip (t353 2312).
 
 PATTERN: bytes/str - os.popen is text-only on Python 3 (mode 'rb' raises); read payload from a shell pipeline with subprocess and check the exit status.
+
+## 2026-12-01 - task 3.55 DONE
+
+- Capsule installs leave dependency checks to Conary: doApply no longer calls ts.check() (rpm 6.1 aborts run() after an
+  unmet require and has no NODEPS filter). Conary's resolver proven to refuse unmet rpm requires. 65b86a683.
+  Run tmp/baseline-20261201-t355: 2343 pass / 401 fail / 69 skip (t354 2335). Conflicts:/Obsoletes: gap accepted (Later).
+
+PATTERN: py3-port - rpm 6.1 has no NODEPS problem filter; once ts.check() has seen an unmet requirement, ts.run() aborts and installs nothing, so skip check() rather than filtering probs after run().
+PATTERN: tooling - devenv/pkg_smoke.sh runs as `devenv/run bash devenv/pkg_smoke.sh </dev/null`, not on the host.
