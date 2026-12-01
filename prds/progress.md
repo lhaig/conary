@@ -875,3 +875,12 @@ PATTERN: testing - A test subclass tearDown that skips the base tearDown leaks s
 PATTERN: testing - GCC 14 rejects implicit declarations and return-type mismatches; old C fixtures in recipe strings need prototypes and includes.
 PATTERN: tooling - A throwaway DEVENV_ROOT=1 devenv/run container with dnf install verifies a missing-package diagnosis without editing the Dockerfile.
 PATTERN: testing - Compare per-test outcomes between baselines (junit diff), not only totals; flat totals can hide fixes offset by flips.
+
+## 2026-12-01 - task 3.58 DONE
+
+- StreamSet value hash pinned on Trove, TroveInfo, File, InodeStream; fnmatchTranslate parses the (?s:...) wrapper;
+  TroveNotFound tests categorised as arch. 143878f9b. Run tmp/baseline-20261201-t358: 2379 pass / 365 fail / 69 skip (t357 2360).
+
+PATTERN: py3-port - Py3 sets __hash__ to None on a subclass defining __eq__; Py2 inherited the base hash (here the C StreamSet_Hash, a value hash). Pin `__hash__ = Base.__hash__`; check per class whether the base was a value or identity hash.
+PATTERN: py3-port - fnmatch.translate output is (?s:...)\Z on 3.12-3.13 and (?s:...)\z on 3.14+; parse the wrapper.
+PATTERN: testing - conary_test fixtures hardcode is:x86; on native aarch64 they fail with TroveNotFound (Closest alternate flavors found: [is: x86]): category arch.
