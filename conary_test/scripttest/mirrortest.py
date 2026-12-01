@@ -61,6 +61,9 @@ class MirrorTest(rephelp.RepositoryHelper):
     def tearDown(self):
         for idx in range(0, self.targetRunning+1):
             self.servers.stopServer(idx)
+        # the base tearDown undoes self.mock() patches; skipping it leaked
+        # the createChangeSetFile mock into later tests
+        rephelp.RepositoryHelper.tearDown(self)
 
     def createMirrorUser(self, repos, serverName = "localhost"):
         label = versions.Label("%s@foo:bar" % serverName)
@@ -129,12 +132,28 @@ class MirrorTest(rephelp.RepositoryHelper):
         self.targetMap = dst.c.map["localhost"]
         return (src, dst)
 
+    # the 7CCD34B5 fixture key (sigtest.unexpiredKey) expired on 2025-12-02, so
+    # the repository rightly rejects signatures made with it; sign with the
+    # non-expiring F7440D78 key from the archive keyring instead
+    signFprint = 'F7440D78FE813C882212C2BF8AC2828190B1E477'
+
+    def addBinaryKey(self, repos, fprint):
+        with open(resources.get_archive() + '/pubring.gpg', 'rb') as keyRing:
+            keyData = openpgpfile.exportKey(fprint, keyRing)
+        keyData.seek(0)
+        repos.addNewPGPKey(self.cfg.buildLabel, 'test', keyData.read())
+
+    def useSigningKey(self, repos):
+        self.addBinaryKey(repos, self.signFprint)
+        openpgpkey.getKeyCache().getPrivateKey(self.signFprint, '111111')
+        self.cfg.signatureKey = self.signFprint
+
     def createConfigurationFile(self, matchTroves=None, matchTroveSpecs=None,
                                 labels=None, recurseGroups=False,
                                 srcuser="mirror mirror",
                                 dstuser="mirror mirror"):
-        mirrorCfg = tempfile.NamedTemporaryFile(prefix='mirror-',
-                suffix='.cfg')
+        mirrorCfg = tempfile.NamedTemporaryFile(mode='w',
+                prefix='mirror-', suffix='.cfg')
         print("host localhost", file=mirrorCfg)
         if matchTroves:
             print("matchTroves ", matchTroves, file=mirrorCfg)
@@ -246,7 +265,7 @@ class MirrorTest(rephelp.RepositoryHelper):
         self.compareRepositories(sourceRepos, targetRepos)
         # sign our trove
         sourceRepos.addNewAsciiPGPKey(self.cfg.buildLabel, 'test', sigtest.unexpiredKey)
-        self.cfg.signatureKey = '7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D'
+        self.useSigningKey(sourceRepos)
         signtrove.signTroves(self.cfg, [ "test1:runtime" ])
         self.assertRaises(AssertionError, self.compareRepositories,
                           sourceRepos, targetRepos)
@@ -282,7 +301,7 @@ class MirrorTest(rephelp.RepositoryHelper):
         self.assertEqual(len(dst), 2)
         # test mirroring signatures
         sourceRepos.addNewAsciiPGPKey(self.cfg.buildLabel, 'test', sigtest.unexpiredKey)
-        self.cfg.signatureKey = '7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D'
+        self.useSigningKey(sourceRepos)
         signtrove.signTroves(self.cfg, [ "test10:runtime", "test11:runtime" ])
         self.runMirror(mirrorFile)
         signtrove.signTroves(self.cfg, [ "test12:runtime" ])
@@ -302,7 +321,7 @@ class MirrorTest(rephelp.RepositoryHelper):
         # test mirroring signatures
         sourceRepos.addNewAsciiPGPKey(self.cfg.buildLabel, 'test', sigtest.unexpiredKey)
         self.createTroves(sourceRepos, 20, 2, "1.1")
-        self.cfg.signatureKey = '7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D'
+        self.useSigningKey(sourceRepos)
         signtrove.signTroves(self.cfg, [ "test10:runtime", "test11:runtime" ])
         self.runMirror(mirrorFile)
         self.compareRepositories(sourceRepos, targetRepos)
@@ -380,21 +399,11 @@ class MirrorTest(rephelp.RepositoryHelper):
 
         # test mirroring of new trove signatures
         self.createTroves(sourceRepos, 20, 2)
-        self.cfg.signatureKey = '7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D'
+        self.useSigningKey(sourceRepos)
         signtrove.signTroves(self.cfg, [ "test10:runtime", "test20:runtime" ])
         self.runMirror(mirrorFile)
         self.compareRepositories(sourceRepos, targetRepos)
 
-        fprint='F7440D78FE813C882212C2BF8AC2828190B1E477'
-        keyCache = openpgpkey.getKeyCache()
-        keyCache.getPrivateKey(fprint, '111111')
-        self.cfg.signatureKey = fprint
-
-        keyRing = open(resources.get_archive() + '/pubring.gpg')
-        keyData = openpgpfile.exportKey(fprint, keyRing)
-        keyData.seek(0)
-        keyData = keyData.read()
-        sourceRepos.addNewPGPKey(self.cfg.buildLabel, 'test', keyData)
         signtrove.signTroves(self.cfg, [ "test11:runtime", "test21:runtime" ])
         self.createTroves(sourceRepos, 30, 2)
         self.runMirror(mirrorFile)
