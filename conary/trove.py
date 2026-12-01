@@ -1364,6 +1364,10 @@ class TroveInfo(streams.StreamSet):
     def diff(self, other):
         return streams.StreamSet.diff(self, other, ignoreUnknown=True)
 
+    # Py2 inherited the C StreamSet_Hash (streams_set.c: hash of the C
+    # freeze); Py3 drops __hash__ when __eq__ is defined, so pin it.
+    __hash__ = streams.StreamSet.__hash__
+
     def __eq__(self, other, skipSet=None):
         if skipSet:
             skipSet = dict(skipSet)
@@ -2292,6 +2296,10 @@ class Trove(streams.StreamSet):
                         troveDict[key] = byDefault
                     else:
                         assert(0)
+
+    # Py2 inherited the C StreamSet_Hash (streams_set.c: hash of the C
+    # freeze); Py3 drops __hash__ when __eq__ is defined, so pin it.
+    __hash__ = streams.StreamSet.__hash__
 
     def __eq__(self, them):
         """

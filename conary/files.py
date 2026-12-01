@@ -207,6 +207,10 @@ class InodeStream(streams.StreamSet):
     def isExecutable(self):
         return (self.perms() & 0o111) != 0
 
+    # Py2 inherited the C StreamSet_Hash (streams_set.c: hash of the C
+    # freeze); Py3 drops __hash__ when __eq__ is defined, so pin it.
+    __hash__ = streams.StreamSet.__hash__
+
     def __eq__(self, other, skipSet = { 'mtime' : True }):
         return streams.StreamSet.__eq__(self, other, skipSet = skipSet)
 
@@ -404,6 +408,10 @@ class File(streams.StreamSet):
         assert(self.lsTagBytes == diff[1:2])
 
         return streams.StreamSet.twm(self, diff[2:], base, skip = skip)
+
+    # Py2 inherited the C StreamSet_Hash (streams_set.c: hash of the C
+    # freeze); Py3 drops __hash__ when __eq__ is defined, so pin it.
+    __hash__ = streams.StreamSet.__hash__
 
     def __eq__(self, other, ignoreOwnerGroup = False):
         if other is None or other.lsTag != self.lsTag: return False

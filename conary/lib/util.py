@@ -2289,6 +2289,11 @@ def fnmatchTranslate(pattern):
         return patt[:-1]
     if patt.endswith(r'\Z(?ms)'):
         return patt[:-7]
+    # Python 3.6+ wraps the body as (?s:...)\Z; 3.14+ ends with \z
+    if patt.startswith('(?s:'):
+        for suffix in (r')\Z', r')\z'):
+            if patt.endswith(suffix):
+                return patt[4:-len(suffix)]
     raise RuntimeError("Unrecognized end-of-string in %s" % patt)
 
 class LockedFile(object):
