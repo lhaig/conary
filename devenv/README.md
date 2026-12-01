@@ -7,9 +7,11 @@ with this checkout bind-mounted at `/src` (also the working directory).
     devenv/run                        # interactive bash
     devenv/run devenv/check.sh        # verify the toolchain
 
-- The image `conary-devenv:<hash>` is built on first use and rebuilt whenever
-  `devenv/Dockerfile` changes (the tag is a hash of the Dockerfile). The build
-  context is `devenv/` only.
+- The image `conary-devenv:<hash>-u<uid>-g<gid>` is built on first use and rebuilt
+  whenever `devenv/Dockerfile` changes (the hash is of the Dockerfile). The build
+  context is `devenv/` only. `devenv/run` passes your uid and gid as the build args
+  `DEV_UID` and `DEV_GID`, and the image gives them a passwd and group entry, so
+  `getpwuid`/`getgrgid` work for the user the tests run as.
 - A TTY is allocated only when stdin is a terminal, so `devenv/run` works in
   pipes and scripts.
 - The image provides Fedora's python3 (3.15, meets the >= 3.12 floor),
@@ -26,8 +28,8 @@ with this checkout bind-mounted at `/src` (also the working directory).
   need root.
 - Platform: `DEVENV_PLATFORM=linux/amd64 devenv/run <command>` runs the x86_64 image
   (emulated on Apple silicon). It passes `--platform` to `docker build` and `docker run`
-  and uses the tag `conary-devenv:<hash>-amd64`; without it the tag stays
-  `conary-devenv:<hash>` (native). `devenv/conary_test_baseline.sh` passes the variable
+  and uses the tag `conary-devenv:<hash>-u<uid>-g<gid>-amd64`; without it the tag has no
+  platform suffix (native). `devenv/conary_test_baseline.sh` passes the variable
   through and records platform, `uname -m`, uid and git HEAD in `<outdir>/env.txt`.
   The repo is shared by both images: run `make -C conary/lib clean`, `make -C conary/lib/ext clean` and `make -C conary_test clean` before building for
   the other platform, because the compiled extensions are architecture specific.

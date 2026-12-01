@@ -9,7 +9,10 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HASH=$(shasum -a 256 "$ROOT/devenv/Dockerfile" | cut -c1-12)
 PLATFORM=${DEVENV_PLATFORM:-}
-TAG="conary-devenv:$HASH"
+DEV_UID=$(id -u)
+DEV_GID=$(id -g)
+# The image carries a passwd entry for the invoking uid/gid, so they are part of the tag.
+TAG="conary-devenv:$HASH-u$DEV_UID-g$DEV_GID"
 platform_args=()
 if [ -n "$PLATFORM" ]; then
     # One tag per platform so native and emulated images never collide.
@@ -19,7 +22,8 @@ fi
 
 if ! docker image inspect "$TAG" >/dev/null 2>&1; then
     echo "devenv: building $TAG" >&2
-    docker build ${platform_args[@]+"${platform_args[@]}"} -t "$TAG" "$ROOT/devenv" >&2
+    docker build ${platform_args[@]+"${platform_args[@]}"} \
+        --build-arg DEV_UID="$DEV_UID" --build-arg DEV_GID="$DEV_GID" -t "$TAG" "$ROOT/devenv" >&2
 fi
 
 [ $# -gt 0 ] || set -- bash
@@ -34,7 +38,7 @@ args+=(${policy_args[@]+"${policy_args[@]}"})
 # Run as the invoking user so files written to the bind mount are not root-owned
 # (and permission tests do not silently skip as root).
 if [ "${DEVENV_ROOT:-}" != 1 ]; then
-    args+=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+    args+=(--user "$DEV_UID:$DEV_GID" -e HOME=/tmp)
 fi
 
 exec docker run "${args[@]}" "$TAG" "$@"

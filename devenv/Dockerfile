@@ -11,5 +11,13 @@ RUN dnf install -y --setopt=install_weak_deps=False \
     && setcap cap_sys_chroot=ep "$(readlink -f /usr/bin/python3)"
 # The RPM capsule tests need to chroot as the non-root test user; this file
 # capability on the container's python is what conary_test.requireChroot checks.
+# devenv/run runs as the invoking host user; give that uid/gid a passwd and
+# group entry so getpwuid/getgrgid work (file ownership tests). Reuse an
+# existing group with that gid (Fedora gid 20 is games).
+ARG DEV_UID=1000
+ARG DEV_GID=1000
+RUN (getent group "$DEV_GID" >/dev/null || groupadd -g "$DEV_GID" devgroup) \
+    && (getent passwd "$DEV_UID" >/dev/null \
+        || useradd -u "$DEV_UID" -g "$DEV_GID" -M -d /tmp -s /bin/bash -K UID_MIN=1 devuser)
 ENV PYTHONDONTWRITEBYTECODE=1
 WORKDIR /src
