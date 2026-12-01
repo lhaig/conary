@@ -576,6 +576,35 @@ class HardLinks(CapsuleRecipe):
         assert(not os.path.exists(self.rootDir + '/etc/group.rpmnew'))
 
     @conary_test.rpm
+    def testUnmetRpmRequirementRefused(self):
+        """Conary resolves a capsule's rpm requires itself (rpm is not asked)."""
+        req = deps.parseDep('rpm: aaa_first')
+        self.addRPMComponent('failpost:rpm=1.0-1-1',
+                             'failpost-1.0-1.noarch.rpm', requires=req)
+        e = self.assertRaises(conaryclient.DependencyFailure,
+                              self.updatePkg, 'failpost:rpm=1.0-1-1',
+                              resolve=True, raiseError=True)
+        self.assertIn('rpm: aaa_first', str(e))
+        self.assertFalse(os.path.exists(self.rootDir + '/dummy/file'))
+        db = conaryclient.ConaryClient(self.cfg).db
+        self.assertEqual(db.getTroveVersionList('failpost:rpm'), [])
+
+    @conary_test.rpm
+    def testMetRpmRequirementResolves(self):
+        """A provider of the requirement lets the capsule install."""
+        req = deps.parseDep('rpm: aaa_first')
+        self.addRPMComponent('failpost:rpm=1.0-1-1',
+                             'failpost-1.0-1.noarch.rpm', requires=req)
+        self.addComponent('provider:run=1.0',
+                          provides=deps.parseDep('rpm: aaa_first'))
+        util.mkdirChain(self.rootDir + '/var/tmp')
+        self.captureOutput(self.updatePkg, 'failpost:rpm=1.0-1-1',
+                           resolve=True, raiseError=True)
+        db = conaryclient.ConaryClient(self.cfg).db
+        self.assertEqual(len(db.getTroveVersionList('failpost:rpm')), 1)
+        self.assertEqual(len(db.getTroveVersionList('provider:run')), 1)
+
+    @conary_test.rpm
     def testScriptFailures(self):
         'test what happens when RPM scripts fail'
         # CNY-3454

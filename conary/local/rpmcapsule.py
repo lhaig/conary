@@ -272,7 +272,11 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
         for nvra in removeNvras:
             ts.addErase("%s-%s-%s.%s" % nvra)
 
-        ts.check()
+        # Conary records a capsule's rpm requires/provides as Conary deps and
+        # resolves them itself, so rpm's own dependency check is skipped, as
+        # with `rpm --nodeps`.  rpm 6 has no NODEPS problem filter: once
+        # ts.check() has seen an unmet requirement, ts.run() aborts the
+        # whole transaction and installs nothing.
         ts.order()
 
         # record RPM's chosen transaction ordering for future debugging

@@ -28,6 +28,7 @@ from conary_test import rephelp
 from conary_test import resources
 
 #conary
+from conary import conaryclient
 from conary import trove
 from conary import versions
 from conary import rpmhelper
@@ -148,6 +149,27 @@ echo triggerprein has non-sequential sense flag >/dev/null
                 '%s/scripts/_CAPSULE_SCRIPTS_/scripts-1.0-1.x86_64.rpm/%s'
                 %(self.buildDir, scriptName)).read(), scriptContents)
 
+
+    @conary_test.rpm
+    def testCookedCapsuleRequiresRefuseUnmetInstall(self):
+        # the requires conary records from the cooked rpm header (not hand
+        # supplied ones) make a resolving install fail when unmet
+        recipestr = """
+class Failpost(CapsuleRecipe):
+    name = 'failpost'
+    version = '1.0'
+
+    clearBuildReqs()
+
+    def setup(r):
+        r.addCapsule('failpost-1.0-1.noarch.rpm')
+"""
+        self._cookPkgs(recipestr, 'failpost-1.0-1.noarch.rpm',
+                       'failpost', builtpkgnames=['failpost:rpm'])
+        e = self.assertRaises(conaryclient.DependencyFailure,
+                              self.updatePkg, self.rootDir, 'failpost:rpm',
+                              resolve=True, raiseError=True)
+        self.assertIn('rpm: aaa_first', str(e))
 
     @conary_test.rpm
     def testCookWithRPMCapsuleTorture(self):
