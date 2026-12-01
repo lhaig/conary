@@ -855,3 +855,13 @@ PATTERN: bytes/str - os.popen is text-only on Python 3 (mode 'rb' raises); read 
 
 PATTERN: py3-port - rpm 6.1 has no NODEPS problem filter; once ts.check() has seen an unmet requirement, ts.run() aborts and installs nothing, so skip check() rather than filtering probs after run().
 PATTERN: tooling - devenv/pkg_smoke.sh runs as `devenv/run bash devenv/pkg_smoke.sh </dev/null`, not on the host.
+
+## 2026-12-01 - task 3.56 DONE
+
+- Mirror tests: text-mode config tempfile, binary keyring read, signing switched from the expired fixture key 7CCD34B5
+  to F7440D78; base tearDown called. Test-side only. 6187018c2.
+  Run tmp/baseline-20261201-t356: 2361 pass / 383 fail / 69 skip (t355 2343).
+
+PATTERN: testing - Calendar-expiring fixtures (PGP keys) fail only with the date; read the server's rejection text before assuming a Py3 cause, and sign with a non-expiring key instead of weakening the expiry check.
+PATTERN: tooling - To see what a time-bombed test hits next, shift time.time back via a scratch sitecustomize on PYTHONPATH (it reaches forked servers); delete it afterwards.
+PATTERN: testing - A test subclass tearDown that skips the base tearDown leaks self.mock() patches into later tests.
