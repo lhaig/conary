@@ -839,3 +839,10 @@ PATTERN: tooling - A helper subprocess that execs a module file does not see par
   Run tmp/baseline-20261130-t353: 2312 pass / 429 fail / 69 skip (t352 2300).
 
 PATTERN: py3-port - pyflakes cannot see removed module attributes (itertools.izip, sys.maxint) or Py2 code inside recipe strings and generated source; guard them with AST scans.
+
+## 2026-12-01 - task 3.54 DONE
+
+- Recipe patches as bytes (subprocess, rc checked), trove cache bytes header/ids, cvc diff str lines written back as bytes,
+  tab-indented test recipes fixed. a3eb25e78. Run tmp/baseline-20261130-t354: 2335 pass / 406 fail / 69 skip (t353 2312).
+
+PATTERN: bytes/str - os.popen is text-only on Python 3 (mode 'rb' raises); read payload from a shell pipeline with subprocess and check the exit status.
