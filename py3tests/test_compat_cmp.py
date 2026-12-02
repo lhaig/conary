@@ -90,3 +90,20 @@ def test_mixin_adds_no_instance_dict():
 
 def test_module_exports():
     assert compat.cmp is cmp
+
+
+@pytest.mark.parametrize('items, expected', [
+    ([3, None, 1], [None, 1, 3]),
+    ([(2, None), (None, 1), (2, 5), (None, None)],
+     [(None, None), (None, 1), (2, None), (2, 5)]),
+    ([('b', (None, 'x')), ('b', ('v', 'x')), ('a', (None, 'y'))],
+     [('a', (None, 'y')), ('b', (None, 'x')), ('b', ('v', 'x'))]),
+    ([(2, 'b'), (1, 'a'), (2, 'a')], [(1, 'a'), (2, 'a'), (2, 'b')]),
+])
+def test_noneFirstKey_orders_none_first(items, expected):
+    assert sorted(items, key=compat.noneFirstKey) == expected
+
+
+def test_noneFirstKey_without_none_matches_plain_sort():
+    items = [('b', (1, 2)), ('a', (3, 1)), ('a', (1, 9))]
+    assert sorted(items, key=compat.noneFirstKey) == sorted(items)

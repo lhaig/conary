@@ -57,6 +57,24 @@ class TestCase(unittest.TestCase):
         self.chmodLog = []
         self.mknodLog = []
 
+    def compareFileContents(self, path1, path2):
+        """True if both files hold the same bytes; False otherwise
+        (including when either is missing).  Must return a real bool:
+        callers test the result with == False."""
+        try:
+            with open(path1, 'rb') as f1, open(path2, 'rb') as f2:
+                return f1.read() == f2.read()
+        except OSError:
+            return False
+
+    def compareFileModes(self, path1, path2):
+        """True if both paths have the same lstat mode (type and
+        permissions); False otherwise, including when either is missing."""
+        try:
+            return os.lstat(path1).st_mode == os.lstat(path2).st_mode
+        except OSError:
+            return False
+
     def _callTestMethod(self, method):
         """Run the test method; a process forked inside it never returns.
 

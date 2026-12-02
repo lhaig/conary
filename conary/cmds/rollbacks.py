@@ -18,7 +18,7 @@
 import os
 import sys
 
-from conary.lib import log
+from conary.lib import compat, log, sha1helper
 from conary.local import database
 from conary.conaryclient import cmdline
 from conary.repository import changeset, filecontainer
@@ -73,7 +73,9 @@ def formatRollbacks(cfg, rollbacks, stream=None):
                                 pkg.getNewVersion(), pkg.getNewFlavor()))
             oldList = [ x[0:3] for x in cs.getOldTroveList() ]
 
-            newList.sort()
+            # old/new versions and flavors are None for installs/erases; Py2
+            # ordered None first
+            newList.sort(key=compat.noneFirstKey)
 
             # looks for components-of-packages and collapse those into the
             # package itself (just like update does)
@@ -166,7 +168,9 @@ def formatRollbacksAsUpdate(cfg, rollbackList):
                                 pkg.getOldVersion(), pkg.getOldFlavor(),
                                 pkg.getNewVersion(), pkg.getNewFlavor()))
             oldList += [ x[0:3] for x in cs.getOldTroveList() ]
-        newList.sort()
+        # old/new versions and flavors are None for installs/erases; Py2
+        # ordered None first
+        newList.sort(key=compat.noneFirstKey)
 
         # looks for components-of-packages and collapse those into the
         # package itself (just like update does)
@@ -430,7 +434,10 @@ class _RollbackScripts(object):
         for idx, job, script, oldCompatClass, newCompatClass in self:
             # Save individual scripts
             fname = self._getScriptFileName(dir, idx)
-            self._openFile(fname).write(script)
+            # trove scripts are bytes; keep them binary at both ends
+            scriptStream = self._openFile(fname, binary=True)
+            scriptStream.write(sha1helper.toBytes(script))
+            scriptStream.close()
 
     def saveMeta(self, stream):
         for idx, job, script, oldCompatClass, newCompatClass in self:
@@ -476,11 +483,12 @@ class _RollbackScripts(object):
         del group[:]
         if g is not None:
             try:
-                scfile = open(cls._getScriptFileName(dir, idx))
+                scfile = open(cls._getScriptFileName(dir, idx), 'rb')
             except IOError:
                 # If a script is missing, oh well...
                 return
-        rbs.add(g[0], scfile.read(), g[1], g[2], index=idx)
+            with scfile:
+                rbs.add(g[0], scfile.read(), g[1], g[2], index=idx)
 
     @classmethod
     def _serializeVF(cls, version, flavor):
@@ -537,7 +545,7 @@ class _RollbackScripts(object):
             return None
 
     @classmethod
-    def _openFile(cls, fileName):
+    def _openFile(cls, fileName, binary=False):
         flags = os.O_WRONLY | os.O_CREAT
         try:
             fd = os.open(fileName, flags, 0o600)
@@ -545,7 +553,7 @@ class _RollbackScripts(object):
             raise RollbackScriptsError("Open error: %s: %s: %s" %
                 (e.errno, e.filename, e.strerror))
 
-        return os.fdopen(fd, "w")
+        return os.fdopen(fd, "wb" if binary else "w")
 
     @classmethod
     def _getMDFileName(cls, dir):

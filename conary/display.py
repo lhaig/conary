@@ -25,7 +25,7 @@ import textwrap
 import time
 
 #conary
-from conary.lib.compat import cmp
+from conary.lib.compat import cmp, noneFirstKey
 from conary import files
 from conary import trove
 from conary.deps import deps
@@ -121,8 +121,10 @@ def _sortTroves(a, b):
     aIsSource = int(aComp == 'source')
     bIsSource = int(bComp == 'source')
 
-    return cmp((aPkg, a[1], a[2], aIsSource, aComp),
-               (bPkg, b[1], b[2], bIsSource, bComp))
+    # aComp/bComp is None for a package (no component); Python 2 ordered
+    # None first, which noneFirstKey reproduces.
+    return cmp(noneFirstKey((aPkg, a[1], a[2], aIsSource, aComp)),
+               noneFirstKey((bPkg, b[1], b[2], bIsSource, bComp)))
 
 TROVE_BYDEFAULT = 1 << 0
 TROVE_STRONGREF = 1 << 1

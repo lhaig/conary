@@ -25,6 +25,18 @@ from conary import files, trove
 from conary.lib import log, patch, sha1helper, util
 
 
+def configRestoreKey(item):
+    """Sort key for an entry of the config restore list
+    (pathId, fileId, sha1, oldfile, fileId, ...).
+
+    oldfile is a File object or None.  Python 2 ordered None first; two
+    File objects had no meaningful order, so entries that tie on
+    (pathId, fileId, sha1) and both have an oldfile keep their existing
+    order (the sort is stable).  That tie order is chosen, not reproduced
+    from Python 2."""
+    return (item[0], item[1], item[2], item[3] is not None, item[4])
+
+
 class AbstractTroveDatabase:
 
     def commitChangeSet(self, cs):
@@ -745,7 +757,7 @@ class ChangeSetJob:
 
         # use a key to select data up to, but not including, the first
         # version.  We can't sort on version because we don't have timestamps
-        configRestoreList.sort(key=lambda x: x[0:5])
+        configRestoreList.sort(key=configRestoreKey)
         normalRestoreList.sort(key=lambda x: x[0:3])
 
         self._restoreConfig(cs, configRestoreList)

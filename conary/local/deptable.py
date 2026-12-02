@@ -15,6 +15,7 @@
 #
 
 
+from conary.lib import compat
 from conary.lib.compat import cmp
 from conary import dbstore, trove, versions
 from conary.deps import deps
@@ -881,8 +882,11 @@ class DependencyChecker:
         # help create a repeatable total ordering.
         # We sort them so that info- packages are first, then we sort them
         # alphabetically.
-        jobSets = [ sorted((self.nodes[nodeIdx][0], nodeIdx)
-                           for nodeIdx in idxSet) for idxSet in compSets ]
+        # The job holds None versions/flavors (installs, erases); Python 2
+        # ordered None first, so noneFirstKey reproduces that order.
+        jobSets = [ sorted(((self.nodes[nodeIdx][0], nodeIdx)
+                            for nodeIdx in idxSet), key=compat.noneFirstKey)
+                    for idxSet in compSets ]
 
         # criticalJobSetsList will contain both the jobs and everything that
         # needs to be updated with them to keep consistent ordering -

@@ -2470,9 +2470,17 @@ class Database(SqlDbRepository):
                 if lookup is not None:
                     pathDict[newTrove] = lookup
 
+        # New troves give StringOrderedStreamCollections whose items are
+        # bytes; paths are str everywhere they are looked up.  Installed
+        # troves give the raw frozen blob.  Python 2 added that blob's single
+        # characters, which never matched a path, so exceptions of installed
+        # groups the job does not touch were never honored.  Keep that
+        # effect: honoring them would let through conflicts Py2 reported.
         s = set()
         for x in list(pathDict.values()):
-            s.update(x)
+            if isinstance(x, bytes):
+                continue
+            s.update(os.fsdecode(path) for path in x)
 
         return s
 

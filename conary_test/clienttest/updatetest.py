@@ -3542,7 +3542,7 @@ conary erase 'test:runtime=/localhost@rpl:linux/2.0-1-1[]'
                 self.pid = pid
 
             def __call__(self, realSelf, *args, **kwargs):
-                os.write(self.w, 'a')
+                os.write(self.w, b'a')
                 pid, status = os.waitpid(self.pid, 0)
                 assert(status == 0)
 

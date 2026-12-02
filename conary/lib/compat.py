@@ -28,6 +28,19 @@ def cmp(a, b):
     return (a > b) - (a < b)
 
 
+def noneFirstKey(value):
+    """Sort key reproducing Python 2's ordering where None sorts before
+    every other object.  Recurses into tuples (and lists), so
+    sorted(jobs, key=noneFirstKey) works for jobs containing None
+    versions/flavors.  Non-None values keep their own ordering; values
+    without a defined order against each other still raise TypeError."""
+    if value is None:
+        return (0,)
+    if isinstance(value, (tuple, list)):
+        return (1, tuple(noneFirstKey(x) for x in value))
+    return (1, value)
+
+
 class CmpMixin(object):
     """
     Provides the rich ordering comparisons (<, <=, >, >=) for classes that

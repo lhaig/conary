@@ -307,7 +307,7 @@ class Foo(PackageRecipe):
                 assert(not runInfo[idx]['tagScript'])
                 assertEq(runInfo[idx]['root'], self.rootDir)
                 assert(runInfo[idx]['callback'])
-                assertEq(runInfo[idx]['script'], scriptVal)
+                assertEq(runInfo[idx]['script'], scriptVal.encode())
                 assertEq(runInfo[idx]['scriptId'],
                          "%s %s" % (groupName, scriptVal))
                 assertEq(runInfo[idx]['newCompatClass'], 0)
@@ -335,9 +335,9 @@ class Foo(PackageRecipe):
                                 if x['scriptId'].startswith('group-foo ') ]
             groupBarScripts = [ x['script'] for x in runInfo
                                 if x['scriptId'].startswith('group-bar ') ]
-            assertEq(groupFooScripts, ['preupdate-1.1', 'postupdate-1.1'])
+            assertEq(groupFooScripts, [b'preupdate-1.1', b'postupdate-1.1'])
             if migrate:
-                assertEq(groupBarScripts, ['preerase', 'posterase'])
+                assertEq(groupBarScripts, [b'preerase', b'posterase'])
             else:
                 assertEq(groupBarScripts, [])
 
@@ -356,14 +356,14 @@ class Foo(PackageRecipe):
             else:
                 assertEq(len(eraseScripts), 0)
 
-            assertEq(updateScripts[1]['script'], 'preupdate-1.1')
+            assertEq(updateScripts[1]['script'], b'preupdate-1.1')
             assertEq(updateScripts[1]['scriptId'], 'group-foo preupdate')
             assert(updateScripts[1]['isPre'])
             assert(updateScripts[1]['callback'])
             assertEq(updateScripts[1]['oldCompatClass'], 0)
             assertEq(updateScripts[1]['newCompatClass'], 1)
 
-            assertEq(updateScripts[0]['script'], 'postupdate-1.1')
+            assertEq(updateScripts[0]['script'], b'postupdate-1.1')
             assertEq(updateScripts[0]['scriptId'], 'group-foo postupdate')
             assert(not updateScripts[0]['isPre'])
             assert(updateScripts[0]['callback'])
@@ -413,13 +413,13 @@ class Foo(PackageRecipe):
             groupBazScripts = [ x['script'] for x in runInfo
                                 if x['scriptId'].startswith('group-baz ') ]
 
-            assertEq(groupFooScripts, ['prerollback', 'preupdate', 'postupdate',
-                                       'postrollback'])
+            assertEq(groupFooScripts, [b'prerollback', b'preupdate', b'postupdate',
+                                       b'postrollback'])
             if migrate:
-                assertEq(groupBarScripts, ['preinstall', 'postinstall'])
+                assertEq(groupBarScripts, [b'preinstall', b'postinstall'])
             else:
                 assertEq(groupBarScripts, [])
-            assertEq(groupBazScripts, ['preerase', 'posterase'])
+            assertEq(groupBazScripts, [b'preerase', b'posterase'])
 
             updateScripts = sorted([ x for x in runInfo
                                      if x['scriptId'].endswith('update') ],
@@ -446,7 +446,7 @@ class Foo(PackageRecipe):
                     action = 'preupdate'
                 else:
                     action = 'postupdate'
-                assertEq(s['script'], action)
+                assertEq(s['script'], action.encode())
                 assertEq(s['scriptId'], 'group-foo ' + action)
                 assert(s['isPre'] == (action.startswith('pre')))
                 assert(s['callback'])
@@ -459,7 +459,7 @@ class Foo(PackageRecipe):
                 else:
                     action = 'posterase'
                 oldCompatClass = 0
-                assertEq(s['script'], action)
+                assertEq(s['script'], action.encode())
                 assert(s['isPre'] == (action.startswith('pre')))
                 assert(s['callback'])
                 assertEq(s['oldCompatClass'], oldCompatClass)
@@ -470,7 +470,7 @@ class Foo(PackageRecipe):
                     action = 'preinstall'
                 else:
                     action = 'postinstall'
-                assertEq(s['script'], action)
+                assertEq(s['script'], action.encode())
                 assertEq(s['scriptId'], 'group-bar ' + action)
                 assert(s['isPre'] == (action.startswith('pre')))
                 assert(s['callback'])
@@ -478,7 +478,7 @@ class Foo(PackageRecipe):
                 assertEq(s['newCompatClass'], 0)
 
             for s, action in zip(rollbackScripts, ['prerollback', 'postrollback']):
-                assertEq(s['script'], action)
+                assertEq(s['script'], action.encode())
                 assertEq(s['scriptId'], 'group-foo ' + action)
                 assert(s['isPre'] == (action.startswith('pre')))
                 assert(s['callback'])
@@ -580,9 +580,9 @@ class Foo(PackageRecipe):
                                 if x['scriptId'].startswith('group-foo ') ]
             groupBarScripts = [ x['script'] for x in runInfo
                                 if x['scriptId'].startswith('group-bar ') ]
-            assertEq(groupFooScripts, ['preupdate-ccs-1.2', 'postupdate-ccs-1.2'])
+            assertEq(groupFooScripts, [b'preupdate-ccs-1.2', b'postupdate-ccs-1.2'])
             if migrate:
-                assertEq(groupBarScripts, ['preerase-ccs', 'posterase-ccs'])
+                assertEq(groupBarScripts, [b'preerase-ccs', b'posterase-ccs'])
             else:
                 assertEq(groupBarScripts, [])
 
@@ -650,7 +650,7 @@ class Foo(PackageRecipe):
 
         self.rollback(self.rootDir, 2)
         self.assertEqual([(x['scriptId'], x['script']) for x in runInfo],
-                             [('group-foo postrollback', 'postrollback')])
+                             [('group-foo postrollback', b'postrollback')])
         self.assertEqual([(x['oldCompatClass'], x['newCompatClass'])
                                 for x in runInfo],
                              [(1, 0)])
@@ -720,13 +720,13 @@ class Foo(PackageRecipe):
 
         self.updatePkg('group-bar=1.0')
         self.assertEqual(len(runInfo), 1)
-        self.assertEqual(runInfo[0][0][1], 'postinstall')
+        self.assertEqual(runInfo[0][0][1], b'postinstall')
         del runInfo[:]
 
         self.updatePkg('group-bar=1.1', migrate = True)
         self.assertEqual(len(runInfo), 2)
-        self.assertEqual(runInfo[0][0][1], 'preupdate-1.1')
-        self.assertEqual(runInfo[1][0][1], 'postupdate-1.1')
+        self.assertEqual(runInfo[0][0][1], b'preupdate-1.1')
+        self.assertEqual(runInfo[1][0][1], b'postupdate-1.1')
         del(runInfo[:])
 
 
@@ -1613,7 +1613,7 @@ implements files remove
             if self._count == 1:
                 # Mess up the file on disk
                 with util.AtomicFile(target) as f:
-                    f.write("Other content")
+                    f.write(b"Other content")
             return ret
         self.mock(update.files.RegularFile, 'restore', mockedRestore)
         self.updatePkg('foo:runtime')

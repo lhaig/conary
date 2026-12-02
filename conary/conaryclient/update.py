@@ -31,7 +31,7 @@ from conary.callbacks import UpdateCallback
 from conary.conaryclient import cmdline, resolve
 from conary.deps import deps
 from conary.errors import ClientError, ConaryError, InternalConaryError, MissingTrovesError, DecodingError
-from conary.lib import log, sha1helper, util, api
+from conary.lib import compat, log, sha1helper, util, api
 from conary.lib import cfgtypes
 from conary.local import capsules
 from conary.local import database
@@ -697,7 +697,9 @@ class ClientUpdate(object):
         # override implied updates that would downgrade this trove.
         sameBranchLocalUpdates = {}
 
-        for job in sorted(localUpdates):
+        # jobs hold None versions/flavors for installs and erases; Py2
+        # ordered None first
+        for job in sorted(localUpdates, key=compat.noneFirstKey):
             if job[1][0] is not None and job[2][0] is not None:
                 if (job[1][0].branch() == job[2][0].branch() and
                       (job[0], job[1][0], job[1][1]) not in avail):
@@ -3398,6 +3400,11 @@ conary erase '%s=%s[%s]'
 
             for jobList in list(d.values()):
                 if len(jobList) < 2: continue
+                # jobSet iteration order depends on the per-process hash
+                # seed; sort so the reported conflict direction is stable
+                # (order chosen, not reproduced from Python 2).
+                jobList.sort(key=lambda x: (x[2][0].asString(),
+                                            deps.formatFlavor(x[2][1])))
                 trvs = uJob.getTroveSource().getTroves(
                         [ (x[0], x[2][0], x[2][1]) for x in jobList ],
                         withFiles = False)
@@ -3803,7 +3810,9 @@ conary erase '%s=%s[%s]'
                 # We expect a (boolean, value)
                 isException, val = newCs
                 if isException:
-                    raise val[0](val[1]).with_traceback(val[2])
+                    # val is sys.exc_info(): re-raise the instance itself, not
+                    # type(instance)
+                    raise val[1].with_traceback(val[2])
 
                 newCs = val
                 i += 1

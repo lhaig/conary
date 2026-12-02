@@ -1022,10 +1022,10 @@ class RollbackScriptsTest(rephelp.RepositoryHelper):
         _F = deps.deps.parseFlavor
         items = [
             (('trv1', (None, None), ('/a@b:c/1-1', _F('is: x86')), False),
-                "script data 1", 0, 1),
+                b"script data 1", 0, 1),
             (('trv2', ('/a@b:c/1-1', _F('is: x86_64')),
                 ('/a@b:c/1-1', _F('is: x86')), False),
-                "script data 2", 1, 0),
+                b"script data 2", 1, 0),
         ]
 
         rbs = rollbacks._RollbackScripts()

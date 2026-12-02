@@ -706,4 +706,6 @@ exit 0
         self.cfg.systemIdScript = script
         client = conaryclient.ConaryClient(self.cfg)
 
-        self.assertEqual(base64.b64encode(systemId), client.repos.c.systemId)
+        self.assertEqual(
+            base64.b64encode(systemId.encode('ascii')).decode('ascii'),
+            client.repos.c.systemId)
