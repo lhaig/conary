@@ -257,3 +257,71 @@ def test_nonutf8filenames_logs_one_error(caplog):
     errs = [r for r in caplog.records if r.levelname == 'ERROR']
     assert len(errs) == 1
     errs[0].getMessage().encode('utf-8')
+
+
+# ---- eggrequires.py: requires.txt parsed without pkg_resources -----------
+
+EGG_CASES = [
+    ('plain', 'present1\nmissing1\n', ['present1', 'missing1'], []),
+    ('specifiers', 'missing1>=0.3\nmissing2>=1.2,<=1.3\n',
+     ['missing1', 'missing2'], []),
+    ('extra', 'present1\n\n[optional]\npresent2\nmissing2>=1.2\n',
+     ['present1'], ['present2', 'missing2']),
+    ('extra_dup_of_mandatory', 'a\n[opt]\na\nb\n', ['a'], ['b']),
+    ('empty', '', [], []),
+    ('comments_blank', '# c\n\n  \nfoo\n', ['foo'], []),
+    ('safe_name', 'Foo_Bar\nbaz.qux\n', ['Foo-Bar', 'baz.qux'], []),
+    ('marker_true', 'a\n[:python_version>="3"]\nb\n', ['a', 'b'], []),
+    ('marker_false', 'a\n[:python_version<"3"]\nb\n', ['a'], []),
+    ('inline_marker_kept', 'a; python_version<"3"\n', ['a'], []),
+    ('invalid_line_skipped', 'a\n!!bad!!\nb\n', ['a', 'b'], []),
+]
+
+
+@pytest.mark.parametrize('text,mandatory,optional',
+        [c[1:] for c in EGG_CASES], ids=[c[0] for c in EGG_CASES])
+def test_parse_egg_requires(text, mandatory, optional):
+    mod = loadPolicyModule('eggrequires')
+    assert mod.parseEggRequires(text) == (mandatory, optional)
+
+
+def makeEggPolicy(mod, setuptools=True):
+    names = {'python-setuptools:python'} if setuptools else set()
+    recipe = types.SimpleNamespace(
+        macros=makeMacros(buildlabel='local@local:x'),
+        _getTransitiveBuildRequiresNames=lambda: names,
+        reportExcessBuildRequires=lambda n: None,
+        reportMissingBuildRequires=lambda n: None)
+    # skip _basePluggableRequires.__init__, which needs a database and flavor
+    p = object.__new__(mod.EggRequires)
+    p._checkedForPythonSetupTools = False
+    p.recipe = recipe
+    p.warn = p.error = lambda *a: None
+    return p
+
+
+def test_parse_egg_requires_method_reads_file(tmp_path):
+    mod = loadPolicyModule('eggrequires')
+    egg = tmp_path / 'foo.egg-info'
+    egg.mkdir()
+    req = egg / 'requires.txt'
+    req.write_bytes(b'present1\nmissing1>=0.3\n[optional]\npresent2\n\xff\n')
+    p = makeEggPolicy(mod)
+    got = p._parseEggRequires('x/requires.txt', str(req))
+    assert got == (['present1', 'missing1'], ['present2'])
+    # second call takes the cached path
+    assert p._parseEggRequires('x/requires.txt', str(req)) == got
+
+
+def test_parse_egg_requires_without_packaging(tmp_path, monkeypatch):
+    import sys
+    mod = loadPolicyModule('eggrequires')
+    req = tmp_path / 'requires.txt'
+    req.write_text('a\n')
+    monkeypatch.setitem(sys.modules, 'packaging.requirements', None)
+    p = makeEggPolicy(mod)
+    warnings = []
+    p.warn = lambda *a: warnings.append(a)
+    assert p._parseEggRequires('r', str(req)) == ([], [])
+    assert p._parseEggRequires('r', str(req)) == ([], [])
+    assert len(warnings) == 1

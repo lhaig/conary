@@ -8105,6 +8105,7 @@ def _findVendorPerl(_cached=[]):
                     shell=True,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
+                    universal_newlines=True,
                     )
         except OSError:
             raise testhelp.SkipTestException(

@@ -1475,7 +1475,8 @@ class PythonEggsTest(rephelp.RepositoryHelper):
             f.close()
             self.captureOutput(os.system, 'python setup.py bdist_egg')
             eggFn = os.listdir(os.path.join(tmpDir, 'dist'))[0]
-            return open(os.path.join(tmpDir, 'dist', eggFn)).read()
+            with open(os.path.join(tmpDir, 'dist', eggFn), 'rb') as f:
+                return f.read()
         finally:
             os.chdir(cwd)
             util.rmtree(tmpDir)
@@ -1662,7 +1663,9 @@ missing1>=0.3\"\"\")
         self.assertFalse('warning: Requires: Python egg-info for missing1 was not found' not in self.logFilter.records)
 
         repos = self.openRepository()
-        name, ver, flv = built[0]
+        # built is not ordered; pick the component holding requires.txt
+        name, ver, flv = [x for x in built
+                if x[0] == 'egg-requires:python'][0]
         ver = versions.VersionFromString(ver)
         trv = repos.getTrove(name, ver, flv)
         pyDeps = deps.ThawDependencySet('4#present::python')
@@ -1691,7 +1694,9 @@ class EggRequiresRecipe(PackageRecipe):
         (built, d) = self.buildRecipe(recipeStr, 'EggRequiresRecipe')
 
         repos = self.openRepository()
-        name, ver, flv = built[0]
+        # built is not ordered; pick the component holding requires.txt
+        name, ver, flv = [x for x in built
+                if x[0] == 'egg-requires:python'][0]
         ver = versions.VersionFromString(ver)
         trv = repos.getTrove(name, ver, flv)
 
