@@ -3773,7 +3773,8 @@ class TestRequires(PackageRecipe):
 """.replace('VENDOR_PERL', _findVendorPerl())
         self.resetRepository()
         self.logFilter.add()
-        trv = self.build(recipestr, "TestRequires")
+        trv = self.build(recipestr, "TestRequires",
+                         returnTrove=':runtime')
         self.logFilter.remove()
         # ensure that we find the missing build requirement
         assert('warning: Requires: interpreter file /usr/bin/perl not managed by conary' in self.logFilter.records)
@@ -3835,7 +3836,8 @@ class TestRequires(PackageRecipe):
         )), mode=0o755)
 """.replace('VENDOR_PERL', _findVendorPerl())
         repos = self.openRepository()
-        trv = self.build(recipestr, "TestRequires")
+        trv = self.build(recipestr, "TestRequires",
+                         returnTrove=':runtime')
         data = [(path, str(fileObj.requires()), str(fileObj.provides()))
                 for pathId, path, fileId, version, fileObj in repos.iterFilesInTrove(
             trv.getName(), trv.getVersion(), trv.getFlavor(),

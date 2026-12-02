@@ -2954,9 +2954,26 @@ class Provides(_dependency):
             # PIL.Imaging would still be provided. The odds of this causing
             # problems are so small that it is not checked for here.
             self._addPythonProvidesSingle(path, m, pkgFiles, macros,
-                    newDepPath)
+                    newDepPath, pythonVersion=pythonVersion)
 
-    def _addPythonProvidesSingle(self, path, m, pkgFiles, macros, depPath):
+    @staticmethod
+    def _pythonInitPrefixes(pythonVersion):
+        """Symbol prefixes naming an extension module's init function.
+
+        Py2 modules export initNAME, Py3 modules export PyInit_NAME. When the
+        version is unknown both are accepted, PyInit_ first; as under Py2,
+        the bare 'init' prefix then matches any exported function whose name
+        starts with init.
+        """
+        major = str(pythonVersion or '').split('.')[0]
+        if major == '2':
+            return ('init',)
+        if major.isdigit() and int(major) >= 3:
+            return ('PyInit_',)
+        return ('PyInit_', 'init')
+
+    def _addPythonProvidesSingle(self, path, m, pkgFiles, macros, depPath,
+            pythonVersion=None):
         # remove extension
         depPath, extn = depPath.rsplit('.', 1)
 
@@ -2981,8 +2998,11 @@ class Provides(_dependency):
             fname = util.joinPaths(macros.destdir, path)
             try:
                 syms = elf.getDynSym(fname)
-                # Does this module have an init<blah> function?
-                initfuncs = [ x[4:] for x in syms if x.startswith('init') ]
+                # Does this module have an init<blah> (py2) or
+                # PyInit_<blah> (py3) function?
+                prefixes = self._pythonInitPrefixes(pythonVersion)
+                initfuncs = [x[len(p):] for x in syms for p in prefixes
+                             if x.startswith(p) and len(x) > len(p)]
                 # This is the equivalent of dirname()
                 comps = depPath.rsplit('.', 1)
                 dpPrefix = comps[0]
