@@ -7719,7 +7719,9 @@ class PHPRequiresRecipe(PackageRecipe):
         msg = "warning: Requires: '/var/www/splat.php' requires PHP, " \
                 "which is provided by multiple troves. Add one of the " \
                 "following troves to the recipe's buildRequires to satisfy " \
-                "this dependency: ('php:runtime', 'php5:devel')"
+                "this dependency: ('php5:devel', 'php:runtime')"
+        # PHPRequires lists the providers sorted; the old expected order
+        # came from Python 2 set iteration
         self.assertFalse(msg not in buildLog,
                 'Expected "%s" to be in buildLog' % msg)
 
@@ -7728,7 +7730,7 @@ class PHPRequiresRecipe(PackageRecipe):
         msg2 = "warning: Requires: '/var/www/splat2.php' requires PHP, " \
                 "which is provided by multiple troves. Add one of the " \
                 "following troves to the recipe's buildRequires to satisfy " \
-                "this dependency: ('php:runtime', 'php5:devel')"
+                "this dependency: ('php5:devel', 'php:runtime')"
         self.assertFalse(buildLog.count(msg2) != 0,
             'Warning should only occure once in build log: %s' % msg)
 

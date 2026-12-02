@@ -325,3 +325,42 @@ def test_parse_egg_requires_without_packaging(tmp_path, monkeypatch):
     assert p._parseEggRequires('r', str(req)) == ([], [])
     assert p._parseEggRequires('r', str(req)) == ([], [])
     assert len(warnings) == 1
+
+
+# ---- lang.py: a single localeExp string (Py2 types.StringTypes) -----------
+
+def test_taglocale_accepts_a_single_expression_string(monkeypatch):
+    mod = loadPolicyModule('lang')
+    added = []
+    p = object.__new__(mod.TagLocale)
+    monkeypatch.setattr(p, 'addLocaleExpression', added.append,
+                        raising=False)
+    monkeypatch.setattr(mod.policy.PackagePolicy, 'updateArgs',
+                        lambda self, *a, **kw: None)
+    p.updateArgs(localeExp=r'/usr/share/foo/(?P<locale>[^/]+)/')
+    p.updateArgs(localeExp=['a(?P<locale>x)', 'b(?P<locale>y)'])
+    assert added == [r'/usr/share/foo/(?P<locale>[^/]+)/',
+                     'a(?P<locale>x)', 'b(?P<locale>y)']
+
+
+# ---- phprequires.py: multiple php providers named in a fixed order --------
+
+@pytest.mark.parametrize('order', [0, 1])
+def test_php_multiple_providers_warning_is_sorted(order):
+    mod = loadPolicyModule('phprequires')
+    names = ['php-zeta:runtime', 'php-alpha:runtime', 'php-mid:runtime',
+             'php-beta:runtime', 'php-omega:runtime', 'php-gamma:runtime']
+    if order:
+        names.reverse()
+    warnings = []
+    p = object.__new__(mod.PHPRequires)
+    p.phpPathList = ['/usr/bin/php']
+    p.cfg = types.SimpleNamespace(installLabelPath=['localhost@rpl:linux'])
+    p.repos = types.SimpleNamespace(getTroveLeavesByPath=lambda paths, lbl: {
+        '/usr/bin/php': [(n, None, None) for n in names]})
+    p.warn = lambda msg, *a: warnings.append(msg % a if a else msg)
+    assert p._checkRepository('/srv/x.php') is False
+    assert warnings == [
+        "'/srv/x.php' requires PHP, which is provided by multiple troves. "
+        "Add one of the following troves to the recipe's buildRequires to "
+        "satisfy this dependency: ('%s')" % "', '".join(sorted(names))]
