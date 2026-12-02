@@ -933,3 +933,11 @@ PATTERN: tooling - The container perl lacks some core modules (File::Find); perl
 
 PATTERN: py3-port - Py3 extension modules export PyInit_NAME, not initNAME; code scanning symbols for the Py2 prefix silently finds nothing once the bytes/str crash is fixed.
 PATTERN: bytes/str - git base85 emits all 5 chars for a trailing partial group; base64.b85encode(pad=True) gives an independent vector.
+
+## 2026-12-02 - task 3.64 DONE
+
+- Python extension provides find PyInit_ (version-aware); perl-File-Find in devenv; perl tests select by name.
+  0d4fc2983, 62fc1a78a. Run tmp/baseline-20261202-t364: 2447 pass / 297 fail / 69 skip (t363 2454; 7 hash-order flips).
+
+PATTERN: tooling - For symbol-based provides tests, name the exported symbol differently from the file stem (PyInit_bar in foo.so) or a reverted prefix passes via the filename provide.
+PATTERN: testing - Fedora 45 perl 5.44 no longer ships CGI::Util; Module::ScanDeps silently drops unresolvable modules.
