@@ -597,7 +597,7 @@ static PyObject *doGetSectionSymbols(Elf * elf, GElf_Word sh_type,
     char * name;
     int entries, i;
 
-    PyObject *rlist;
+    PyObject *rlist, *item;
 
     if (!gelf_getehdr(elf, &ehdr)) {
         PyErr_SetString(ElfError, "failed to get ELF header");
@@ -636,7 +636,18 @@ static PyObject *doGetSectionSymbols(Elf * elf, GElf_Word sh_type,
                  (GELF_ST_TYPE(sym.st_info) != STT_FUNC))
                 continue;
             name = elf_strptr(elf, shdr.sh_link, sym.st_name);
-            PyList_Append(rlist, PYBYTES_FromString(name));
+            if (name == NULL)
+                continue;
+            /* symbol names are text for callers: str, UTF-8 with
+               surrogateescape, as for getRPATH */
+            item = PyUnicode_DecodeUTF8(name, strlen(name),
+                                        "surrogateescape");
+            if (item == NULL || PyList_Append(rlist, item) < 0) {
+                Py_XDECREF(item);
+                Py_DECREF(rlist);
+                return NULL;
+            }
+            Py_DECREF(item);
         }
     }
     return rlist;

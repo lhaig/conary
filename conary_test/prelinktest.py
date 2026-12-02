@@ -37,10 +37,10 @@ class PrelinkTest(rephelp.RepositoryHelper):
         archivePath = resources.get_archive()
         self.addComponent('test:foo=1', fileContents =
             [ ( '/prelinktest', rephelp.RegularFile(
-                 contents = open(archivePath + '/prelinktest'),
+                 contents = open(archivePath + '/prelinktest', 'rb'),
                  owner = user, group = group, mode = 0o755) ),
               ( '/prelinktest-orig', rephelp.RegularFile(
-                 contents = open(archivePath + '/prelinktest'),
+                 contents = open(archivePath + '/prelinktest', 'rb'),
                  owner = user, group = group, mode = 0o755) ) ] )
         self.updatePkg('test:foo=1')
 
@@ -66,10 +66,10 @@ class PrelinkTest(rephelp.RepositoryHelper):
 
             # Also verify a path used by addCapsule
             f, nlinks, devino = files.FileFromFilesystem(binary,
-                    pathId='\0' * 16, inodeInfo=True)
-            self.assertEqual(digestlib.sha1(open(binary).read()).hexdigest(),
+                    pathId=b'\0' * 16, inodeInfo=True)
+            self.assertEqual(digestlib.sha1(open(binary, 'rb').read()).hexdigest(),
                     '1114f3a978b60d76d7618dc43aaf207bc999f997')
-            self.assertEqual(f.contents.sha1().encode('hex'),
+            self.assertEqual(f.contents.sha1().hex(),
                     '23ad3a2c940a30809b68a5b8a13392196004efab')
         finally:
             files.PRELINK_CMD = oldCmd

@@ -17,6 +17,8 @@
 
 import struct, zlib
 
+from conary.lib import sha1helper
+
 encMap = [ chr(ord('0') + x) for x in range(0, 10) ] + \
          [ chr(ord('A') + x) for x in range(0, 26) ] + \
          [ chr(ord('a') + x) for x in range(0, 26) ] + \
@@ -29,7 +31,8 @@ for i, c in enumerate(encMap):
     decMap[ord(c)] = i
 
 def decodestring(s):
-    result = ''
+    """Decode one git base85 line (str, or bytes of ASCII) to bytes."""
+    s = sha1helper.toStr(s).rstrip('\n')
     strLen = ord(s[0])
     if ord('A') <= strLen and strLen <= ord('Z'):
         strLen = strLen - ord('A') + 1
@@ -55,6 +58,7 @@ def decodestring(s):
     return struct.pack("!" + "L" * len(l), *l)[0:strLen]
 
 def encodestring(s):
+    """Encode bytes as one git base85 line body (str, no newline)."""
     strLen = len(s)
     result = []
     if strLen < 27:
@@ -65,14 +69,14 @@ def encodestring(s):
     i = 0
     while i < strLen:
         snip = s[i:i+4]
-        snip += '\0' * (4 - len(snip))
+        snip += b'\0' * (4 - len(snip))
         val = struct.unpack("!L", snip)[0]
         i += 4
 
         bits = [ 0 ] * 5
         for j in range(4, -1, -1):
             bits[j] = encMap[val % 85]
-            val /= 85
+            val //= 85
 
         result += bits
 
@@ -91,7 +95,7 @@ def decode(inFile, outFile, uncompress = False):
 
     for line in inFile:
         decoded = decodestring(line)
-        outFile.write(list(filter(decoded)))
+        outFile.write(filter(decoded))
 
     if uncompress:
         outFile.write(decompressor.flush())
@@ -106,7 +110,7 @@ def iterencode(inFile, compress = False):
     if compress:
         compressObj = zlib.compressobj()
 
-    unencodedBuf = ''
+    unencodedBuf = b''
     done = False
     while not done:
         rawData = inFile.read(BLOCKSIZE)

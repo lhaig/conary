@@ -965,7 +965,7 @@ class TestRecipe(GroupSetRecipe):
             scripts = grp.troveInfo.scripts
             for scriptType in scriptTypes:
                 script = getattr(scripts, scriptType).script()
-                self.assertEqual(script, '# %s' % scriptType)
+                self.assertEqual(script, ('# %s' % scriptType).encode())
 
         self.addComponent('foo:runtime=1.0')
         self.addComponent('foo:lib=1.0')

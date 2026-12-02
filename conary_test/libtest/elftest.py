@@ -92,7 +92,7 @@ class ElfTest(testhelp.TestCase):
         for soPrefix in ['elf', 'ext/streams', 'ext/file_utils']:
             fname = os.path.join(libPath, soPrefix + '.so')
             syms = elf.getDynSym(fname)
-            initfunc = 'init' + os.path.basename(soPrefix)
+            initfunc = 'PyInit_' + os.path.basename(soPrefix)
             self.assertTrue(initfunc in syms,
                             "%s not in %s" % (initfunc, syms))
 
