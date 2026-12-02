@@ -941,3 +941,11 @@ PATTERN: bytes/str - git base85 emits all 5 chars for a trailing partial group; 
 
 PATTERN: tooling - For symbol-based provides tests, name the exported symbol differently from the file stem (PyInit_bar in foo.so) or a reverted prefix passes via the filename provide.
 PATTERN: testing - Fedora 45 perl 5.44 no longer ships CGI::Util; Module::ScanDeps silently drops unresolvable modules.
+
+## 2026-12-02 - task 3.65 DONE
+
+- Group conflict, bad info key and source path conflict messages in a chosen fixed order; detection unchanged.
+  be3d7c5bb. Run tmp/baseline-20261202-t365: 2455 pass / 289 fail / 69 skip (t364 2447).
+
+PATTERN: py3-port - Sort hash-ordered reports at the formatting site (errors.GroupPathConflicts), never inside conflict detection, so dedup and detection stay identical.
+PATTERN: testing - Separate a seed sweep from repeats at one seed: a test that flips at a fixed seed is timing (e.g. inode(mtime) across a second boundary), not hash order.
