@@ -1493,7 +1493,8 @@ class foo(PackageRecipe):
         try:
             self.commit()
         except cvcerrors.RecipeFileError as err:
-            self.assertEqual(str(err), 'The following file names conflict (cvc does not currently support multiple files with the same name from different locations):\n   http://localhost/foo\n   foo')
+            # recipe order; the Py2 expectation was hash order, not a contract
+            self.assertEqual(str(err), 'The following file names conflict (cvc does not currently support multiple files with the same name from different locations):\n   foo\n   http://localhost/foo')
         else:
             assert(0)
 

@@ -38,10 +38,21 @@ class GroupPathConflicts(CookError):
         self.conflicts = conflicts
         self.groupDict = groupDict
         errStrings = []
-        for groupName, conflictSets in conflicts.items():
+        # The report order is chosen, not inherited from set/dict order
+        # (hash randomised in Python 3): groups by name, conflict sets by
+        # their sorted trove keys, troves by (name, version string, flavor).
+        # The version string compares lexicographically; that is fine, it
+        # only has to be stable.
+        def troveKey(trv):
+            return (trv[0], trv[1].asString(), str(trv[2]))
+        def setKey(item):
+            return [troveKey(x) for x in sorted(item[0], key=troveKey)]
+        for groupName, conflictSets in sorted(conflicts.items(),
+                                              key=lambda x: x[0]):
             group = groupDict[groupName]
             errStrings.append('%s:' % groupName)
-            for conflictSet, paths in conflictSets:
+            for conflictSet, paths in sorted(conflictSets, key=setKey):
+                conflictSet = sorted(conflictSet, key=troveKey)
                 errStrings.append('  The following %s troves share %s conflicting paths:' % (len(conflictSet), len(paths)))
                 errStrings.append('\n    Troves:')
                 for (n,v,f) in conflictSet:

@@ -4499,7 +4499,9 @@ class _ProcessInfoPackage(policy.UserGroupBasePolicy):
         try:
             data = dict([x.strip().split('=', 1) \
                     for x in open(path).readlines()])
-            extraKeys = set(data.keys()).difference(self.legalKeys)
+            # report illegal keys in the order they appear in the file
+            # (chosen; a set would follow the per-process hash seed)
+            extraKeys = [k for k in data if k not in self.legalKeys]
             if extraKeys:
                 for key in extraKeys:
                     self.error("%s is not is not a valid value for %s" % \

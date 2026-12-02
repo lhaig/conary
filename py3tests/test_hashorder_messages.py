@@ -72,6 +72,24 @@ CASES = [
     ('conary_test/redirecttest.py::RedirectTest::testDoubleRedirect', (0, 1)),
     ('conary_test/updatetest.py::UpdateTest::testUpdateMirrorOutOfDate',
      (2, 4)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testAddAllCreatesConflict', (0, 1)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testAddGroupConflicts', (0, 1, 5)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testAddGroupCreatesConflict', (0, 1, 5)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testDepResolveCreatesConflict', (0, 1, 5)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testDepResolveCreatesConflictMultiDeps', (0, 1, 5)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testDepResolveCreatesConflictMultiDepsDebug', (0, 1, 5)),
+    ('conary_test/cvctest/buildtest/grouptest.py::'
+     'GroupTest::testReplaceCreatesConflict', (2, 3)),
+    ('conary_test/cvctest/sourcetest.py::SourceTest::'
+     'testSourceFileConflict', (1, 2)),
+    ('conary_test/cvctest/buildtest/packagepolicytest.py::UserGroupInfoTest::'
+     'testBadGroupInfoContents', (0, 1)),
 ]
 
 

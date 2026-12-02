@@ -349,8 +349,10 @@ class Recipe(object):
         # first make sure we had no path conflicts:
         if self.pathConflicts:
             errlist = []
-            for basepath in list(self.pathConflicts.keys()):
-                errlist.extend([x for x in self.pathConflicts[basepath]])
+            # basepaths in order of first conflict, paths in recipe order
+            # (chosen; the old set order was hash order, not a contract)
+            for basepath in self.pathConflicts:
+                errlist.extend(self.pathConflicts[basepath])
             raise RecipeFileError("The following file names conflict "
                                   "(cvc does not currently support multiple"
                                   " files with the same name from different"
@@ -545,14 +547,15 @@ class Recipe(object):
                 # same basename
                 return
             if basepath in self.pathConflicts:
-                self.pathConflicts[basepath].add(path)
+                if path not in self.pathConflicts[basepath]:
+                    self.pathConflicts[basepath].append(path)
             else:
-                self.pathConflicts[basepath] = set([
+                self.pathConflicts[basepath] = [
                     # previous (first) instance
                     self.sourcePathMap[basepath],
                     # this instance
                     path
-                ])
+                ]
         else:
             self.sourcePathMap[basepath] = path
 
