@@ -892,3 +892,15 @@ PATTERN: testing - conary_test fixtures hardcode is:x86; on native aarch64 they 
 
 PATTERN: bytes/str - A C extension returning a path or name as bytes breaks every str caller downstream; decode at the C boundary with surrogateescape (elf.getRPATH), and check sibling functions in the same file (getDynSym still bytes).
 PATTERN: tooling - devenv/run runs as the host uid; the image carries a passwd/group entry for it (Fedora gid 20 is games), so getpwuid/getgrgid work in tests.
+
+## 2026-12-02 - task 3.60 DONE
+
+- Call log binary writer, XML-RPC body encoded once in util.ServerProxy, chunked frames as bytes; acltest fake auth
+  servers and the stdlib app-server stand-in fixed (no production auth change). c90c456cd.
+  Run tmp/baseline-20261202-t360: 2417 pass / 327 fail / 69 skip (t359 2400).
+
+PATTERN: testing - The stdlib wsgiref app-server stand-in differs from gunicorn: forks per request unless workers=1, keeps absolute-URI targets as PATH_INFO (now normalised), and does not de-chunk request bodies. Check the harness before suspecting production code.
+PATTERN: security - Py2 cgi.parse_qs split on ';' and '&'; Py3.9.2+ parse_qs splits only on '&'. netauth uses ';' on the wire; test fakes need separator=';'.
+PATTERN: bytes/str - XML-RPC request bodies are encoded once, in util.ServerProxy._dumpRequest; transports and ChunkedSender only see bytes.
+PATTERN: py3-port - raise StopIteration inside a generator becomes RuntimeError (PEP 479); use return.
+PATTERN: tooling - Apply mutation checks with a python replace that asserts the target text exists; a failed BSD sed leaves the mutation unapplied.
