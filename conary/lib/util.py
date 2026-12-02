@@ -1832,12 +1832,16 @@ class ServerProxy(object):
         self._encoding = encoding
         self._allow_none = allow_none
 
+    def _dumpRequest(self, methodname, params):
+        """XML-RPC request body as bytes, as the HTTP transport needs."""
+        text = xmlrpcDump(params, methodname,
+            encoding = self._encoding, allow_none=self._allow_none)
+        return text.encode(self._encoding or 'utf-8')
+
     def _request(self, methodname, params):
         # Call a method on the remote server
-        request = xmlrpcDump(params, methodname,
-            encoding = self._encoding, allow_none=self._allow_none)
-
-        return self._transport.request(self._url, request)
+        return self._transport.request(self._url,
+                self._dumpRequest(methodname, params))
 
     def __getattr__(self, name):
         # magic method dispatcher

@@ -433,7 +433,7 @@ class NetServerTest(rephelp.RepositoryHelper):
         f = open(tmpDir + '/huge-in', 'w')
         f.close()
         # now put the file
-        rc = netclient.httpPutFile(url, open(huge), sb.st_size,
+        rc = netclient.httpPutFile(url, open(huge, 'rb'), sb.st_size,
                                    chunked=True)
         self.assertEqual(rc, (200, 'OK'))
         # compare the results, just to be sure

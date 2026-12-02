@@ -258,7 +258,9 @@ class ChunkedSender(object):
         self.target = target
 
     def send(self, data):
-        self.target.send("%x\r\n%s\r\n" % (len(data), data))
+        self.target.send(b'%x\r\n' % len(data) + data + b'\r\n')
 
-    def close(self, trailer=''):
-        self.target.send("0\r\n%s\r\n" % (trailer,))
+    def close(self, trailer=b''):
+        if isinstance(trailer, str):
+            trailer = trailer.encode('ascii')
+        self.target.send(b'0\r\n' + trailer + b'\r\n')

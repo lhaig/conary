@@ -2,7 +2,8 @@
 
 The parent side (StdlibWsgiServer) spawns this module as a subprocess:
     python -m testutils.servers.wsgi_server --port N --app module.name
-which serves module.application with wsgiref, forking per request.
+which serves module.application with wsgiref: forking per request, or in
+one long-lived process when --workers 1 (so in-process caches survive).
 """
 import argparse
 import atexit
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from wsgiref import simple_server
 
 from testutils.base_server import BaseServer
@@ -93,7 +95,8 @@ class StdlibWsgiServer(BaseServer):
         try:
             self.process = subprocess.Popen(
                 [sys.executable, '-m', 'testutils.servers.wsgi_server',
-                 '--port', str(self.port), '--app', self.application],
+                 '--port', str(self.port), '--app', self.application,
+                 '--workers', str(self.workers)],
                 env=self._childEnv(), cwd=self.serverDir,
                 stdin=subprocess.PIPE, stdout=log, stderr=log,
                 start_new_session=True)
@@ -165,7 +168,27 @@ class _ForkingWSGIServer(socketserver.ForkingMixIn,
     request_queue_size = 64
 
 
+def originForm(target):
+    """Reduce an absolute-URI request target to origin form (path?query).
+
+    A client talking to a proxy sends "POST http://host:port/path HTTP/1.1";
+    gunicorn and uwsgi hand the application only the path, wsgiref does not.
+    """
+    if not target.startswith('/'):
+        parts = urllib.parse.urlsplit(target)
+        if parts.scheme and parts.netloc:
+            rest = parts.path or '/'
+            if parts.query:
+                rest += '?' + parts.query
+            return rest
+    return target
+
+
 class _QuietHandler(simple_server.WSGIRequestHandler):
+
+    def get_environ(self):
+        self.path = originForm(self.path)
+        return super().get_environ()
 
     def log_message(self, format, *args):
         pass
@@ -182,10 +205,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, required=True)
     parser.add_argument('--app', required=True)
+    parser.add_argument('--workers', type=int, default=2)
     args = parser.parse_args(argv)
     app = importlib.import_module(args.app).application
+    serverClass = (simple_server.WSGIServer if args.workers == 1
+                   else _ForkingWSGIServer)
     httpd = simple_server.make_server(
-        '127.0.0.1', args.port, app, server_class=_ForkingWSGIServer,
+        '127.0.0.1', args.port, app, server_class=serverClass,
         handler_class=_QuietHandler)
     signal.signal(signal.SIGTERM, lambda *a: os._exit(0))
     threading.Thread(target=_watchParent, daemon=True).start()

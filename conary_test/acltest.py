@@ -15,10 +15,10 @@
 #
 
 import copy
-import cgi
 import itertools
 import os
 from http.server import SimpleHTTPRequestHandler
+from urllib.parse import parse_qs
 
 from testrunner import testhelp
 from testutils import sock_utils
@@ -1683,7 +1683,7 @@ class PasswordHttpRequests(SimpleHTTPRequestHandler):
             self.send_error(400)
             return
 
-        args = cgi.parse_qs(args)
+        args = parse_qs(args, separator=';')
         if len(args) != 3 and not self.allowNoIp:
             self.send_error(404)
             return
@@ -1707,9 +1707,10 @@ class PasswordHttpRequests(SimpleHTTPRequestHandler):
 
         self.send_response(200)
         self.send_header("Content-type", "text/xml")
-        self.send_header("Content-Length", len(xml))
+        body = xml if isinstance(xml, bytes) else xml.encode('utf-8')
+        self.send_header("Content-Length", len(body))
         self.end_headers()
-        self.wfile.write(xml)
+        self.wfile.write(body)
 
 class EntitlementRequests(SimpleHTTPRequestHandler):
 
@@ -1728,7 +1729,7 @@ class EntitlementRequests(SimpleHTTPRequestHandler):
             self.send_error(400)
             return
 
-        args = cgi.parse_qs(args)
+        args = parse_qs(args, separator=';')
         if 'class' not in args:
             args['class'] = [ None ]
 
@@ -1751,9 +1752,10 @@ class EntitlementRequests(SimpleHTTPRequestHandler):
 
         self.send_response(200)
         self.send_header("Content-type", "text/xml")
-        self.send_header("Content-Length", len(xml))
+        body = xml if isinstance(xml, bytes) else xml.encode('utf-8')
+        self.send_header("Content-Length", len(body))
         self.end_headers()
-        self.wfile.write(xml)
+        self.wfile.write(body)
 
 class OneTimeEntitlementRequests(EntitlementRequests):
 

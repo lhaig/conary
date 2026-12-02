@@ -224,3 +224,45 @@ def test_nginx_ssl_skips_in_constructor():
     with pytest.raises(SkipTestException, match='SSL'):
         NginxServer(serverDir='/x', proxyTo='http://127.0.0.1:1',
                     sslCertAndKey=('a.crt', 'a.key'))
+
+
+PID_APP = '''
+import os
+def application(environ, start_response):
+    start_response('200 OK', [('Content-Type', 'text/plain')])
+    return [str(os.getpid()).encode()]
+'''
+
+
+@pytest.mark.parametrize('workers,samePid', [(1, True), (2, False)])
+def test_workers_one_serves_from_one_process(server, workers, samePid):
+    srv = server(app='pidapp', source=PID_APP)
+    srv.workers = workers
+    srv.start()
+    pids = {_get(srv, '/x') for _ in range(3)}
+    assert (len(pids) == 1) is samePid
+
+
+@pytest.mark.parametrize('target,expected', [
+    ('http://127.0.0.1:80/conary/', '/conary/'),
+    ('http://h/a/b?x=1;y=2', '/a/b?x=1;y=2'),
+    ('http://h', '/'),
+    ('/conary/?q', '/conary/?q'),
+    ('*', '*'),
+])
+def test_origin_form(target, expected):
+    from testutils.servers.wsgi_server import originForm
+    assert originForm(target) == expected
+
+
+def test_absolute_uri_request_line_reaches_app_as_path(server):
+    srv = server()
+    srv.start()
+    sock = socket.create_connection(('127.0.0.1', srv.port), timeout=10)
+    sock.sendall(b'GET http://elsewhere.example:81/conary/ HTTP/1.1\r\n'
+                 b'Host: elsewhere.example:81\r\nConnection: close\r\n\r\n')
+    data = b''
+    while chunk := sock.recv(4096):
+        data += chunk
+    sock.close()
+    assert data.endswith(b'hello|/conary/')

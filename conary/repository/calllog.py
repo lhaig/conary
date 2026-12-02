@@ -54,11 +54,13 @@ class AbstractCallLogger:
         # if we don't need to re-open the log file, return now
         if not reopen:
             return
-        # otherwise, re-open the log file
+        # otherwise, re-open the log file (dropping a rotated-away handle)
+        if self.fobj is not None:
+            self.fobj.close()
         if self.readOnly:
             self.fobj = open(self.path, 'rb')
         else:
-            self.fobj = open(self.path, 'a+')
+            self.fobj = open(self.path, 'ab+')
         # record the inode of the log file
         sb = os.stat(self.path)
         self.inode = (sb.st_dev, sb.st_ino)
