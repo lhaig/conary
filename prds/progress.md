@@ -924,3 +924,12 @@ PATTERN: testing - A chroot'd trove script failing ENOENT on the script path mea
 PATTERN: testing - buildRecipe/cook results (`built`) are not ordered the same in py3; tests indexing built[0] select the trove by name.
 PATTERN: bytes/str - subprocess output is bytes; test helpers comparing it to str use text=True / universal_newlines.
 PATTERN: tooling - The container perl lacks some core modules (File::Find); perl dep tests fail inside scripts/perlreqs.pl: blocked on a container package.
+
+## 2026-12-02 - task 3.63 DONE
+
+- elf.getDynSym returns str (ref leak fixed), base85 ported to bytes, group script/prelink/elf tests fixed.
+  e4196bffa. Run tmp/baseline-20261202-t363: 2454 pass / 290 fail / 69 skip (t362 2452). Batch 3.60-3.63 done:
+  t359 2400 -> t363 2454.
+
+PATTERN: py3-port - Py3 extension modules export PyInit_NAME, not initNAME; code scanning symbols for the Py2 prefix silently finds nothing once the bytes/str crash is fixed.
+PATTERN: bytes/str - git base85 emits all 5 chars for a trailing partial group; base64.b85encode(pad=True) gives an independent vector.
