@@ -949,3 +949,16 @@ PATTERN: testing - Fedora 45 perl 5.44 no longer ships CGI::Util; Module::ScanDe
 
 PATTERN: py3-port - Sort hash-ordered reports at the formatting site (errors.GroupPathConflicts), never inside conflict detection, so dedup and detection stay identical.
 PATTERN: testing - Separate a seed sweep from repeats at one seed: a test that flips at a fixed seed is timing (e.g. inode(mtime) across a second boundary), not hash order.
+
+## 2026-12-02 - task 3.66 DONE
+
+- Build policy fixes (ExcludeDirectories owner, Config binary check, CIL getchildren, OBSS.set sort, Create bytes,
+  sorted policy walks, logger stream redirect) and build test expectations. e42b841f0.
+  Run tmp/baseline-20261202-t366: 2491 pass / 253 fail / 69 skip (t365 2455).
+
+PATTERN: bytes/str - `stream.freeze() != 'str'` on a TextStream is always True; compare stream() instead. Grep for `.freeze() ==`/`!=` against str literals.
+PATTERN: py3-port - Element.getchildren() was removed in 3.9; bare excepts turn it into silently missing results.
+PATTERN: py3-port - A Py2 subclass inheriting set() from StringsStream sorted; a port adding its own set() must keep that, since freeze order feeds digests.
+PATTERN: tooling - Under pytest capture sys.stdout/stderr are not fds 1/2; conary build log output bypassed the pty.
+PATTERN: testing - testharness LogFilter is a reconstruction; tests disagreeing with its add/compare semantics are evidence about the harness.
+PATTERN: arch - conary/lib/elf.c has no EM_AARCH64 case; elf.inspect returns ([], []) on aarch64.
