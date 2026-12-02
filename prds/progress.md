@@ -914,3 +914,13 @@ PATTERN: tooling - Apply mutation checks with a python replace that asserts the 
 PATTERN: py3-port - Sorts over job tuples (name, (oldV,oldF), (newV,newF), abs) hit None in many places; grep every sort over jobs and use compat.noneFirstKey, then re-run the whole test set for the next site.
 PATTERN: py3-port - A bytes-vs-str fix that thaws a blob Py2 iterated as characters widens behaviour; when Py2 matched nothing, keep skipping it with a comment and pin it with a py3test.
 PATTERN: testing - A chroot'd trove script failing ENOENT on the script path means no #!/bin/sh inside the empty test root; os.chroot works as uid 501 in the container.
+
+## 2026-12-02 - task 3.62 DONE
+
+- conary-policy eggrequires parses requires.txt with packaging (pkg_resources gone in setuptools 81+), user approved;
+  egg and perl test helpers read the right types. conary ff2b2c9df, conary-policy 5bae8d5.
+  Run tmp/baseline-20261202-t362: 2452 pass / 292 fail / 69 skip (t361 2434).
+
+PATTERN: testing - buildRecipe/cook results (`built`) are not ordered the same in py3; tests indexing built[0] select the trove by name.
+PATTERN: bytes/str - subprocess output is bytes; test helpers comparing it to str use text=True / universal_newlines.
+PATTERN: tooling - The container perl lacks some core modules (File::Find); perl dep tests fail inside scripts/perlreqs.pl: blocked on a container package.
