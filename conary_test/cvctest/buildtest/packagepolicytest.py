@@ -416,7 +416,8 @@ class TestSymlinkTarget(PackageRecipe):
         fileDict = client.getFilesFromTrove(*nvf[0])
         d = bz2.BZ2Decompressor()
         logData = d.decompress( \
-                fileDict['/usr/src/debug/buildlogs/test-0-log.bz2'].read())
+                fileDict['/usr/src/debug/buildlogs/test-0-log.bz2'].read()
+                ).decode('utf-8')
         self.assertTrue("warning: Suggested buildRequires additions: ['bar:runtime', 'foo:runtime']" in logData)
         self.assertTrue("warning: Requires: 'foo:runtime' does not provide 'file: /opt/foo', so a requirement on the trove itself was used to satisfy dangling symlink: /foo" in logData)
         self.assertTrue("warning: Requires: 'bar:runtime' does not provide 'file: /opt/bar++', so a requirement on the trove itself was used to satisfy dangling symlink: /bar++" in logData)
@@ -640,10 +641,11 @@ class TestExcludeDirectories(PackageRecipe):
         trv = self.logCheck(self.build,
             (recipestr, 'TestExcludeDirectories'),
             [x for x in itertools.chain(
-              (r'.* ExcludeDirectories: excluding empty directory /blah',),
-              (r'.*: not excluding empty directory /baz because of non-root owner',),
-              (r'.*: not excluding empty directory /foo because of non-root owner',),
+              # package paths are visited in sorted order
               (r'.*: not excluding empty directory /bar because of non-root group',),
+              (r'.*: not excluding empty directory /baz because of non-root owner',),
+              (r'.* ExcludeDirectories: excluding empty directory /blah',),
+              (r'.*: not excluding empty directory /foo because of non-root owner',),
               (r'.*Copying forward metadata to newly built items...',),
             )],
             {'logLevel': log.DEBUG},
@@ -821,7 +823,7 @@ class BadObsoletePaths(PackageRecipe):
         # now compare the hash of the contents. we expected them to be changed
         # from 'foo' to 'bar'. this proves Replace honors PackageSpec
         hash = digestlib.sha1()
-        hash.update('bar\n')
+        hash.update(b'bar\n')
         self.assertEqual(hash.digest(), fileObj.contents.sha1())
 
     def testObsoletePathsTest5(self):
@@ -1048,8 +1050,11 @@ class TestConfig(PackageRecipe):
         self.logFilter.add()
         self.buildRecipe(recipestr1, "TestConfig")
         self.logFilter.remove()
-        self.assertEqual(self.logFilter.records[0],
-                'warning: Config: Inclusion ^/foo$ for Config was not used')
+        # logFilter.add() starts with empty records, so check everything
+        # the first build logged here
+        self.logFilter.compare(
+                ['warning: Config: Inclusion ^/foo$ for Config was not used',
+                 'error: No files were found to add to package test'])
 
         recipestr2 = """
 class CorrectedConfig(PackageRecipe):
@@ -1066,9 +1071,7 @@ class CorrectedConfig(PackageRecipe):
         (built, d) = self.buildRecipe(recipestr2, "CorrectedConfig")
         self.logFilter.remove()
         self.logFilter.compare(
-                ['warning: Config: Inclusion ^/foo$ for Config was not used',
-                 'error: No files were found to add to package test',
-                 "warning: Config: adding trailing newline to config file "
+                ["warning: Config: adding trailing newline to config file "
                      "'/etc/foo'"])
         (name, version, flavor) = built[0]
         name = 'test:config'
@@ -1091,7 +1094,7 @@ class BadConfig(PackageRecipe):
     clearBuildReqs()
     def setup(self):
         self.MakeDirs('%(sysconfdir)s/')
-        self.Run('echo -ne "\x81" > %(destdir)s/%(sysconfdir)s/bar')
+        self.Run('echo -ne "\\\\x81" > %(destdir)s/%(sysconfdir)s/bar')
         self.Run('echo -ne "f\\\\0o" > %(destdir)s/%(sysconfdir)s/baz')
 """
         self.logFilter.add()
@@ -1100,7 +1103,7 @@ class BadConfig(PackageRecipe):
         self.logFilter.remove()
         self.assertIn("warning: Config: /etc/baz: file contains NULL byte",
             self.logFilter.records)
-        self.assertSubstringIn("warning: Config: /etc/bar: 'utf8' codec can't decode byte 0x81",
+        self.assertSubstringIn("warning: Config: /etc/bar: 'utf-8' codec can't decode byte 0x81",
             self.logFilter.records)
         self.assertSubstringIn("warning: Config: /etc/bar: 'charmap' codec can't decode byte 0x81",
             self.logFilter.records)
@@ -1113,8 +1116,8 @@ class BadConfig(PackageRecipe):
     clearBuildReqs()
     def setup(self):
         self.MakeDirs('%(sysconfdir)s/')
-        self.Run('echo -ne "\\xff" > %(destdir)s/%(sysconfdir)s/bar')
-        self.Run('echo -ne "\\xff\\xff\\xff\\xff" > %(destdir)s/%(sysconfdir)s/baz')
+        self.Run('echo -ne "\\\\xff" > %(destdir)s/%(sysconfdir)s/bar')
+        self.Run('echo -ne "\\\\xff\\\\xff\\\\xff\\\\xff" > %(destdir)s/%(sysconfdir)s/baz')
 """
         self.logFilter.add()
         self.assertRaises(policy.PolicyError,
@@ -1125,7 +1128,7 @@ class BadConfig(PackageRecipe):
         self.assertIn("warning: Config: /etc/baz: file contains 0xFFFF sequence",
             self.logFilter.records)
         self.assertSubstringIn(
-            "warning: Config: /etc/baz: 'utf8' codec can't decode byte 0xff",
+            "warning: Config: /etc/baz: 'utf-8' codec can't decode byte 0xff",
             self.logFilter.records)
 
     def testWin1252ConfigIsReallyText(self):
@@ -1137,14 +1140,14 @@ class WinConfig(PackageRecipe):
     def setup(r):
         r.MakeDirs('%(sysconfdir)s/')
         # open/close quotes in Windows Code Page 1252...
-        r.Run('echo -ne "# \\x93foo\\x94\\n" > %(destdir)s/%(sysconfdir)s/baz')
+        r.Run('echo -ne "# \\\\x93foo\\\\x94\\\\n" > %(destdir)s/%(sysconfdir)s/baz')
 """
         self.logFilter.add()
         self.buildRecipe(recipestr, "WinConfig")
         self.logFilter.remove()
         self.assertEqual(len(self.logFilter.records), 1)
         self.assertSubstringIn(
-            "warning: Config: /etc/baz: 'utf8' codec can't decode byte 0x93",
+            "warning: Config: /etc/baz: 'utf-8' codec can't decode byte 0x93",
             self.logFilter.records)
 
 
@@ -2522,7 +2525,9 @@ class TestRequires(PackageRecipe):
     version = '1'
     clearBuildReqs()
     def setup(r):
-        r.Requires(exceptDeps='soname: libfoo++')
+        # 'libfoo++' is a valid possessive quantifier since Python 3.11;
+        # '**' is still a bad (multiple repeat) regexp
+        r.Requires(exceptDeps='soname: libfoo**')
 """
         self.assertRaises(policy.PolicyError, self.buildRecipe,
             recipestr, "TestRequires")
@@ -4636,7 +4641,8 @@ EOF
         testdirSonameRe = re.compile('soname:.*/var/conary/tests')
 
         self.logFilter.ignore('warning: EnforceSonameBuildRequirements: The following dependencies are not resolved within the package or in the system database:.*')
-        trv = self.build(recipestr1, "TestProvides")
+        # built[0] is not necessarily the :runtime component; select it
+        trv = self.build(recipestr1, "TestProvides", returnTrove=':runtime')
         repos = self.openRepository()
         prov = str(trv.getProvides())
         assert(prov.find('file: /bar') != -1)
@@ -5013,7 +5019,7 @@ class TestProvides(PackageRecipe):
         r.Create('/perl5/b.ph')
         r.ComponentSpec('runtime', '.*')
 """
-        trv = self.build(recipestr1, "TestProvides")
+        trv = self.build(recipestr1, "TestProvides", returnTrove=':runtime')
         prov = str(trv.getProvides())
         assert(prov.find('perl: foo::blah') != -1)
         assert(prov.find('perl: a') != -1)
@@ -5257,7 +5263,9 @@ class TestNonUTF8Filenames(PackageRecipe):
     clearBuildReqs()
 
     def setup(r):
-        r.Create('/enroul\xe9.logo')
+        # a lone surrogate is how an undecodable file name (byte 0xe9, not
+        # valid UTF-8) is carried as str
+        r.Create('/enroul\\udce9.logo')
 """
         self.reset()
         self.assertRaises(policy.PolicyError, self.build,
@@ -5400,6 +5408,9 @@ configure:1236: found /bin/blah''')
         # make sure that the unlikely g77 requirement is ignored
         assert(not [x for x in self.logFilter.records if "g77" in x])
         self.updatePkg(self.workDir, 'testreq', '0')
+        # updatePkg leaves cfg.root pointing at the work directory; the
+        # policy looks for testprov:runtime in the system database
+        self.cfg.root = self.rootDir
         # no recursive buildRequires!
         self.logFilter.add()
         (built, d) = self.buildRecipe(recipeReq1, "TestReq", logLevel=log.DEBUG)
@@ -6427,11 +6438,11 @@ class TroveScriptsRecipe(PackageRecipe):
         for trv in retTroves[:3]:
             for scriptType in scriptTypes:
                 scriptCont = getattr(trv.troveInfo.scripts, scriptType).script()
-                self.assertEqual(scriptCont, scriptType.lower())
+                self.assertEqual(scriptCont, scriptType.lower().encode('utf-8'))
         for trv in retTroves[3:]:
             for scriptType in scriptTypes:
                 scriptCont = getattr(trv.troveInfo.scripts, scriptType).script()
-                self.assertEqual(scriptCont, '')
+                self.assertEqual(scriptCont, b'')
 
 
 class ExcessBuildRequiresTest(rephelp.RepositoryHelper):
@@ -6611,7 +6622,7 @@ class SetupBuildReq(PackageRecipe):
         client = self.getConaryClient()
         fileDict = client.getFilesFromTrove(*nvf)
         bz = fileDict['/usr/src/debug/buildlogs/setupbuildreq-1-log.bz2'].read()
-        data = bz2.BZ2Decompressor().decompress(bz)
+        data = bz2.BZ2Decompressor().decompress(bz).decode('utf-8')
         lines = [x for x in data.splitlines() \
                 if 'Possible excessive buildRequires' in x]
         self.assertFalse(not lines, "Expected bogus:devel to be excessive")
@@ -6686,7 +6697,8 @@ class TestRecipe(PackageRecipe):
             mi = metadata.get(language)
             self.assertEqual(mi['shortDesc'], shortDesc)
             self.assertEqual(mi['longDesc'], longDesc)
-            self.assertEqual(mi['licenses'], licenses)
+            self.assertEqual(mi['licenses'],
+                        [x.encode('utf-8') for x in licenses])
 
         # Similar deal, but only set the description on some troves
         longDesc2= "Oh hai, this is the second description, with %(name)s in it."
@@ -6713,7 +6725,8 @@ class TestRecipe(PackageRecipe):
                     mi = metadata.get(language)
                     self.assertEqual(mi['shortDesc'], shortDesc)
                     self.assertEqual(mi['longDesc'], longDesc2)
-                    self.assertEqual(mi['licenses'], licenses2)
+                    self.assertEqual(mi['licenses'],
+                        [x.encode('utf-8') for x in licenses2])
                 else:
                     self.assertEqual(list(metadata.getItems().values())[0], [])
             metadata = mainTrv.troveInfo.metadata
@@ -6724,10 +6737,12 @@ class TestRecipe(PackageRecipe):
             # haven't set the description in subtest2, it gets copied forward.
             if mainTrv.name() == 'subtest1':
                 self.assertEqual(mi['longDesc'], longDesc2)
-                self.assertEqual(mi['licenses'], licenses2)
+                self.assertEqual(mi['licenses'],
+                        [x.encode('utf-8') for x in licenses2])
             else:
                 self.assertEqual(mi['longDesc'], longDesc)
-                self.assertEqual(mi['licenses'], licenses)
+                self.assertEqual(mi['licenses'],
+                        [x.encode('utf-8') for x in licenses])
 
     def testKeyValueMetadata(self):
         mi = trove.MetadataItem()
@@ -6945,7 +6960,7 @@ class TestSupplementalGroup(PackageRecipe):
         res = fileDict[fn].read()
         ref = '\n'.join(('PREFERRED_GID=5', 'USER=user', ''))
 
-        self.assertEqual(res, ref)
+        self.assertEqual(res, ref.encode('utf-8'))
 
         repos = self.openRepository()
         trv = repos.getTrove(*nvf)
@@ -6976,7 +6991,7 @@ class TestGroup(PackageRecipe):
         res = fileDict[fn].read()
         ref = 'PREFERRED_GID=5\n'
 
-        self.assertEqual(res, ref)
+        self.assertEqual(res, ref.encode('utf-8'))
 
         repos = self.openRepository()
         trv = repos.getTrove(*nvf)
@@ -7010,7 +7025,7 @@ class TestUser(PackageRecipe):
                 'HOMEDIR=/home/foo', 'COMMENT=random comment',
                 'SHELL=/sbin/nologin', ''))
 
-        self.assertEqual(res, ref)
+        self.assertEqual(res, ref.encode('utf-8'))
 
         repos = self.openRepository()
         trv = repos.getTrove(*nvf)
@@ -7183,7 +7198,7 @@ class TestUser(PackageRecipe):
                 'HOMEDIR=/opt/foo', 'SHELL=/sbin/nologin',
                 'SUPPLEMENTAL=grp1,grp2,grp3', ''))
 
-        self.assertEqual(res, ref)
+        self.assertEqual(res, ref.encode('utf-8'))
 
         repos = self.openRepository()
         trv = repos.getTrove(*nvf)
@@ -7466,7 +7481,8 @@ class PHPRequiresRecipe(PackageRecipe):
         pathDict = client.getFilesFromTrove(*nvf)
         bzip = bz2.BZ2Decompressor()
         buildLog = bzip.decompress(pathDict[ \
-                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read())
+                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read()
+                ).decode('utf-8')
         msg = "warning: Requires: '/var/www/splat.php' requires PHP, " \
                 "which is not provided by any troves. Please add a trove " \
                 "that provides the PHP interpreter to your buildRequires."
@@ -7481,7 +7497,8 @@ class PHPRequiresRecipe(PackageRecipe):
         pathDict = client.getFilesFromTrove(*nvf)
         bzip = bz2.BZ2Decompressor()
         buildLog = bzip.decompress(pathDict[ \
-                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read())
+                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read()
+                ).decode('utf-8')
         self.assertFalse(msg in buildLog,
                 'Expected "%s" to be omitted from buildLog' % msg)
 
@@ -7697,7 +7714,8 @@ class PHPRequiresRecipe(PackageRecipe):
         pathDict = client.getFilesFromTrove(*nvf)
         bzip = bz2.BZ2Decompressor()
         buildLog = bzip.decompress(pathDict[ \
-                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read())
+                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read()
+                ).decode('utf-8')
         msg = "warning: Requires: '/var/www/splat.php' requires PHP, " \
                 "which is provided by multiple troves. Add one of the " \
                 "following troves to the recipe's buildRequires to satisfy " \
@@ -7723,7 +7741,8 @@ class PHPRequiresRecipe(PackageRecipe):
         pathDict = client.getFilesFromTrove(*nvf)
         bzip = bz2.BZ2Decompressor()
         buildLog = bzip.decompress(pathDict[ \
-                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read())
+                '/usr/src/debug/buildlogs/php-requires-1-log.bz2'].read()
+                ).decode('utf-8')
         self.assertFalse(msg in buildLog,
                 'Expected "%s" to be omitted from buildLog' % msg)
 
@@ -8044,7 +8063,7 @@ class TestProperties(PackageRecipe):
 
         props = {}
         for prop in trv.troveInfo.properties.iter():
-            self.assertEqual(prop.type(), 'sf')
+            self.assertEqual(prop.type(), b'sf')
 
             et = etree.fromstring(prop.definition())
             props.update([ (x.find('name').text, x)
@@ -8082,7 +8101,7 @@ class TestProperties(PackageRecipe):
 
         props = {}
         for prop in trv.troveInfo.properties.iter():
-            self.assertEqual(prop.type(), 'sf')
+            self.assertEqual(prop.type(), b'sf')
 
             et = etree.fromstring(prop.definition())
             props.update([ (x.find('name').text, x)

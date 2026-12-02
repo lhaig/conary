@@ -21,6 +21,7 @@ import codecs
 import io
 import errno
 import gzip
+import logging
 import os
 import re
 import select
@@ -780,8 +781,9 @@ class Logger:
         # Raw mode
         tty.setraw(slaveFd)
 
-        self.oldStderr = os.dup(sys.stderr.fileno())
-        self.oldStdout = os.dup(sys.stdout.fileno())
+        self.oldStderr = os.dup(2)
+        self.oldStdout = os.dup(1)
+        self._redirectStreams()
         if self.withStdin:
             # fd 0 itself: sys.stdin may be a pseudofile with no fileno()
             self.oldStdin = os.dup(0)
@@ -793,6 +795,46 @@ class Logger:
         os.close(slaveFd)
         self.logging = True
 
+    def _redirectStreams(self):
+        """sys.stdout and sys.stderr can be wrappers over some other
+        descriptor (pytest capture); what Python code and the conary log
+        handlers write to them would bypass the pty on fds 1 and 2 and never
+        reach the build log.  Point them at fds 1 and 2 while logging."""
+        self._savedStreams = []
+        for name, fd in (('stdout', 1), ('stderr', 2)):
+            old = getattr(sys, name)
+            try:
+                if old.fileno() == fd:
+                    continue
+            except (AttributeError, ValueError, OSError):
+                pass
+            new = open(fd, 'w', buffering=1, closefd=False,
+                       encoding='utf-8', errors='backslashreplace')
+            handlers = [h for h in self._allHandlers()
+                        if getattr(h, 'stream', None) is old]
+            for h in handlers:
+                h.stream = new
+            setattr(sys, name, new)
+            self._savedStreams.append((name, old, new, handlers))
+
+    def _restoreStreams(self):
+        for name, old, new, handlers in reversed(self._savedStreams):
+            try:
+                new.flush()
+            except (OSError, ValueError):
+                pass
+            for h in handlers:
+                h.stream = old
+            setattr(sys, name, old)
+        self._savedStreams = []
+
+    @staticmethod
+    def _allHandlers():
+        loggers = [logging.getLogger()]
+        loggers.extend(l for l in logging.Logger.manager.loggerDict.values()
+                       if isinstance(l, logging.Logger))
+        return [h for l in loggers for h in l.handlers]
+
     def close(self):
         """ Reassert control of tty.  Closing stdin, stderr, and and stdout
             will get rid of the last pointer to the slave fd of the pseudo
@@ -802,6 +844,7 @@ class Logger:
         if not self.logging:
             return
         self.closed = True
+        self._restoreStreams()
         # restore old terminal settings before quitting
         if self.oldStdin != 0:
             os.dup2(self.oldStdin, 0)

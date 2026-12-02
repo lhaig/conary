@@ -2723,13 +2723,20 @@ class Create(_FileAction):
             contents = self.contents %macros
         else:
             contents = self.contents
-        if contents and contents[-1] != '\n':
-            contents += '\n'
+        # bytes contents (a compiled file, for instance) are written as is
+        if isinstance(contents, bytes):
+            newline = b'\n'
+            mode = 'wb'
+        else:
+            newline = '\n'
+            mode = 'w'
+        if contents and contents[-1:] != newline:
+            contents += newline
         for bracepath in action._expandPaths(self.paths, macros,
                                                          braceGlob=False):
             for fullpath in util.braceExpand(bracepath):
                 util.mkdirChain(os.path.dirname(fullpath))
-                f = open(fullpath, 'w')
+                f = open(fullpath, mode)
                 f.write(contents)
                 f.close()
                 if self.manifest:

@@ -475,7 +475,12 @@ class OrderedBinaryStringsStream(StringsStream):
     # StringStream.
     def set(self, val):
         assert(type(val) in (bytes, str))
-        self.append(sha1helper.toBytes(val))
+        # sorted and unique, as StringsStream.set (which Python 2 inherited);
+        # the freeze order is part of the metadata digest
+        val = sha1helper.toBytes(val)
+        if val not in self:
+            self.append(val)
+            self.sort()
 
     def freeze(self, skipSet = None):
         if not self:

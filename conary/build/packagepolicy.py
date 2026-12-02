@@ -254,19 +254,20 @@ class Config(policy.Policy):
         # to mark it as binary
         foundFF = False
         foundNL = False
-        f = open(fn, 'r')
+        # binary mode: the content is arbitrary bytes, not necessarily text
+        f = open(fn, 'rb')
         try:
             while f.tell() < limit:
                 buf = f.read(65536)
-                if chr(0) in buf:
+                if b'\0' in buf:
                     self.warn('%s: file contains NULL byte', path)
                     return True
-                if '\xff\xff' in buf:
+                if b'\xff\xff' in buf:
                     self.warn('%s: file contains 0xFFFF sequence', path)
                     return True
-                if '\xff' in buf:
+                if b'\xff' in buf:
                     foundFF = True
-                if '\n' in buf:
+                if b'\n' in buf:
                     foundNL = True
         finally:
             f.close()
@@ -1425,11 +1426,11 @@ class ExcludeDirectories(policy.Policy):
             self.info('excluding directory %s with mode %o', path, mode&0o777)
         elif not os.listdir(fullpath):
             d = self.recipe.autopkg.pathMap[path]
-            if d.inode.owner.freeze() != 'root':
+            if d.inode.owner() != 'root':
                 self.info('not excluding empty directory %s'
                           ' because of non-root owner', path)
                 return
-            elif d.inode.group.freeze() != 'root':
+            elif d.inode.group() != 'root':
                 self.info('not excluding empty directory %s'
                           ' because of non-root group', path)
                 return
@@ -3035,7 +3036,7 @@ class Provides(_dependency):
             fullpath = macros.destdir + path
             tree = ElementTree.parse(fullpath)
             root = tree.getroot()
-            identity, redirect = root.find('runtime/%(urn)sassemblyBinding/%(urn)sdependentAssembly' % keys).getchildren()
+            identity, redirect = list(root.find('runtime/%(urn)sassemblyBinding/%(urn)sdependentAssembly' % keys))
             assembly = identity.get('name')
             self._addOneCILProvide(pkgFiles, path, assembly,
                 redirect.get('oldVersion'))

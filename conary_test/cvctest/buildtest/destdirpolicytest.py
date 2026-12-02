@@ -218,12 +218,13 @@ class TestFixupMultilibPaths(PackageRecipe):
         self.logFilter.remove()
         self.logFilter.compare((
             'warning: back-referenced symlink ../../usr/lib/libfoo.so.0.0 should probably be replaced by absolute symlink (start with "/" not "..")',
-            'warning: FixupMultilibPaths: file /usr/lib/libfoo.a found in wrong directory, attempting to fix...',
-            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so.0.0 found in wrong directory, attempting to fix...',
-            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so.0 found in wrong directory, attempting to fix...',
-            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so found in wrong directory, attempting to fix...',
-            'warning: FixupMultilibPaths: file /usr/lib/libgork.so found in wrong directory, attempting to fix...',
+            # policies walk the destdir in sorted order
             'warning: FixupMultilibPaths: non-object file with library name /usr/lib/foo.a',
+            'warning: FixupMultilibPaths: file /usr/lib/libfoo.a found in wrong directory, attempting to fix...',
+            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so found in wrong directory, attempting to fix...',
+            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so.0 found in wrong directory, attempting to fix...',
+            'warning: FixupMultilibPaths: file /usr/lib/libfoo.so.0.0 found in wrong directory, attempting to fix...',
+            'warning: FixupMultilibPaths: file /usr/lib/libgork.so found in wrong directory, attempting to fix...',
         ))
         self.mimicRoot()
         for p in built:
@@ -788,8 +789,8 @@ class TestNormalizeCompression(PackageRecipe):
         bar = self.workDir + '/usr/share/bar.gz'
         a = self.workDir + '/usr/share/a.bz2'
         b = self.workDir + '/usr/share/b.bz2'
-        assert(open(foo).read() == open(bar).read())
-        assert(open(a).read() == open(b).read())
+        assert(open(foo, 'rb').read() == open(bar, 'rb').read())
+        assert(open(a, 'rb').read() == open(b, 'rb').read())
         assert(os.lstat(foo).st_mode &0o777 == 0o444)
         assert(os.lstat(a).st_mode &0o777 == 0o440)
 
@@ -865,8 +866,8 @@ more content''')
         assert(os.path.isdir(self.workDir + '/foo'))
         assert(os.path.isdir(self.workDir + '/bar'))
         # utf-8ification
-        f = os.popen("gzip -dc "+self.workDir+"/usr/share/man/man1/u.1.gz")
-        assert(f.read() == '\xc2\xab\n')
+        f = gzip.open(self.workDir + "/usr/share/man/man1/u.1.gz", 'rb')
+        assert(f.read() == b'\xc2\xab\n')
         f.close()
 
     def testNormalizeManPagesTest2(self):
@@ -1022,8 +1023,11 @@ class TestNormalizeInterpreterPaths(PackageRecipe):
         self._checkOneFileLine('/bin/asdf1', '#!/bin/blah\n')
         self._checkOneFileLine('/foo/bla', '#!/usr/bin/perl -w\n')
         self._checkOneFileLine('/foo/bla1', '#!/bin/foo\n')
+        # which of these exists depends on the system layout; merged-usr
+        # systems (Fedora) have /usr/sbin/sh, which is found first
         self._checkOneFileLine('/foo/bla2', ('#!/usr/bin/sh\n',
-                                             '#!/bin/sh\n'))
+                                             '#!/bin/sh\n',
+                                             '#!/usr/sbin/sh\n'))
         self._checkOneFileLine('/foo/blah', '#!/bin/env perl\n')
         self._checkOneFileLine('/foo/bar', '#!./bin/env perl\n')
         self._checkOneFileLine('/usr/share/doc/test++-0/asdf', '#!/bin/env /nonesuch\n')
@@ -1428,10 +1432,10 @@ class TestNormalizeInfoPages(PackageRecipe):
         # gzip module depends on file-like objects honoring two-param seek.
         fileObj = list(fileDict.values())[0]
         fileObj.seek(0)
-        fileObj = io.StringIO(fileObj.read())
+        fileObj = io.BytesIO(fileObj.read())
 
         g = gzip.GzipFile(fileobj = fileObj, mode = 'r')
-        self.assertEqual(g.read(), 10 * 'ABCDEFGABCDEFGABCDEFGABCDEFG' + '\n')
+        self.assertEqual(g.read(), 10 * b'ABCDEFGABCDEFGABCDEFGABCDEFG' + b'\n')
 
 class PythonEggsTest(rephelp.RepositoryHelper):
     def testBadPythonEggFile(self):
@@ -1808,7 +1812,7 @@ class PolicyOrder(PackageRecipe):
         fileDict = client.getFilesFromTrove(*nvf)
         compData = fileDict['/usr/src/debug/buildlogs/splat-1-xml.bz2'].read()
         bzip = bz2.BZ2Decompressor()
-        data = bzip.decompress(compData)
+        data = bzip.decompress(compData).decode('utf-8')
         policyLines = [x for x in data.splitlines() if \
                 'DESTDIR_MODIFICATION' in x]
         policies = [x.split('DESTDIR_MODIFICATION')[1][1:].split('<')[0] \

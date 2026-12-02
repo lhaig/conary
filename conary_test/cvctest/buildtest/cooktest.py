@@ -170,7 +170,7 @@ class EmptyPackage(PackageRecipe):
         logPath = self.cfg.root + baseLogPath
 
         assert(os.stat(logPath).st_size)
-        logData = bz2.BZ2File(logPath).read()
+        logData = bz2.BZ2File(logPath).read().decode('utf-8')
         assert(logData.find('gcc -O2 -g  -static  hello.c   -o hello') != -1)
         # make sure that \r does not make it into logs
         assert('\r' not in logData)
@@ -191,7 +191,7 @@ class EmptyPackage(PackageRecipe):
         xmlLogPath = '/usr/src/debug/buildlogs/testcase-1.0-xml.bz2'
         xmlLogPath = self.cfg.root + xmlLogPath
         assert(os.stat(xmlLogPath).st_size)
-        xmlLogData = bz2.BZ2File(xmlLogPath).read()
+        xmlLogData = bz2.BZ2File(xmlLogPath).read().decode('utf-8')
         dataLine = [x for x in xmlLogData.splitlines() \
                 if 'gcc -O2 -g  -static  hello.c   -o hello' in x][0]
         desc = 'cook.build.doBuild'
@@ -1791,22 +1791,22 @@ class %(cname)sPackage(PackageRecipe):
         branchIds = repos.getPackageBranchPathIds("foo:source", branch)
         self.assertEqual(branchIds, {
             '/usr/share/man/man1/foo.1':
-            ('\x9f\x8a\x12\xb9/\x13`\xcbd\xab\x87\xe0Gu\x1b\x13',
+            (b'\x9f\x8a\x12\xb9/\x13`\xcbd\xab\x87\xe0Gu\x1b\x13',
              VFS('/localhost@rpl:1/1-1-1'),
-             '\xad\xbeGk!\xeesP\x0e\x1b\xd2\xba\xe5\xe2\x05\xf1\xb4\xfa\xda#'),
+             b'\xad\xbeGk!\xeesP\x0e\x1b\xd2\xba\xe5\xe2\x05\xf1\xb4\xfa\xda#'),
             '/bin/foo':
-            ('\x0btx\xa2\xa7Uq1\xab\x82xts\x9c|\x87',
+            (b'\x0btx\xa2\xa7Uq1\xab\x82xts\x9c|\x87',
              VFS('/localhost@rpl:1/2-1-1'),
-             '\xad\xbeGk!\xeesP\x0e\x1b\xd2\xba\xe5\xe2\x05\xf1\xb4\xfa\xda#')
+             b'\xad\xbeGk!\xeesP\x0e\x1b\xd2\xba\xe5\xe2\x05\xf1\xb4\xfa\xda#')
             })
-        fileIdsPathMap = { '/blah': '1' * 20,
-                           '/bin/foo': '0' * 20,
-                           '/usr/share/man/man1/foo.1': '0' * 20 }
+        fileIdsPathMap = { '/blah': b'1' * 20,
+                           '/bin/foo': b'0' * 20,
+                           '/usr/share/man/man1/foo.1': b'0' * 20 }
         targetVersion = versions.VersionFromString('/localhost@rpl:1/3-1-1')
         ident = cook._getPathIdGen(repos, 'foo:source', targetVersion, None,
                                    ['foo'], fileIdsPathMap)
         self.assertEqual(ident.map, branchIds)
-        self.assertEqual(fileIdsPathMap, { '/blah': '1' * 20 })
+        self.assertEqual(fileIdsPathMap, { '/blah': b'1' * 20 })
 
     def testRelativePackageCommit(self):
         def check(cs, *args, **kwargs):
@@ -2163,10 +2163,10 @@ class FooRecipe(PackageRecipe):
         md = self.findAndGetTrove('simple').getMetadata()
         self.assertEqual(md['shortDesc'], 'simple')
         md = self.findAndGetTrove('simple:runtime').getMetadata()
-        self.assertEqual(md['licenses'], ['one', 'two'])
+        self.assertEqual(md['licenses'], [x.encode() for x in ['one', 'two']])
         built, str = self.captureOutput(cook.cookItem, repos, self.cfg, 'simple')
         md = self.findAndGetTrove('simple:runtime').getMetadata()
-        self.assertEqual(md['licenses'], ['one', 'two'])
+        self.assertEqual(md['licenses'], [x.encode() for x in ['one', 'two']])
 
         # next test group promoting
         groupFoo = """
@@ -2187,7 +2187,7 @@ class GroupFoo(GroupRecipe):
         built = self.cookItem(repos, self.cfg, 'group-foo')
         assert(built[0][0])
         md = self.findAndGetTrove('group-foo').getMetadata()
-        self.assertEqual(md['licenses'], ['five', 'six'])
+        self.assertEqual(md['licenses'], [x.encode() for x in ['five', 'six']])
         md = self.findAndGetTrove('group-bar').getMetadata()
         assert(set(md.values()) == set([None]))
 

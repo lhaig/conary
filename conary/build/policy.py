@@ -447,11 +447,14 @@ class Policy(BasePolicy):
             for d in dirs:
                 if self.recursive:
                     for dirpath, dirnames, filenames in os.walk(d):
-                        self.walkDir(None, dirpath, dirnames + filenames)
+                        # sorted so doFile (and the log lines it emits)
+                        # run in the same order on every filesystem
+                        self.walkDir(None, dirpath,
+                                     sorted(dirnames + filenames))
                 else:
                     # only one level
                     if os.path.isdir(d):
-                        self.walkDir(None, d, os.listdir(d))
+                        self.walkDir(None, d, sorted(os.listdir(d)))
 
     def walkDir(self, ignore, dirname, names):
         # chop off bit not useful for comparison

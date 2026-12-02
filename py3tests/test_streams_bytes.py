@@ -199,7 +199,10 @@ def test_ordered_binary_strings_stream():
     frozen = s.freeze()
     assert isinstance(frozen, bytes)
     t = streams.OrderedBinaryStringsStream(frozen)
-    assert list(t) == [b'\xff\x00', b'x' * 100]
+    # set() sorts, as StringsStream.set did in Python 2; thaw keeps the
+    # frozen order
+    assert list(t) == [b'x' * 100, b'\xff\x00']
+    assert list(s) == list(t)
     assert streams.OrderedBinaryStringsStream().freeze() == b''
 
 
