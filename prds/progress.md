@@ -904,3 +904,13 @@ PATTERN: security - Py2 cgi.parse_qs split on ';' and '&'; Py3.9.2+ parse_qs spl
 PATTERN: bytes/str - XML-RPC request bodies are encoded once, in util.ServerProxy._dumpRequest; transports and ChunkedSender only see bytes.
 PATTERN: py3-port - raise StopIteration inside a generator becomes RuntimeError (PEP 479); use return.
 PATTERN: tooling - Apply mutation checks with a python replace that asserts the target text exists; a failed BSD sed leaves the mutation unapplied.
+
+## 2026-12-02 - task 3.61 DONE
+
+- None-first job sorts via compat.noneFirstKey, rollback scripts binary, path conflict exceptions decoded without
+  widening, compareFileContents/Modes helpers restored. 736422e67.
+  Run tmp/baseline-20261202-t361: 2434 pass / 310 fail / 69 skip (t360 2417).
+
+PATTERN: py3-port - Sorts over job tuples (name, (oldV,oldF), (newV,newF), abs) hit None in many places; grep every sort over jobs and use compat.noneFirstKey, then re-run the whole test set for the next site.
+PATTERN: py3-port - A bytes-vs-str fix that thaws a blob Py2 iterated as characters widens behaviour; when Py2 matched nothing, keep skipping it with a comment and pin it with a py3test.
+PATTERN: testing - A chroot'd trove script failing ENOENT on the script path means no #!/bin/sh inside the empty test root; os.chroot works as uid 501 in the container.
