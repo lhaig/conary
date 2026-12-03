@@ -4,7 +4,6 @@ Py2 modules export initNAME, Py3 modules export PyInit_NAME.  The symbol name
 deliberately differs from the file name so that the file-name provide cannot
 mask a broken symbol match.
 """
-import re
 import subprocess
 from types import SimpleNamespace
 
@@ -26,7 +25,10 @@ def _build_so(directory, relpath, symbol):
 
 def _policy(tmp_path):
     pol = object.__new__(packagepolicy.Provides)
-    pol.pythonInterpRE = re.compile(r'\.[a-z]+-\d\dm?')
+    # run the real preProcess so the production regex is what is tested;
+    # it only interpolates the (empty) sonameSubtrees set
+    pol.sonameSubtrees = set()
+    packagepolicy._dependency.preProcess(pol)
     pol.pythonFlagNamespace = None
     pol.macros = SimpleNamespace(destdir=str(tmp_path))
     # skip flag discovery, which needs a python interpreter and database
@@ -74,7 +76,7 @@ def test_add_python_provides_passes_version(tmp_path):
     pol._isPythonModuleCandidate = lambda path: True
     sysPath = '/usr/lib64/python3.12/site-packages'
     pol._getPythonProvidesSysPath = lambda path: ([sysPath], '3.12')
-    # a py3 version must not accept an init* symbol, so use one of each
+    # version 3.12 resolves to PyInit_ only; the symbol is PyInit_bar
     pkg = SimpleNamespace(providesMap={})
     path = sysPath + '/foo.so'
     pol._addPythonProvides(path, None, [(pkg, None)], pol.macros)

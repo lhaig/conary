@@ -1914,6 +1914,16 @@ class ComponentProvides(policy.Policy):
 def _getTargetDepFlag(macros):
     return 'target-%s' % macros.target
 
+# Interpreter/ABI/platform tag at the end of a module file stem:
+#   foo.cpython-312, foo.cpython-34m, foo.cpython-313t-x86_64-linux-gnu,
+#   foo.abi3, optionally followed by a PEP 488 foo.cpython-312.opt-1.
+# Anchored at the end: python module names cannot contain '-', so a tag-like
+# component earlier in the path is a real name.  PyPy tags and Windows .pyd
+# are not handled.
+_pythonModuleTagRE = re.compile(
+    r'\.(?:[a-z]+-\d+[a-z]*(?:-[A-Za-z0-9_]+)*|abi3)(?:\.opt-\d+)?$')
+
+
 class _dependency(policy.Policy):
     """
     Internal class for shared code between Provides and Requires
@@ -1946,7 +1956,7 @@ class _dependency(policy.Policy):
     def preProcess(self):
         self.CILPolicyRE = re.compile(r'.*mono/.*/policy.*/policy.*\.config$')
         self.legalCharsRE = re.compile('[.0-9A-Za-z_+-/]')
-        self.pythonInterpRE = re.compile(r'\.[a-z]+-\d\dm?')
+        self.pythonInterpRE = _pythonModuleTagRE
 
         # interpolate macros, using canonical path form with no trailing /
         self.sonameSubtrees = set(os.path.normpath(x % self.macros)
@@ -2966,11 +2976,15 @@ class Provides(_dependency):
         """Symbol prefixes naming an extension module's init function.
 
         Py2 modules export initNAME, Py3 modules export PyInit_NAME. When the
-        version is unknown both are accepted, PyInit_ first; as under Py2,
+        version is unknown both are accepted, PyInit_ first; the version may
+        be '3.12' or the directory form 'python3.12'; as under Py2,
         the bare 'init' prefix then matches any exported function whose name
         starts with init.
         """
-        major = str(pythonVersion or '').split('.')[0]
+        version = str(pythonVersion or '')
+        if version.startswith('python'):
+            version = version[len('python'):]
+        major = version.split('.')[0]
         if major == '2':
             return ('init',)
         if major.isdigit() and int(major) >= 3:
