@@ -996,7 +996,11 @@ def loadEntitlementFromProgram(fullPath, serverName):
                 util.massCloseFileDescriptors(3, 252)
                 os.execl(fullPath, fullPath, serverName)
             except Exception:
-                traceback.print_exc(sys.stderr)
+                # sys.stderr may have been replaced (e.g. by a test
+                # harness capture); the pipe is on fd 2
+                errFile = os.fdopen(2, 'w', closefd=False)
+                traceback.print_exc(file=errFile)
+                errFile.flush()
         finally:
             os._exit(1)
     os.close(writeFd)
@@ -1034,14 +1038,15 @@ def loadEntitlementFromProgram(fullPath, serverName):
 
     if errMsg:
         if errorOutput:
-            errMsg += ' - stderr output follows:\n%s' % ''.join(errorOutput)
+            errText = b''.join(errorOutput).decode('utf-8', 'replace')
+            errMsg += ' - stderr output follows:\n%s' % errText
         else:
             errMsg += ' - no output on stderr'
         raise errors.ConaryError(errMsg)
 
     # looks like we generated an entitlement - they're still the possibility
     # that the entitlement is broken.
-    xmlContent = ''.join(output)
+    xmlContent = b''.join(output).decode('utf-8', 'replace')
     return loadEntitlementFromString(xmlContent, fullPath)
 
 

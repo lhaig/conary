@@ -122,7 +122,7 @@ EOF
         # This python invocation fixes ownership in the archive,
         # which prevents "conary repair" from breaking (CNY-3618)
         (cd $T; find . -type f | python -c 'import tarfile, sys
-t = tarfile.open(fileobj=sys.stdout, mode="w:gz")
+t = tarfile.open(fileobj=sys.stdout.buffer, mode="w:gz")
 for fn in [x.strip() for x in sys.stdin.readlines()]:
     ti = t.gettarinfo(fn)
     ti.uid = ti.gid = 0

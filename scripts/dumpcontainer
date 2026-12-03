@@ -70,12 +70,16 @@ elif len(sys.argv) == 3:
         print("%s not found" % name)
         sys.exit(0)
 
-    sys.stdout.write(f.read())
+    sys.stdout.flush()
+    sys.stdout.buffer.write(f.read())
+    sys.stdout.buffer.flush()
     f.close()
 else:
     for file in sys.argv[2:]:
         print("--", file)
         f = c.getFile(file)
-        sys.stdout.write(f.read())
+        sys.stdout.flush()
+        sys.stdout.buffer.write(f.read())
+        sys.stdout.buffer.flush()
         print("---")
         f.close()

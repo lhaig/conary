@@ -1592,14 +1592,10 @@ def urlSplit(url, defaultPort = None):
 
     if userpass:
         user, passwd = urllib.parse.splitpasswd(userpass)
-        if sys.version_info[:2] == (2, 7):
-            # splituser is considered internal and changed
-            # behavior in 2.7.  New behavior is right because
-            # it allows : in password, but we must deal with
-            # the old 2.6 behavior and not double-unquote
-            user = urllib.parse.unquote(user)
-            if passwd:
-                passwd = urllib.parse.unquote(passwd)
+        # splituser/splitpasswd never unquote, so unquote exactly once here
+        user = urllib.parse.unquote(user)
+        if passwd:
+            passwd = urllib.parse.unquote(passwd)
         if passwd:
             passwd = ProtectedString(passwd)
     else:
@@ -1614,9 +1610,9 @@ def urlUnsplit(urlTuple):
     userpass = None
     if user:
         if passwd:
-            userpass = "%s:${passwd}" % (urllib.parse.quote(user))
+            userpass = "%s:${passwd}" % (urllib.parse.quote(user, safe=''))
         else:
-            userpass = urllib.parse.quote(user)
+            userpass = urllib.parse.quote(user, safe='')
     if host and ':' in host:
         # Support IPv6 addresses as e.g. [dead::beef]:80
         host = '[%s]' % (host,)
@@ -1630,7 +1626,7 @@ def urlUnsplit(urlTuple):
     urlTempl = urlparse.urlunsplit((scheme, netloc, path, query, fragment))
     if passwd is None:
         return urlTempl
-    return ProtectedTemplate(urlTempl, passwd = ProtectedString(urllib.parse.quote(passwd)))
+    return ProtectedTemplate(urlTempl, passwd = ProtectedString(urllib.parse.quote(passwd, safe='')))
 
 def splitExact(s, sep, maxsplit, pad=None):
     """
