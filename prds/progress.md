@@ -1024,3 +1024,12 @@ PATTERN: tooling - devenv/triage.py 'other' under Skips is the skip-reason fallb
 PATTERN: py3-port - 2to3 turned iteritems() into items(); on a dict subclass with its own iteritems (Macros) that bypasses the override. Define items() on such subclasses.
 PATTERN: testing - Fedora usrmerge: /usr/sbin links to bin and is ahead on PATH, so util.checkPath returns /usr/sbin/<prog>; path fixtures must cover both.
 PATTERN: testing - Python 3.14+ accepts `except A, B:` (PEP 758), so ast.parse no longer catches Py2 `except X, y`; check the source segment.
+
+## 2026-12-03 - task 3.76 DONE
+
+- Network: util.rethrow double wrap, wsgi stand-in de-chunking, harness mock on TestCaseWithWorkDir, test bytes fixes. b06c8f324.
+- Entitlement key listing returns stored text (user approved). c456c83df.
+  Run tmp/baseline-20261203-t376: 2653 pass / 110 fail / 69 skip (t375 2635), 0 regressions.
+
+PATTERN: py3-port - Py2 `raise cls, instance` re-raised the instance; a mechanical `raise cls(instance)` wraps it twice. Re-raise the value.
+PATTERN: testing - The harness 'test' user has canMirror (sqlharness), unlike upstream; tests about non-mirror visibility must clear it.
