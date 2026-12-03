@@ -1015,3 +1015,12 @@ PATTERN: testing - Mutation-check a module-level regex by monkeypatching the con
 - Classified the t371 unknown failures (96) and 'other' skips (61); research/t374-failure-classification.md. Scopes of 3.75-3.77 amended; new tasks N1-N8 proposed.
 
 PATTERN: tooling - devenv/triage.py 'other' under Skips is the skip-reason fallback, not a failure class; failure classes alone sum to the fail count.
+
+## 2026-12-03 - task 3.75 DONE
+
+- Build leftovers: multi-URL digest, lookaside basic auth, Macros.items, many test-side fixes. f312a26ee. 'Running policy' progress change rejected by the user (harness fix in 3.82).
+  Run tmp/baseline-20261203-t375: 2635 pass / 128 fail / 69 skip (t371 2598), 3 flakes.
+
+PATTERN: py3-port - 2to3 turned iteritems() into items(); on a dict subclass with its own iteritems (Macros) that bypasses the override. Define items() on such subclasses.
+PATTERN: testing - Fedora usrmerge: /usr/sbin links to bin and is ahead on PATH, so util.checkPath returns /usr/sbin/<prog>; path fixtures must cover both.
+PATTERN: testing - Python 3.14+ accepts `except A, B:` (PEP 758), so ast.parse no longer catches Py2 `except X, y`; check the source segment.
