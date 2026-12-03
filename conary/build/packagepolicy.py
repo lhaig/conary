@@ -2281,6 +2281,10 @@ class _dependency(policy.Policy):
                 main = 'ELF32/ld-linux.so.2'
             elif elfClass == 'ELF64' and isnset == 'x86_64':
                 main = 'ELF64/ld-linux-x86-64.so.2'
+            elif elfClass == 'ELF64' and isnset == 'aarch64':
+                main = 'ELF64/ld-linux-aarch64.so.1'
+            elif elfClass == 'ELF64' and isnset == 'riscv64':
+                main = 'ELF64/ld-linux-riscv64-lp64d.so.1'
             else:
                 self.error('%s: unknown ELF class %s or instruction set %s',
                            path, elfClass, isnset)

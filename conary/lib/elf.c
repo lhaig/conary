@@ -141,6 +141,18 @@ static int doInspect(int fd, Elf * elf, PyObject * reqList,
       case EM_IA_64:	    insSet = "ia64";	    break;
       case EM_X86_64:	    insSet = "x86_64";	    break;
       case EM_ALPHA:	    insSet = "alpha";	    break;
+#ifdef EM_AARCH64
+      case EM_AARCH64:	    insSet = "aarch64";	    break;
+#endif
+#ifdef EM_RISCV
+      /* EM_RISCV covers both classes; only the 64-bit one is named
+       * "riscv64".  32-bit RISC-V is left unmapped (no flavor support). */
+      case EM_RISCV:
+	if (ident[EI_CLASS] != ELFCLASS64)
+	    return 0;
+	insSet = "riscv64";
+	break;
+#endif
       default:
 	/* we'll live */
 	return 0;
