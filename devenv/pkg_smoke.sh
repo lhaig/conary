@@ -82,6 +82,29 @@ class Hello(PackageRecipe):
         r.Create('%(thisdocdir)s/README', contents='hello docs\n')
 EOF
 
+# The scratch root starts empty, but hello's binary requires the C library
+# sonames.  A trove packaging the container's own libc.so.6 and program
+# interpreter provides them, so the installs below resolve dependencies
+# for real instead of running with --no-deps.
+LIBC=$(readlink -f "$(gcc -print-file-name=libc.so.6)")
+INTERP=$(readelf -l /bin/sh | sed -n 's/.*interpreter: \(.*\)]$/\1/p')
+cat > "$WORK/hostlibc.recipe" <<EOF
+class HostLibc(PackageRecipe):
+    name = 'hostlibc'
+    version = '1.0'
+
+    clearBuildReqs()
+
+    def setup(r):
+        r.Run('mkdir -p %(destdir)s$(dirname "$LIBC") %(destdir)s$(dirname "$INTERP")'
+              ' && cp -p $LIBC %(destdir)s$LIBC && cp -p $INTERP %(destdir)s$INTERP')
+        # binaries using GNU/Linux ELF extensions require the loader with the
+        # Linux flag, which a glibc recipe declares by hand (as in
+        # packagepolicytest testLinuxAbiProvides)
+        # (matched by name: FixupMultilibPaths may move it to /lib64)
+        r.Provides('soname: $(basename "$INTERP")(Linux)', '.*/$(basename "$INTERP")')
+EOF
+
 SERVER_PID=
 cleanup() {
     [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null && wait "$SERVER_PID" 2>/dev/null
@@ -117,7 +140,12 @@ check "server: answers"            "for i in \$(seq 50); do python3 -c 'import s
 step  "cook recipe to changeset"   $CVC cook hello.recipe
 check "changeset file exists"      'ls hello-1.0*.ccs'
 CCS=$(cd "$WORK" && ls hello-1.0*.ccs | head -1)
+check "hello requires libc soname" "$CONARY showcs '$WORK/$CCS' --deps | grep -q 'soname: ELF64/libc.so.6'"
 
+step  "cook host libc trove"       $CVC cook hostlibc.recipe
+LIBCCS=$(cd "$WORK" && ls hostlibc-1.0*.ccs | head -1)
+step  "install host libc trove"    $CONARY update "$WORK/$LIBCCS" --root "$ROOT"
+check "libc provides sonames"      "$CONARY q hostlibc --root '$ROOT' --deps | grep -q 'soname: ELF64/libc.so.6'"
 step  "install from changeset"     $CONARY update "$WORK/$CCS" --root "$ROOT"
 check "binary installed"           "test -x '$ROOT/usr/bin/hello'"
 check "binary runs"                "'$ROOT/usr/bin/hello' | grep -qx 'hello from conary'"
