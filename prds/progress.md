@@ -996,3 +996,12 @@ PATTERN: py3-port - Default arguments like f=sys.stdout bind at import; under re
 PATTERN: py3-port - util.loadSourceModule registered component filter files by name; one called locale.py shadowed stdlib locale for gettext's lazy import.
 PATTERN: testing - The repository stores mtimes in whole seconds; tests editing a file after commit pin its mtime instead of sleeping.
 PATTERN: review - A harness helper used by rephelp has suite-wide blast radius; rely on the full baseline, not a module subset.
+
+## 2026-12-03 - tasks 3.71 and 3.72 DONE
+
+- LogFilter rebuilt to the contract its call sites show (add keeps, compare clears on success, unordered). 6a7089335.
+- Python 3 ABI-tagged module names stripped for provides/requires. 581456cce.
+  Run tmp/baseline-20261203-t371: 2598 pass / 168 -> 165 fail / 69 skip, 0 regressions.
+
+PATTERN: tooling - The norman workflow ran two isolate:false tasks concurrently; a batch's full-suite gate then sees the other task half-done. Re-run gates on the final tree, or launch one task per workflow when files overlap.
+PATTERN: testing - Mutation-check a module-level regex by monkeypatching the constant, keeping the check read-only.
