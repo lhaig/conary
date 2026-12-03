@@ -6,6 +6,8 @@ import shutil
 import tempfile
 import unittest
 
+from testutils import mock as testutils_mock
+
 
 class SkipTestException(unittest.SkipTest):
     """Raise in setUp or a test body to skip; pytest and unittest both
@@ -141,7 +143,21 @@ class TestCaseWithWorkDir(unittest.TestCase):
     testDirName = 'testcase-'
 
     def setUp(self):
+        self._undo = []
         self.workDir = tempfile.mkdtemp(prefix=self.testDirName)
 
     def tearDown(self):
+        self.unmock()
         shutil.rmtree(self.workDir, ignore_errors=True)
+
+    def mock(self, obj, name, value):
+        """Replace obj.name with value until unmock()/tearDown (same
+        semantics as testhelp.TestCase.mock)."""
+        self.__dict__.setdefault('_undo', []).append(
+            testutils_mock.patch(obj, name, value))
+
+    def unmock(self):
+        """Undo every mock() in reverse order."""
+        undo = self.__dict__.setdefault('_undo', [])
+        while undo:
+            testutils_mock.restore(undo.pop())

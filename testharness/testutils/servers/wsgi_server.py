@@ -184,11 +184,98 @@ def originForm(target):
     return target
 
 
+class _DechunkReader:
+    """Streaming reader for a Transfer-Encoding: chunked request body.
+
+    gunicorn and nginx de-chunk before the application sees the body; wsgiref
+    hands the raw framing through.  read() with no size, or a size larger than
+    what is left, stops at the terminating chunk.  Trailers are discarded.
+    """
+
+    def __init__(self, rfile):
+        self._rfile = rfile
+        self._left = 0          # unread bytes in the current chunk
+        self._done = False
+
+    def _nextChunk(self):
+        line = self._rfile.readline(65537)
+        if not line:
+            self._done = True
+            return
+        size = int(line.split(b';', 1)[0].strip() or b'0', 16)
+        if size == 0:
+            while True:         # trailers, then the blank line
+                trailer = self._rfile.readline(65537)
+                if trailer in (b'', b'\r\n', b'\n'):
+                    break
+            self._done = True
+            return
+        self._left = size
+
+    def read(self, size=-1):
+        out = []
+        while size < 0 or size > 0:
+            if self._left == 0:
+                if self._done:
+                    break
+                self._nextChunk()
+                continue
+            want = self._left if size < 0 else min(size, self._left)
+            data = self._rfile.read(want)
+            if not data:
+                self._done = True
+                self._left = 0
+                break
+            out.append(data)
+            self._left -= len(data)
+            if size > 0:
+                size -= len(data)
+            if self._left == 0:
+                self._rfile.readline(65537)     # CRLF after the chunk data
+        return b''.join(out)
+
+    def readline(self, size=-1):
+        out = bytearray()
+        while size < 0 or len(out) < size:
+            c = self.read(1)
+            if not c:
+                break
+            out += c
+            if c == b'\n':
+                break
+        return bytes(out)
+
+
 class _QuietHandler(simple_server.WSGIRequestHandler):
+
+    def handle(self):
+        # Same as the stdlib handle(), except that a chunked request body is
+        # de-chunked before the application reads it.
+        self.raw_requestline = self.rfile.readline(65537)
+        if len(self.raw_requestline) > 65536:
+            self.requestline = ''
+            self.request_version = ''
+            self.command = ''
+            self.send_error(414)
+            return
+        if not self.parse_request():
+            return
+        self.chunked = ('chunked' in
+                        self.headers.get('Transfer-Encoding', '').lower())
+        stdin = _DechunkReader(self.rfile) if self.chunked else self.rfile
+        handler = simple_server.ServerHandler(
+            stdin, self.wfile, self.get_stderr(), self.get_environ(),
+            multithread=False)
+        handler.request_handler = self
+        handler.run(self.server.get_app())
 
     def get_environ(self):
         self.path = originForm(self.path)
-        return super().get_environ()
+        env = super().get_environ()
+        if getattr(self, 'chunked', False):
+            env.pop('CONTENT_LENGTH', None)
+            env['wsgi.input_terminated'] = True
+        return env
 
     def log_message(self, format, *args):
         pass

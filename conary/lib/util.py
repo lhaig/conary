@@ -2101,7 +2101,6 @@ def rethrow(newClassOrInstance, prependClassName=True, oldTup=None):
     exc_class, exc_value, exc_traceback = oldTup
 
     if isinstance(newClassOrInstance, Exception):
-        newClass = newClassOrInstance.__class__
         newValue = newClassOrInstance
     else:
         newClass = newClassOrInstance
@@ -2111,7 +2110,7 @@ def rethrow(newClassOrInstance, prependClassName=True, oldTup=None):
             newStr = '%s: %s' % (exc_name, newStr)
         newValue = newClass(newStr)
 
-    raise newClass(newValue).with_traceback(exc_traceback)
+    raise newValue.with_traceback(exc_traceback)
 
 class Tick:
     def __init__(self):

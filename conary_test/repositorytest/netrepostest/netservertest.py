@@ -31,7 +31,7 @@ from conary import dbstore
 from conary import trove
 from conary import versions
 from conary.deps import deps
-from conary.lib import util, openpgpfile
+from conary.lib import compat, util, openpgpfile
 from conary.lib.http import request
 from conary.repository import changeset, errors, filecontainer, netclient, transport
 from conary.repository import datastore
@@ -137,7 +137,7 @@ class NetServerTest(rephelp.RepositoryHelper):
         r = errors.ReadOnlyRepositoryError( ns.callWrapper,
             'fake-protocol', 8080, 'addUser', 'fake-auth-token', [])
         # Fail unless we got an exception
-        self.assertTrue(r[1])
+        self.assertTrue(r.args[1])
 
     def testReadOnlyRepositoryClientSide(self):
         # Make sure we don't have a read-write server cached
@@ -562,12 +562,16 @@ class NetServerTest(rephelp.RepositoryHelper):
         i1.sigs = t.troveInfo.sigs
         i2 = trove.TroveInfo(base64.b64decode(info[0][2]))
         # sort the sigs to avoid hash differences
-        self.assertEqual(sorted(i1.sigs), sorted(i2.sigs))
+        self.assertEqual(sorted(i1.sigs, key=compat.noneFirstKey),
+                         sorted(i2.sigs, key=compat.noneFirstKey))
         i1.sigs = i1.sigs.__class__()
         i2.sigs = i2.sigs.__class__()
         self.assertEqual(i1.freeze(), i2.freeze())
 
         # make sure normal users see nothing
+        # the harness gives its default user (test) the canMirror bit; take
+        # it away so that it is a normal user for this check
+        repos.setRoleCanMirror(self.cfg.buildLabel, 'test', False)
         info = repos.getNewTroveInfo('localhost', mark)
         self.assertEqual(info, [])
 
@@ -1455,6 +1459,8 @@ foo:runtime
         armored = armored.read()
 
         repos.addNewPGPKey(self.cfg.buildLabel, 'test', keyData)
+        # exportKey returns bytes; getAsciiOpenPGPKey returns the armor as str
+        armored = armored.decode('ascii')
         self.assertEqual(repos.getAsciiOpenPGPKey(self.cfg.buildLabel,
             fingerprint), armored)
         repos.deleteUserByName(self.cfg.buildLabel, 'test')
@@ -1506,8 +1512,8 @@ foo:runtime
                 trv2.getNameVersionFlavor().asJob()]
         repos.createChangeSetFile([job[0]], path1)
         repos.createChangeSetFile([job[1]], path2)
-        expected1 = open(path1).read()
-        expected2 = open(path2).read()
+        expected1 = open(path1, 'rb').read()
+        expected2 = open(path2, 'rb').read()
         expected = expected1 + expected2
         size1 = len(expected1)
         total = size1 + len(expected2)

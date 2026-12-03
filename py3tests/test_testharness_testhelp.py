@@ -121,6 +121,40 @@ def test_testcase_with_workdir():
     assert not os.path.exists(d)
 
 
+def test_testcase_with_workdir_mock_restored_by_teardown():
+    class Target:
+        attr = 'orig'
+
+    class T(testcase.TestCaseWithWorkDir):
+        def runTest(self):
+            pass
+    t = T()
+    t.setUp()
+    t.mock(Target, 'attr', 'patched')
+    assert Target.attr == 'patched'
+    t.mock(Target, 'attr', 'patched2')
+    t.unmock()
+    assert Target.attr == 'orig'
+    t.mock(Target, 'attr', 'again')
+    t.tearDown()
+    assert Target.attr == 'orig'
+
+
+def test_testcase_with_workdir_mock_missing_attr_removed():
+    class Target:
+        pass
+
+    class T(testcase.TestCaseWithWorkDir):
+        def runTest(self):
+            pass
+    t = T()
+    t.setUp()
+    t.mock(Target, 'new', 1)
+    assert Target.new == 1
+    t.tearDown()
+    assert not hasattr(Target, 'new')
+
+
 # ---- writeFile ---------------------------------------------------------
 
 def test_write_file_text_bytes_mode(tc, tmp_path):

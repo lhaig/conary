@@ -390,7 +390,7 @@ class TransportTest(rephelp.RepositoryHelper):
                 self.send_header("Content-type", "text/unknown")
                 self.send_header("Content-Length", len(response))
                 self.end_headers()
-                self.wfile.write(response)
+                self.wfile.write(response.encode())
 
         server = rephelp.HTTPServerController(Always200Handler)
         secureServer = rephelp.HTTPServerController(Always200Handler, ssl=True)

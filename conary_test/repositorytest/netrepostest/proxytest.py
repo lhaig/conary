@@ -274,13 +274,13 @@ class ProxyTest(rephelp.RepositoryHelper):
             # we fetched earlier.
             assert len(cs.files) == 1
             sha1 = ThawFile(list(cs.files.values())[0], None).contents.sha1()
-            sha1 = sha1.encode('hex')
+            sha1 = sha1.hex()
             path = os.path.join(reposServer.contents.getPath(),
                     sha1[:2], sha1[2:4], sha1[4:])
 
             os.rename(path, path + '.old')
-            with open(path, 'w') as f:
-                f.write('hahaha')
+            with open(path, 'wb') as f:
+                f.write(b'hahaha')
 
             # At this point, fetching a changeset through the proxy should fail.
             err = self.assertRaises(errors.RepositoryError,

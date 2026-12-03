@@ -118,3 +118,84 @@ def test_entitlement_wire_roundtrip(ent):
     wire = conv.fromEntitlement(ent)
     assert isinstance(wire, str)
     assert conv.toEntitlement(wire) == ent
+
+
+# ---- wsgi stand-in de-chunks request bodies (gunicorn/nginx do) ------------
+
+def _serveOnce(app):
+    import threading
+    from wsgiref import simple_server
+    from testutils.servers import wsgi_server
+    httpd = simple_server.make_server(
+        '127.0.0.1', 0, app, handler_class=wsgi_server._QuietHandler)
+    t = threading.Thread(target=httpd.handle_request, daemon=True)
+    t.start()
+    return httpd, t
+
+
+def _rawRequest(httpd, request):
+    import socket
+    with socket.create_connection(httpd.server_address, timeout=10) as s:
+        s.sendall(request)
+        data = b''
+        while True:
+            buf = s.recv(65536)
+            if not buf:
+                break
+            data += buf
+    return data
+
+
+def _echoApp(seen):
+    def app(environ, start_response):
+        stream = environ['wsgi.input']
+        seen['length'] = environ.get('CONTENT_LENGTH')
+        seen['terminated'] = environ.get('wsgi.input_terminated')
+        # like webob: honour CONTENT_LENGTH, else read to EOF
+        length = environ.get('CONTENT_LENGTH')
+        seen['body'] = stream.read(int(length)) if length else stream.read()
+        start_response('200 OK', [('Content-Length', '0')])
+        return [b'']
+    return app
+
+
+@pytest.mark.parametrize('payload', [
+    b'',
+    b'hello',
+    bytes(range(256)) * 18 + b'x',      # 4609 bytes, spans several chunks
+], ids=['empty', 'small', 'multi-chunk'])
+def test_wsgi_standin_dechunks_body(payload):
+    seen = {}
+    httpd, t = _serveOnce(_echoApp(seen))
+    try:
+        body = b''
+        step = 1000
+        for i in range(0, len(payload), step):
+            c = payload[i:i + step]
+            body += b'%x\r\n' % len(c) + c + b'\r\n'
+        body += b'0\r\nX-Trailer: 1\r\n\r\n'
+        req = (b'PUT /x HTTP/1.1\r\nHost: h\r\n'
+               b'Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n'
+               + body)
+        _rawRequest(httpd, req)
+        t.join(10)
+    finally:
+        httpd.server_close()
+    assert seen['body'] == payload
+    assert not seen['length']
+    assert seen['terminated'] is True
+
+
+def test_wsgi_standin_leaves_plain_body_alone():
+    seen = {}
+    httpd, t = _serveOnce(_echoApp(seen))
+    try:
+        req = (b'PUT /x HTTP/1.1\r\nHost: h\r\nContent-Length: 5\r\n'
+               b'Connection: close\r\n\r\nhello')
+        _rawRequest(httpd, req)
+        t.join(10)
+    finally:
+        httpd.server_close()
+    assert seen['body'] == b'hello'
+    assert seen['length'] == '5'
+    assert not seen['terminated']

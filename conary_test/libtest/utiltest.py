@@ -25,7 +25,7 @@ import time
 import zlib
 import base64
 import subprocess
-from conary.lib import util
+from conary.lib import sha1helper, util
 from conary.lib.ext import file_utils
 from conary_test import resources
 
@@ -693,7 +693,7 @@ class UtilTest(testhelp.TestCase):
         # Make sure we properly encode and decode XMLRPC Binary objects on the
         # fly
         marshaller = util.XMLRPCMarshaller("utf-8", allow_none=False)
-        srcdata = "abc\x80"
+        srcdata = b"abc\x80"
         data = marshaller.dumps((srcdata, ))
         self.assertEqual(data,
             "<params>\n<param>\n<value><base64>\nYWJjgA==\n</base64></value>\n"
@@ -707,18 +707,23 @@ class UtilTest(testhelp.TestCase):
             "</param>\n</params>\n"
             "</methodResponse>\n")
 
-        srcdata = ["abc\x80", util.ProtectedString("abc\x80")]
+        srcdata = [b"abc\x80", util.ProtectedString("abc\x80")]
         data = util.xmlrpcDump((srcdata, ), methodresponse = True)
 
         sio = io.StringIO(data)
         params, methodname = util.xmlrpcLoad(sio)
-        self.assertEqual(params, (srcdata, ))
+        # a non-ASCII str goes out as base64 of its utf-8 bytes (project
+        # rule: sha1helper.toBytes) and comes back as those bytes
+        self.assertEqual(params, ([b"abc\x80", b"abc\xc2\x80"], ))
         self.assertEqual(methodname, None)
 
         # Produce a very large string representation
-        srcdata = [ "abc\x80" ] * 4096
+        srcdata = [ b"abc\x80" ] * 4096
         sio = util.BoundedStringIO()
-        util.xmlrpcDump((srcdata, ), methodname = "somemethod", stream = sio)
+        # xmlrpcDump writes text and BoundedStringIO is bytes-only; the
+        # servers bridge the two with sha1helper.toBytes (server.py)
+        sio.write(sha1helper.toBytes(
+            util.xmlrpcDump((srcdata, ), methodname = "somemethod")))
         sio.seek(0)
         params, methodname = util.xmlrpcLoad(sio)
         self.assertEqual(params, (srcdata, ))
@@ -730,14 +735,14 @@ class UtilTest(testhelp.TestCase):
         self.assertEqual(methodname, 'somemethod')
 
         # Test a Fault too
-        x = util.xmlrpclib.Fault(1001, "blah")
-        repr1 = util.xmlrpclib.dumps(x)
+        x = util.xmlrpc.client.Fault(1001, "blah")
+        repr1 = util.xmlrpc.client.dumps(x)
         repr2 = util.xmlrpcDump(x)
         self.assertEqual(repr1, repr2)
 
         try:
             util.xmlrpcLoad(repr1)
-        except util.xmlrpclib.Fault as x2:
+        except util.xmlrpc.client.Fault as x2:
             self.assertEqual(x.faultCode, x2.faultCode)
             self.assertEqual(x.faultString, x2.faultString)
         except:
@@ -931,12 +936,12 @@ class UtilTest(testhelp.TestCase):
 
     def testBadXmlrpcData(self):
         string = "<Blah"
-        e = self.assertRaises(util.xmlrpclib.ResponseError,
+        e = self.assertRaises(util.xmlrpc.client.ResponseError,
             util.xmlrpcLoad, string)
 
         # Simulate sgmlop missing
-        self.mock(util.xmlrpclib, "SgmlopParser", None)
-        e = self.assertRaises(util.xmlrpclib.ResponseError,
+        self.mock(util.xmlrpc.client, "SgmlopParser", None)
+        e = self.assertRaises(util.xmlrpc.client.ResponseError,
             util.xmlrpcLoad, string)
 
     def testServerProxyHidingPassword(self):

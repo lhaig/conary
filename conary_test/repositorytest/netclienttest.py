@@ -78,12 +78,12 @@ class NetclientTest(rephelp.RepositoryHelper):
         if barId is None:
             self.fail('version of renamed file not found')
         f = repos.getFileContents( [ barId ])[0]
-        assert(f.get().read() == 'hi\n')
+        assert(f.get().read() == b'hi\n')
 
         # get multiple contents at the same time
         f, recipe = repos.getFileContents([ barId, recipeIds ])
-        assert(f.get().read() == 'hi\n')
-        assert(recipe.get().read() == recipes.testRecipe1)
+        assert(f.get().read() == b'hi\n')
+        assert(recipe.get().read() == recipes.testRecipe1.encode())
         os.chdir(origDir)
 
     def testFileContentsErrors(self):
@@ -116,7 +116,7 @@ class NetclientTest(rephelp.RepositoryHelper):
 
         # ask for a random fileId, should always fail
         bogusV = versions.VersionFromString('/localhost@rpl:linux/1.0-1-1')
-        bogusFileId = '1' * 20
+        bogusFileId = b'1' * 20
         bogusPathId = '2' * 16
         try:
             repos.getFileContents([(bogusFileId, bogusV)])
@@ -804,7 +804,7 @@ class NetclientTest(rephelp.RepositoryHelper):
             spool = tempfile.TemporaryFile(dir=self.workDir)
             size = util.copyfileobj(fobj, spool)
             spool.seek(size // 2)
-            spool.write('garbage')
+            spool.write(b'garbage')
             spool.truncate()
             spool.seek(0)
             # Patch this function back out so the second try works
@@ -824,7 +824,7 @@ class NetclientTest(rephelp.RepositoryHelper):
         retry = os.path.join(self.workDir, 'retry.ccs')
         repos.createChangeSetFile(job, retry)
         assert did_truncate[0]
-        self.assertEqual(open(clean).read(), open(retry).read())
+        self.assertEqual(open(clean, 'rb').read(), open(retry, 'rb').read())
 
 
 class ServerProxyTest(rephelp.RepositoryHelper):
@@ -965,8 +965,8 @@ class ServerProxyTest(rephelp.RepositoryHelper):
                                                password = 'pass')
 
         ids = repos.getPackageBranchPathIds('foo:source', branch)
-        assert(ids['/1'][0] == '1000000000000000')
-        assert(ids['/2'][0] == '2000000000000000')
+        assert(ids['/1'][0] == b'1000000000000000')
+        assert(ids['/2'][0] == b'2000000000000000')
         assert(len(ids) == 2)
 
         ids = otherClient.getPackageBranchPathIds('foo:source', branch)
@@ -974,13 +974,13 @@ class ServerProxyTest(rephelp.RepositoryHelper):
 
         repos.addTroveAccess('role', [ foo1.getNameVersionFlavor() ] )
         ids = otherClient.getPackageBranchPathIds('foo:source', branch)
-        assert(ids['/1'][0] == '1000000000000000')
+        assert(ids['/1'][0] == b'1000000000000000')
         assert(len(ids) == 1)
 
         repos.addTroveAccess('role', [ foo2.getNameVersionFlavor() ] )
         ids = otherClient.getPackageBranchPathIds('foo:source', branch)
-        assert(ids['/1'][0] == '1000000000000000')
-        assert(ids['/2'][0] == '2000000000000000')
+        assert(ids['/1'][0] == b'1000000000000000')
+        assert(ids['/2'][0] == b'2000000000000000')
         assert(len(ids) == 2)
 
     def testHttpProxyHttpsServer(self):
@@ -1211,8 +1211,8 @@ class ServerProxyTest(rephelp.RepositoryHelper):
         n,v,f = trv.getNameVersionFlavor()
         contents = repos.getFileContentsFromTrove(n,v,f,
                                                   ['/foo', '/bar'])
-        assert(contents[0].get().read() == 'contents!')
-        assert(contents[1].get().read() == 'other')
+        assert(contents[0].get().read() == b'contents!')
+        assert(contents[1].get().read() == b'other')
         self.assertRaises(errors.PathsNotFound,
                           repos.getFileContentsFromTrove,
                           n,v,f,
@@ -1220,8 +1220,8 @@ class ServerProxyTest(rephelp.RepositoryHelper):
         repos.c['localhost'].getProtocolVersion = lambda: 66
         contents = repos.getFileContentsFromTrove(n,v,f,
                                                   ['/foo', '/bar'])
-        assert(contents[0].get().read() == 'contents!')
-        assert(contents[1].get().read() == 'other')
+        assert(contents[0].get().read() == b'contents!')
+        assert(contents[1].get().read() == b'other')
 
 
 
