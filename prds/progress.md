@@ -1033,3 +1033,12 @@ PATTERN: testing - Python 3.14+ accepts `except A, B:` (PEP 758), so ast.parse n
 
 PATTERN: py3-port - Py2 `raise cls, instance` re-raised the instance; a mechanical `raise cls(instance)` wraps it twice. Re-raise the value.
 PATTERN: testing - The harness 'test' user has canMirror (sqlharness), unlike upstream; tests about non-mirror visibility must clear it.
+
+## 2026-12-03 - task 3.77 DONE
+
+- Arch-specific tests follow the host arch via conary_test/archhelp.py; x86 multilib tests skip with arch-named reasons. 8a8dd1c7d.
+  Run tmp/baseline-20261203-t377: 2685 pass / 76 fail / 71 skip (t376 2653 / 110 / 69), 1 flake.
+
+PATTERN: testing - Keep per-arch expectations as literals in one table (conary_test/archhelp.py); never derive expected values from use.Arch or cfg.buildFlavor, or the assertion becomes a tautology.
+PATTERN: testing - ELF32 x86 fixture tests can run on aarch64 with overrideBuildFlavor('is: x86'): policy filters ELF deps by build flavor, not host.
+PATTERN: tooling - Twice now a baseline was started with `&` in a foreground Bash call; always use the run_in_background flag for devenv/conary_test_baseline.sh.
