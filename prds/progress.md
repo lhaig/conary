@@ -976,3 +976,12 @@ PATTERN: arch - conary/lib/elf.c has no EM_AARCH64 case; elf.inspect returns ([]
 
 PATTERN: arch - The ld-linux Linux-flag provide is declared by hand in a glibc recipe (r.Provides('soname: ld-linux-*.so.1(Linux)', regex)); Conary never adds it automatically.
 PATTERN: build - FixupMultilibPaths moves /lib files to /lib64 on 64-bit; match provides filters by basename, not path.
+
+## 2026-12-03 - task 3.67 DONE
+
+- Streams/files/changeset tests: bytes fixtures; iterFilesInJob None-first path sort; gitDiff removed-file order; testhelp owner/group/findUnknownIds and mimicRoot mknod tolerance. 3fc036b3e.
+  Run tmp/baseline-20261203-t367: 2536 pass / 208 fail / 69 skip (t369 2507), 2 flakes flipped.
+
+PATTERN: testing - rPath testutils helpers (owner, group, findUnknownIds) were never in this repo; git log -S finds nothing, so reconstruct them in testharness/testrunner/testhelp.py.
+PATTERN: py3-port - Trove.diff lists removed files in the old trove's idMap insertion order, which is deterministic on Py3; do not impose a path sort where Py2 output followed that list.
+PATTERN: tooling - Start a baseline with the Bash run_in_background flag, never `cmd &` in a foreground call; the devenv container outlives the killed shell and must be docker-stopped.
