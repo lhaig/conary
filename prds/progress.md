@@ -985,3 +985,14 @@ PATTERN: build - FixupMultilibPaths moves /lib files to /lib64 on 64-bit; match 
 PATTERN: testing - rPath testutils helpers (owner, group, findUnknownIds) were never in this repo; git log -S finds nothing, so reconstruct them in testharness/testrunner/testhelp.py.
 PATTERN: py3-port - Trove.diff lists removed files in the old trove's idMap insertion order, which is deterministic on Py3; do not impose a path sort where Py2 output followed that list.
 PATTERN: tooling - Start a baseline with the Bash run_in_background flag, never `cmd &` in a foreground call; the devenv container outlives the killed shell and must be docker-stopped.
+
+## 2026-12-03 - task 3.68 DONE
+
+- Source and update leftovers: captureOutput captures stderr and the log handler; several Py3 production fixes; inode(mtime) flakes pinned; replace-files restore and redirect loop fixes (user accepted). 55b325a77.
+  Run tmp/baseline-20261203-t368: 2583 pass / 168 fail / 69 skip (t367 2536), 0 regressions.
+
+PATTERN: testing - captureOutput must route fd 1, fd 2, sys.stdout, sys.stderr and conary log.hdlr (bound to sys.stderr at import) into one stream; a stricter capture can expose a test that passed only because errors went uncaptured.
+PATTERN: py3-port - Default arguments like f=sys.stdout bind at import; under redirection resolve the stream at call time.
+PATTERN: py3-port - util.loadSourceModule registered component filter files by name; one called locale.py shadowed stdlib locale for gettext's lazy import.
+PATTERN: testing - The repository stores mtimes in whole seconds; tests editing a file after commit pin its mtime instead of sleeping.
+PATTERN: review - A harness helper used by rephelp has suite-wide blast radius; rely on the full baseline, not a module subset.
