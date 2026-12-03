@@ -1952,63 +1952,6 @@ conary erase '%s=%s[%s]'
 
 
     def _fullMigrate(self, itemList, uJob, recurse=True):
-        def _convertRedirects(searchSource, newTroves):
-            troveNames = set(x.getName() for x in newTroves)
-            redirects = [ x for x in newTroves if x.isRedirect() ]
-            nonRedirects = [ x for x in newTroves if not x.isRedirect() ]
-            if not redirects:
-                return newTroves, troveNames
-
-            redirectMap = {}
-            toFind = {}
-            for trv in redirects:
-                redirTup = trv.getNameVersionFlavor()
-                redirectMap[redirTup] = [redirTup]
-                for troveName, branch, flavor in trv.iterRedirects():
-                    troveSpec = (troveName, str(branch), flavor)
-                    toFind.setdefault(troveSpec, []).append(redirTup)
-
-            if not toFind:
-                if not nonRedirects:
-                    err = ("Cannot migrate to redirect(s), as they are all"
-                           " erases - \n%s" % \
-                           "\n".join("%s=%s[%s]" % x.getNameVersionFlavor()
-                                     for x in redirects))
-                    raise UpdateError(err)
-                else:
-                    return nonRedirects, troveNames
-
-            while toFind:
-                matches = searchSource.findTroves(toFind, useAffinity=True)
-                allTroveTups = list(set(itertools.chain(*iter(matches.values()))))
-                allTroves = searchSource.getTroves(allTroveTups)
-                allTroves = dict(zip(allTroveTups, allTroves))
-
-                newToFind = {}
-                for troveSpec, troveTupList in matches.items():
-                    for troveTup in troveTupList:
-                        redirTups = toFind[troveSpec]
-                        for redirTup in redirTups:
-                            if redirTup == troveTup:
-                                err = "Redirect Loop detected - trove %s=%s[%s] redirects to itself" % redirTup
-                                raise UpdateError(err)
-                            elif redirTup in redirectMap.get(troveTup, []):
-                                err = "Redirect Loop detected - "
-                                err += "includes %s=%s[%s] and %s=%s[%s]" % (redirTup + troveTup)
-                                raise UpdateError(err)
-                            else:
-                                redirectMap.setdefault(troveTup, []).append(redirTup)
-                        trv = allTroves[troveTup]
-                        if trv.isRedirect():
-                            for troveName, branch, flavor in trv.iterRedirects():
-                                newTroveSpec = (troveName, str(branch), flavor)
-                                newToFind.setdefault(newTroveSpec, []).append(troveTup)
-                        else:
-                            nonRedirects.append(trv)
-                            troveNames.add(trv.getName())
-                toFind = newToFind
-            return set(nonRedirects), troveNames
-
         def _getTrovesToBeMigrated(db, troves, troveNames):
             """
                 Gets the list of troves on the system
@@ -3859,6 +3802,71 @@ conary erase '%s=%s[%s]'
         elif mode != 'pin':
             makePins = False
         return self.db.syncCapsuleDatabase(makePins, callback)
+
+
+def _convertRedirects(searchSource, newTroves):
+    """Replace redirect troves in newTroves by what they redirect to,
+    following redirects of redirects.  Raises UpdateError for a loop."""
+    troveNames = set(x.getName() for x in newTroves)
+    redirects = [ x for x in newTroves if x.isRedirect() ]
+    nonRedirects = [ x for x in newTroves if not x.isRedirect() ]
+    if not redirects:
+        return newTroves, troveNames
+
+    redirectMap = {}
+    toFind = {}
+    for trv in redirects:
+        redirTup = trv.getNameVersionFlavor()
+        redirectMap[redirTup] = [redirTup]
+        for troveName, branch, flavor in trv.iterRedirects():
+            troveSpec = (troveName, str(branch), flavor)
+            toFind.setdefault(troveSpec, []).append(redirTup)
+
+    if not toFind:
+        if not nonRedirects:
+            err = ("Cannot migrate to redirect(s), as they are all"
+                   " erases - \n%s" % \
+                   "\n".join("%s=%s[%s]" % x.getNameVersionFlavor()
+                             for x in redirects))
+            raise UpdateError(err)
+        else:
+            return nonRedirects, troveNames
+
+    while toFind:
+        matches = searchSource.findTroves(toFind, useAffinity=True)
+        allTroveTups = list(set(itertools.chain(*iter(matches.values()))))
+        allTroves = searchSource.getTroves(allTroveTups)
+        allTroves = dict(zip(allTroveTups, allTroves))
+
+        newToFind = {}
+        for troveSpec, troveTupList in matches.items():
+            for troveTup in troveTupList:
+                redirTups = toFind[troveSpec]
+                trv = allTroves[troveTup]
+                for redirTup in redirTups:
+                    if redirTup == troveTup:
+                        err = "Redirect Loop detected - trove %s=%s[%s] redirects to itself" % redirTup
+                        raise UpdateError(err)
+                    # only a redirect can be part of a loop; a plain
+                    # trove reached again through another redirect is
+                    # not (which of two siblings is examined first
+                    # must not decide the reported members)
+                    elif (trv.isRedirect() and
+                            redirTup in redirectMap.get(troveTup, [])):
+                        err = "Redirect Loop detected - "
+                        err += "includes %s=%s[%s] and %s=%s[%s]" % (redirTup + troveTup)
+                        raise UpdateError(err)
+                    else:
+                        redirectMap.setdefault(troveTup, []).append(redirTup)
+                if trv.isRedirect():
+                    for troveName, branch, flavor in trv.iterRedirects():
+                        newTroveSpec = (troveName, str(branch), flavor)
+                        newToFind.setdefault(newTroveSpec, []).append(troveTup)
+                else:
+                    nonRedirects.append(trv)
+                    troveNames.add(trv.getName())
+        toFind = newToFind
+    return set(nonRedirects), troveNames
 
 
 def _redirectJobKey(item):

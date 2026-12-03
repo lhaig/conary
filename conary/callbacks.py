@@ -622,7 +622,9 @@ class LineOutput:
             print("\r", end=' ', file=self.out)
             self.out.flush()
 
-    def __init__(self, f = sys.stdout):
+    def __init__(self, f = None):
         self.last = 0
         self.lastMessage = ''
-        self.out = f
+        # sys.stdout is looked up per call: as a default argument it was
+        # frozen at import time and missed any later redirection
+        self.out = sys.stdout if f is None else f

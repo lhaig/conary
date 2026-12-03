@@ -118,3 +118,92 @@ class MockTest(testhelp.TestCase):
         self.assertEqual(self.BaseClassMethod1().foo(), 2)
 
     testClassMethods2 = testClassMethods1
+
+
+class CaptureOutputTest(testhelp.TestCase):
+    # captureOutput must see conary log output (the conary log handler holds
+    # sys.stderr from import time) and must put the handler back afterwards.
+
+    def _handlerStream(self):
+        from conary.lib import log
+        return log.hdlr.stream
+
+    def testCapturesLogStreams(self):
+        import sys
+        from conary.lib import log
+        def emit():
+            log.warning('careful')
+            print('out')
+            print('err', file=sys.stderr)
+            log.error('broken')
+        log.resetErrorOccurred()
+        try:
+            _, text = self.captureOutput(emit)
+        finally:
+            log.resetErrorOccurred()
+        self.assertEqual(
+            text, 'warning: careful\nout\nerr\nerror: broken\n')
+
+    def testCapturesLogInfoAtLogLevel(self):
+        import logging
+        from conary.lib import log
+        _, text = self.captureOutput(
+            lambda: log.info('detail'), logLevel=logging.INFO)
+        self.assertEqual(text, '+ detail\n')
+
+    def testRestoresStreams(self):
+        import sys
+        from conary.lib import log
+        before = (self._handlerStream(), sys.stdout, sys.stderr)
+        self.captureOutput(lambda: log.warning('x'))
+        self.assertIs(self._handlerStream(), before[0])
+        self.assertIs(sys.stdout, before[1])
+        self.assertIs(sys.stderr, before[2])
+
+    def testRestoresStreamsOnException(self):
+        import sys
+        before = (self._handlerStream(), sys.stdout, sys.stderr)
+        def boom():
+            raise RuntimeError('boom')
+        self.assertRaises(RuntimeError, self.captureOutput, boom)
+        self.assertIs(self._handlerStream(), before[0])
+        self.assertIs(sys.stdout, before[1])
+        self.assertIs(sys.stderr, before[2])
+        err, text = self.captureOutput(boom, _returnException=True)
+        self.assertIsInstance(err, RuntimeError)
+        self.assertIs(self._handlerStream(), before[0])
+        self.assertIs(sys.stderr, before[2])
+
+    def testFd2Captured(self):
+        import os
+        _, text = self.captureOutput(lambda: os.write(2, b'raw\n'))
+        self.assertEqual(text, 'raw\n')
+
+    def testLogLevelReachesFunctionThatTakesIt(self):
+        # buildRecipe(logLevel=...) sets the verbosity itself; the caller's
+        # level has to be passed on, not applied before the call
+        import logging
+        from conary.lib import log
+        seen = []
+
+        def takesLevel(logLevel=logging.WARNING):
+            seen.append(logLevel)
+            log.setVerbosity(logLevel)
+            log.info('inside')
+
+        _, text = self.captureOutput(takesLevel, logLevel=logging.INFO)
+        self.assertEqual(seen, [logging.INFO])
+        self.assertEqual(text, '+ inside\n')
+
+    def testLogLevelAppliedWhenFunctionDoesNotTakeIt(self):
+        import logging
+        from conary.lib import log
+        seen = []
+
+        def plain():
+            seen.append(log.getVerbosity())
+
+        before = log.getVerbosity()
+        self.captureOutput(plain, logLevel=logging.INFO)
+        self.assertEqual(seen, [logging.INFO])
+        self.assertEqual(log.getVerbosity(), before)

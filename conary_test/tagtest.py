@@ -514,8 +514,11 @@ EOF
         def execStub(*args):
             # don't really exec, just succeed
             openFds = os.listdir('/proc/%d/fd' % os.getpid())
-            while sys.stdin.read():
-                pass
+            # fd 0 is the tag handler's pipe; under pytest sys.stdin is a
+            # stub that refuses to read
+            with open(0, closefd=False) as stdin:
+                while stdin.read():
+                    pass
             rc = 0
             for fd in openFds:
                 fd = int(fd)

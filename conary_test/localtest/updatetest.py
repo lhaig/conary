@@ -20,6 +20,7 @@ from conary_test import rephelp
 
 import itertools
 import os
+import re
 import signal
 import shutil
 
@@ -787,7 +788,7 @@ class Foo(PackageRecipe):
                 if self.fail:
                     raise OSError
 
-                os.write(1, "ROOT=%s\n" % path)
+                os.write(1, ("ROOT=%s\n" % path).encode())
 
         class MockExecve:
             def __init__(self, root):
@@ -799,7 +800,7 @@ class Foo(PackageRecipe):
                 assert(sb.st_mode & 0o100)
                 self.args = args
                 self.environ = environ
-                os.write(1, "GOOD\n")
+                os.write(1, b"GOOD\n")
                 os._exit(0)
 
         conaryLog = self.rootDir + '/conarylog'
@@ -901,7 +902,9 @@ class Foo(PackageRecipe):
         rc = update.runTroveScript(absJob, brokenScript, None, self.cfg.tmpDir,
                                    '/', cb, isPre = False, scriptId = 'sn2')
         self.assertEqual(cb.errcode, ('sn2', 1))
-        scriptOut = [ x.strip()[23:] for x in open(conaryLog).readlines() ]
+        # Py3's OSError from execve also names the (random) script path
+        scriptOut = [ re.sub(r": '[^']*\.trvscript'$", '', x.strip()[23:])
+                      for x in open(conaryLog).readlines() ]
         self.assertEqual(scriptOut, ['running script sn2',
             '[sn2] [Errno 2] No such file or directory',
             'script sn2 failed with exit code 1'])
@@ -1242,13 +1245,13 @@ class Test(CapsuleRecipe):
         realOpen = os.open
         realFileObject = open
 
-        def mockOpen(path, flag, mode = 0o777):
+        def mockOpen(path, flag, mode = 0o777, **kw):
             if (path.startswith(self.rootDir) and
                     not path.startswith(self.rootDir + self.cfg.dbPath) and
                     os.path.exists(path)):
                 assert(not(flag & (os.O_RDWR | os.O_WRONLY)))
 
-            return realOpen(path, flag, mode)
+            return realOpen(path, flag, mode, **kw)
 
         def mockFile(path, flags = "r", *args, **kwargs):
             if (isinstance(path, str) and
@@ -1334,8 +1337,9 @@ implements files remove
         self.mock(os, "getuid", lambda: 0)
         def mockExecve(cmd0, cmd, env):
             f = open(tagResultFile, "a")
-            import sys
-            for line in sys.stdin:
+            # The tag handler's stdin is fd 0 (the pipe runPostTagScripts
+            # dup2'd); under pytest sys.stdin is a stub that refuses reads
+            for line in open(0, closefd=False):
                 f.write("%s %s" % (' '.join(cmd), line))
             f.close()
             os._exit(0)
@@ -1558,14 +1562,17 @@ implements files remove
         self.assertEqual([ x['scriptId'] for x in runInfo ],
             ['bar preinstall',
             'foo preinstall',
+            # the jobs are listed in changeset order (insertion order, here
+            # sorted by name); Py2 listed them in dict hash order
+            # (bar:runtime, bar, foo:runtime, foo).  Same set of jobs.
             ('jobs', [
-                ('bar:runtime', (None, None),
-                    ('/localhost@rpl:linux/1-1-1', ''), False),
                 ('bar', (None, None),
                     ('/localhost@rpl:linux/1-1-1', ''), False),
-                ('foo:runtime', (None, None),
+                ('bar:runtime', (None, None),
                     ('/localhost@rpl:linux/1-1-1', ''), False),
                 ('foo', (None, None),
+                    ('/localhost@rpl:linux/1-1-1', ''), False),
+                ('foo:runtime', (None, None),
                     ('/localhost@rpl:linux/1-1-1', ''), False),
             ]),
             'bar postinstall',

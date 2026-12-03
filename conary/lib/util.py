@@ -2614,14 +2614,29 @@ def loadSourceModule(name, path):
     Execute the Python source file at path (whatever its extension) as a
     module called name, register it in sys.modules and return it. This
     replaces imp.load_source and imp.load_module for source files.
+
+    A file named like a standard library module (a component filter file
+    called locale.py, say) is executed under that name but does not stay
+    in sys.modules: it would replace the real module for every later
+    import, and stdlib code imports lazily (gettext imports locale on
+    first use).  Whatever sys.modules held for the name is put back.
     """
     loader = importlib.machinery.SourceFileLoader(name, path)
     spec = importlib.util.spec_from_file_location(name, path, loader=loader)
     module = importlib.util.module_from_spec(spec)
+    missing = object()
+    previous = sys.modules.get(name, missing)
     sys.modules[name] = module
     try:
         loader.exec_module(module)
     except BaseException:
         sys.modules.pop(name, None)
+        if previous is not missing:
+            sys.modules[name] = previous
         raise
+    if name in sys.stdlib_module_names:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
     return module

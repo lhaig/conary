@@ -134,6 +134,16 @@ class SourceTest(rephelp.RepositoryHelper):
     #topDir = "/tmp/test"
     #cleanupDir = 0
 
+    def rewriteKeepMtime(self, path, contents):
+        """Rewrite path but keep its mtime.  The repository records a
+        file's mtime in whole seconds and diff/rdiff report inode(mtime)
+        when the recorded and on-disk values differ, so a test that edits a
+        file expecting a contents-only diff passed only if no second
+        boundary fell between the commit and the edit."""
+        st = os.stat(path)
+        self.writeFile(path, contents)
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+
     def testNoCONARYFile(self):
         # attempt operations without a CONARY control file
         dir = tempfile.mkdtemp()
@@ -235,7 +245,7 @@ contents(size sha1)
         os.chdir("testcase")
         self.commit()
         lines[2] = '1.0-2 changes line 3\n'
-        self.writeFile("test.source", ''.join(lines))
+        self.rewriteKeepMtime("test.source", ''.join(lines))
         self.commit()
         rc = self.rdiff('testcase', '-1', '1.0-1')
         self.assertTrue(rc.startswith(rdiffOutputNew), rc)
@@ -266,7 +276,7 @@ contents(size sha1)
         self.commit()
 
         lines[2] = 'line#\n'
-        self.writeFile("test.source", ''.join(lines))
+        self.rewriteKeepMtime("test.source", ''.join(lines))
         rc = self.diff()
         self.assertEqual(rc, difflines)
 
@@ -330,9 +340,9 @@ contents(sha1)
         self.commit()
 
         lines[2] = 'line#\n'
-        self.writeFile("test.source1", ''.join(lines))
+        self.rewriteKeepMtime("test.source1", ''.join(lines))
         lines[2] = 'linenew\n'
-        self.writeFile("test.source2", ''.join(lines))
+        self.rewriteKeepMtime("test.source2", ''.join(lines))
 
         rc = self.diff('test.source2')
         self.assertEqual(rc, mdiff2)
@@ -710,7 +720,7 @@ contents(sha1)
         self.verifyFile("testcase.recipe", recipes.testRecipe1)
         self.verifyFile("test.renamed", sourceContents)
         sourceContents2 = recipes.testRecipe1 + "# some comments\n"
-        self.writeFile("testcase.recipe", sourceContents2)
+        self.rewriteKeepMtime("testcase.recipe", sourceContents2)
         rc = self.diff()
         self.assertEqual(rc, diff1)
         rc = self.diff(revision='1.0-3')
@@ -758,7 +768,7 @@ contents(sha1)
         self.checkout("testcase", "@rpl:branch")
         os.chdir("testcase")
         branchContents = recipes.testRecipe1 + "# branch comment\n"
-        self.writeFile("testcase.recipe", branchContents)
+        self.rewriteKeepMtime("testcase.recipe", branchContents)
         rc = self.diff()
         self.assertEqual(rc, diff2)
         self.commit()
@@ -788,8 +798,8 @@ contents(sha1)
         self.newpkg("testcase")
         os.chdir("testcase")
         self.writeFile("testcase.recipe", recipes.testRecipe1)
-        f = gzip.open("test.source.gz", "w")
-        f.write("some text")
+        f = gzip.open("test.source.gz", "wb")
+        f.write(b"some text")
         f.close()
         open("Makefile", "w").write('ignore this\n')
         open("asdf", "w").write('#!/bin/bash\n')

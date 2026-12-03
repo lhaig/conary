@@ -620,7 +620,7 @@ class UpdateJob:
         jobf.seek(0, 0)
         try:
             ((drep, ), _) = util.xmlrpcLoad(jobf)
-        except util.xmlrpclib.ResponseError:
+        except util.xmlrpc.client.ResponseError:
             raise DecodingError("Error loading marshaled data")
 
         if 'dumpVersion' not in drep or drep['dumpVersion'] > self._dumpVersion:

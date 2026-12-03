@@ -98,10 +98,14 @@ class FilesystemJob:
 
     def _restore(self, fileObj, target, troveInfo, msg,
                  contentsOverride = "", overrideInternalConflicts = False,
-                 fileId = None, restoreFile = True):
+                 fileId = None, restoreFile = True, yieldToOthers = False):
         """
         @param overrideInternalConflicts: Should this restore override another
         restore rule for the same path in this job?
+        @param yieldToOthers: This restore only re-asserts a file the trove
+        already owns.  If another trove in this job already restores the
+        path, that restore stands and this trove's claim on the path is
+        dropped, whichever order the changeset lists the troves in.
         """
         assert(contentsOverride != "" or fileId is not None)
         assert(fileObj.lsTag != 'm')
@@ -114,6 +118,11 @@ class FilesystemJob:
                                 fileObj.pathId())
                 self.sharedFile(formerTroveInfo[0], formerTroveInfo[1],
                                 formerTroveInfo[2], formerFileObj.pathId())
+                return
+
+            if yieldToOthers:
+                self.userRemoval(troveInfo[0], troveInfo[1], troveInfo[2],
+                                 fileObj.pathId())
                 return
 
             pathId = self.restores[target][0]
@@ -1643,7 +1652,8 @@ class FilesystemJob:
                       contentsOverride = None,
                       overrideInternalConflicts =
                         flags.replaceManagedFiles(finalPath),
-                      fileId = headFileId, restoreFile = restoreFile)
+                      fileId = headFileId, restoreFile = restoreFile,
+                      yieldToOthers = flags.replaceManagedFiles(finalPath))
 
             if pathOkay and contentsOkay:
                 # XXX this doesn't even attempt to merge file permissions

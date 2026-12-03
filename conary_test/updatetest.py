@@ -25,7 +25,7 @@ import shutil
 import stat
 import tempfile
 import io
-import sys
+import warnings
 import time
 
 from conary_test import recipes
@@ -2987,8 +2987,9 @@ class FooRecipe(PackageRecipe):
 
         import posix
         origLstat = os.lstat
-        def myLstat(path):
-            s = origLstat(path)
+        def myLstat(path, **kw):
+            # shutil.rmtree calls lstat(name, dir_fd=...)
+            s = origLstat(path, **kw)
             if path == util.joinPaths(self.rootDir, '/foo/contents0'):
                 # Convert the stat info to a tuple
                 s = tuple(s)
@@ -3247,17 +3248,16 @@ class FooRecipe(PackageRecipe):
         csList = [('foo:walk', (None, None), ('2.0', None), True)]
         updJob3, suggMap3 = client.updateChangeSet(csList)
         updJob3.transactionCounter = None
-        try:
-            fd, tempf = tempfile.mkstemp()
-            oldstderr = sys.stderr
-            stderr = sys.stderr = os.fdopen(fd, "w+")
+        # pytest's warnings plugin replaces warnings.showwarning, so the
+        # warning never reaches sys.stderr; record it and format it the way
+        # the default hook would have printed it
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
             client.applyUpdate(updJob3)
-        finally:
-            sys.stderr = oldstderr
-            os.unlink(tempf)
-        stderr.seek(0)
         msg = "UserWarning: Update jobs without a transaction counter have been deprecated, use setTransactionCounter()\n"
-        actual = stderr.read()
+        actual = ''.join(warnings.formatwarning(w.message, w.category,
+                                                w.filename, w.lineno)
+                         for w in caught)
         self.assertTrue(msg in actual, "`%s' not in `%s'" % (msg, actual))
 
     def testJobFreezeThaw(self):

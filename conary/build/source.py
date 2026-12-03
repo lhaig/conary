@@ -355,8 +355,6 @@ class _Source(_AnySource):
 
         key = self._getPublicKey()
 
-        doc = open(filepath)
-
         try:
             sig = openpgpfile.readSignature(open(self.localgpgfile, 'rb'))
         except openpgpfile.PGPError:
@@ -368,10 +366,12 @@ class _Source(_AnySource):
                 "not match supplied key %s" %
                     (sig.getSignerKeyId(), self.keyid))
 
-        try:
-            sig.verifyDocument(key.getCryptoKey(), doc)
-        except openpgpfile.SignatureError:
-            raise SourceError("GPG signature %s failed" %(self.localgpgfile))
+        # the signed document is a binary payload (an archive)
+        with open(filepath, 'rb') as doc:
+            try:
+                sig.verifyDocument(key.getCryptoKey(), doc)
+            except openpgpfile.SignatureError:
+                raise SourceError("GPG signature %s failed" %(self.localgpgfile))
         log.info('GPG signature %s is OK', os.path.basename(self.localgpgfile))
 
     def _extractFromRPM(self):
@@ -2899,7 +2899,6 @@ def _extractFilesFromISO(iso, directory):
     filenames = [ x.strip() for x in filenames ]
 
     for filename in filenames:
-        r = util.popen("isoinfo '%s' -i '%s' -x '%s'" %(isoType, iso, filename))
         fullpath = '/'.join((directory, filename))
         dirName = os.path.dirname(fullpath)
         if not util.exists(dirName):
@@ -2908,13 +2907,14 @@ def _extractFilesFromISO(iso, directory):
             if not os.path.isdir(dirName):
                 os.remove(dirName)
                 os.makedirs(dirName)
-        w = open(fullpath, 'w')
-        while 1:
-            buf = r.read(16384)
-            if not buf:
-                break
-            w.write(buf)
-        w.close()
+        # file contents are bytes: read the pipe and write the file in
+        # binary mode (os.popen would decode the payload as text)
+        p = subprocess.Popen(['isoinfo', isoType, '-i', iso, '-x', filename],
+                             stdout=subprocess.PIPE)
+        with open(fullpath, 'wb') as w:
+            shutil.copyfileobj(p.stdout, w, 16384)
+        p.stdout.close()
+        p.wait()
 
 
 

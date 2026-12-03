@@ -4,6 +4,7 @@ Helper semantics were inferred from the call sites in conary_test and from
 conary_test/testhelptest.py.  assertContent is deliberately absent: it comes
 from webunit's WebTestCase (webtest.py), and webtest skips without webunit.
 """
+import inspect
 import io
 import os
 import socket
@@ -45,6 +46,16 @@ def findPorts(num=1):
     finally:
         for s in socks:
             s.close()
+
+
+def _acceptsLogLevel(fn):
+    """True if calling fn(logLevel=...) is accepted."""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return 'logLevel' in params or any(
+        p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
 class TestCase(unittest.TestCase):
@@ -174,14 +185,16 @@ class TestCase(unittest.TestCase):
     # -- output capture -------------------------------------------------
 
     def captureOutput(self, fn, *args, **kw):
-        """Call fn(*args, **kw); return (result, stdout text).  Captures fd 1
-        (C code, subprocesses) and sys.stdout (print under pytest, where
+        """Call fn(*args, **kw); return (result, stdout text).  Captures fd 1 and 2
+        (C code, subprocesses), sys.stderr, the conary log handler and sys.stdout (print under pytest, where
         sys.stdout is not fd 1).  Seen as `rc, s = self.captureOutput(...)`
         (rephelp.py:778).
 
         _returnException=True returns the exception fn raised as the result
         instead of raising it (openpgptest.py, buildtest/sourcetest.py);
-        logLevel=N sets the conary log verbosity for the call.
+        logLevel=N is handed to fn when fn takes a logLevel argument
+        (buildRecipe, commit), else it sets the conary log verbosity for
+        the call.
         _printOnError=True (rephelp.cookObject, derivedtest.py:115) writes
         the captured text to the real stdout when fn raises, before the
         exception propagates; with _returnException=True the error is a
@@ -189,22 +202,38 @@ class TestCase(unittest.TestCase):
         _removeBokenPipeErrors=True (tagtest.py:460, upstream's spelling)
         drops captured lines that report EPIPE ('Broken pipe' /
         '[Errno 32]'); every other line is kept unchanged.
-        All four are consumed here and not passed to fn."""
+        The other three are consumed here and not passed to fn."""
         from conary.lib import log
         returnException = kw.pop('_returnException', False)
         printOnError = kw.pop('_printOnError', False)
         removeBrokenPipe = kw.pop('_removeBokenPipeErrors', False)
         logLevel = kw.pop('logLevel', None)
+        if logLevel is not None and _acceptsLogLevel(fn):
+            # buildRecipe, commit and friends take logLevel themselves and
+            # set the verbosity inside the call, overriding any level set
+            # here, so the caller's logLevel must reach them
+            kw['logLevel'] = logLevel
+            logLevel = None
         pending = None
         oldLevel = log.getVerbosity()
         sys.stdout.flush()
+        sys.stderr.flush()
         saved_stdout = sys.stdout
+        saved_stderr = sys.stderr
+        saved_stream = log.hdlr.stream
         saved_fd = os.dup(1)
+        saved_fd2 = os.dup(2)
         with tempfile.TemporaryFile() as tmp:
             os.dup2(tmp.fileno(), 1)
+            os.dup2(tmp.fileno(), 2)
             sys.stdout = io.TextIOWrapper(
                 io.FileIO(os.dup(1), 'w'), encoding='utf-8',
                 errors='replace', write_through=True)
+            # stdout, stderr and the conary log handler share one stream so
+            # their output interleaves in order.  The handler took
+            # sys.stderr at import time, so it is pointed here explicitly.
+            sys.stderr = sys.stdout
+            log.hdlr.setStream(sys.stdout)
             try:
                 try:
                     # set inside the try so the finally always restores it
@@ -220,11 +249,16 @@ class TestCase(unittest.TestCase):
                 log.setVerbosity(oldLevel)
                 try:
                     sys.stdout.flush()
+                    log.hdlr.setStream(saved_stream)
                     sys.stdout.close()
                 finally:
+                    log.hdlr.stream = saved_stream
                     sys.stdout = saved_stdout
+                    sys.stderr = saved_stderr
                     os.dup2(saved_fd, 1)
                     os.close(saved_fd)
+                    os.dup2(saved_fd2, 2)
+                    os.close(saved_fd2)
             tmp.seek(0)
             text = tmp.read().decode('utf-8', 'replace')
         if removeBrokenPipe:

@@ -652,12 +652,15 @@ def getRequester():
             pass
 
         def do_GET(self):
-            if self.path in accessed:
-                accessed[self.path] += 1
+            # http.server (3.12+) collapses a leading '//' in self.path to
+            # '/'; these tests check the path conary actually sent
+            path = self.raw_requestline.split()[1].decode('ascii')
+            if path in accessed:
+                accessed[path] += 1
             else:
-                accessed[self.path] = 1
-            response = '%s:%d\n' %(self.path, accessed[self.path])
-            if '404' in self.path:
+                accessed[path] = 1
+            response = ('%s:%d\n' %(path, accessed[path])).encode()
+            if '404' in path:
                 self.send_response(404)
             else:
                 self.send_response(200)

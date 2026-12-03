@@ -453,12 +453,10 @@ def commit(repos, cfg, message, callback=None, test=False, force=False):
             srcFiles = recipeObj.fetchAllSources(skipFilter=skipFilter,
                     withEphemeral=False)
         except OSError as e:
-            if e.errno == errno.ENOENT:
-                raise errors.CvcError('Source file %s does not exist' %
-                                      e.filename)
-            else:
-                raise errors.CvcError('Error accessing source file %s: %s' %
-                                      (e.filename, e.strerror))
+            cvcError = _sourceOSErrorToCvcError(e)
+            if cvcError is None:
+                raise
+            raise cvcError from e
 
         log.setVerbosity(level)
 
@@ -876,8 +874,30 @@ def annotate(repos, filename):
         info = '(%-*s %s):' % (maxN, name, date)
         # since the line is not necessary starting at a tabstop,
         # lines might not line up
-        line[0] = line[0].replace('\t', ' ' * 8)
-        print("%-*s %s %s" % (maxV, version.asString(defaultBranch=branch), info, line[0]), end=' ')
+        _printAnnotatedLine(maxV, version.asString(defaultBranch=branch),
+                            info, line[0])
+
+def _sourceOSErrorToCvcError(e):
+    """CvcError describing an OS error raised while fetching sources, or
+    None for an error that did not come from the OS (errno unset) and
+    should propagate unchanged.  On Py2 only OSError was converted;
+    IOError('failed to extract source ...') passed through, but on Py3 the
+    two are the same class."""
+    if e.errno is None:
+        return None
+    if e.errno == errno.ENOENT:
+        return errors.CvcError('Source file %s does not exist' % e.filename)
+    return errors.CvcError('Error accessing source file %s: %s' %
+                           (e.filename, e.strerror))
+
+def _printAnnotatedLine(width, versionStr, info, line):
+    """Print one annotated source line; line is the bytes read from the
+    repository."""
+    text = sha1helper.toStr(line).replace('\t', ' ' * 8)
+    # Py2's "print x," added a space only after a line that did not end in
+    # a newline
+    print("%-*s %s %s" % (width, versionStr, info, text),
+          end='' if text.endswith('\n') else ' ')
 
 def _describeShadow(oldVersion, newVersion):
     return "New shadow:\n  %s\n  of\n  %s" %(newVersion, oldVersion)
