@@ -1009,3 +1009,9 @@ PATTERN: testing - Mutation-check a module-level regex by monkeypatching the con
 ## 2026-12-03 - task 3.73 DONE
 
 - devenv installs genisoimage (isoinfo); both ISO archive tests pass. c450bd0ea.
+
+## 2026-12-03 - task 3.74 DONE (spike)
+
+- Classified the t371 unknown failures (96) and 'other' skips (61); research/t374-failure-classification.md. Scopes of 3.75-3.77 amended; new tasks N1-N8 proposed.
+
+PATTERN: tooling - devenv/triage.py 'other' under Skips is the skip-reason fallback, not a failure class; failure classes alone sum to the fail count.
