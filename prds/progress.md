@@ -1005,3 +1005,7 @@ PATTERN: review - A harness helper used by rephelp has suite-wide blast radius; 
 
 PATTERN: tooling - The norman workflow ran two isolate:false tasks concurrently; a batch's full-suite gate then sees the other task half-done. Re-run gates on the final tree, or launch one task per workflow when files overlap.
 PATTERN: testing - Mutation-check a module-level regex by monkeypatching the constant, keeping the check read-only.
+
+## 2026-12-03 - task 3.73 DONE
+
+- devenv installs genisoimage (isoinfo); both ISO archive tests pass. c450bd0ea.
