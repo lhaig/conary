@@ -328,6 +328,16 @@ class EntitlementAuthorization:
 
         return roleIds
 
+def _entitlementKeyText(cu, value):
+    """An entitlement key as read from the Entitlements table, as text.
+    Keys are stored as text (addEntitlementKey inserts the str and the
+    login lookup matches str); a binary value from an older database is
+    decoded to the same text."""
+    if isinstance(value, str):
+        return value
+    return sha1helper.toStr(cu.frombinary(value))
+
+
 class NetworkAuthorization:
     def __init__(self, db, serverNameList, cacheTimeout = None, log = None,
             passwordURL=None, entCheckURL=None, geoIpFiles=None):
@@ -1209,7 +1219,7 @@ class NetworkAuthorization:
         cu.execute("SELECT entitlement FROM Entitlements WHERE "
                    "entGroupId = ?", entClassId)
 
-        return [ cu.frombinary(x[0]) for x in cu ]
+        return [ _entitlementKeyText(cu, x[0]) for x in cu ]
 
     def listEntitlementClasses(self, authToken):
         cu = self.db.cursor()
