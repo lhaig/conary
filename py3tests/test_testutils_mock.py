@@ -412,4 +412,4 @@ def test_testhelptest_still_passes():
          'conary_test/testhelptest.py'],
         env=env, capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert re.search(r'^15 passed\b', r.stdout.splitlines()[-1]), r.stdout
+    assert re.search(r'^27 passed\b', r.stdout.splitlines()[-1]), r.stdout

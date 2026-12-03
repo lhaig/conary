@@ -28,16 +28,40 @@ def safe_repr(obj, short=False, maxlen=80):
 class LogFilter:
     """Capture conary log messages instead of printing them.
 
-    Inferred from ~600 call sites (updatetest.py:219, callbackstest.py:73).
-    add() starts capturing (and resets records, but keeps ignore() patterns:
-    callers usually call ignore() before add()), remove() stops, clear()
-    drops what was captured and the ignores.  records holds the formatted messages as
-    conary.lib.log writes them ('warning: msg', '+ msg').  compare() checks
-    them against a str (one message per line) or a list, after dropping
-    messages matching a regex given to ignore().  A str is ONE record (it may
-    contain newlines: callbackstest.py:93, deptest.py:772).  Implemented as a logging
-    Filter on the 'conary' logger that returns False, so nothing reaches the
-    console handler while active and the logger's handlers are untouched.
+    Contract, inferred from the call sites in conary_test (grep counts:
+    add 222, remove 131, compare 116, records 96, ignore 21, clear 20,
+    regexpCompare 6, compareWithOrder 0) and from git history:
+
+    * records holds record.getMessage() as conary.lib.log writes it
+      ('warning: msg', 'error: msg', '+ msg'); debug and info records are
+      captured, not stripped.
+    * add() only installs the filter.  It does NOT reset records, so they
+      accumulate over add/remove cycles until compare() or clear().  The
+      original ConfigTest3 (packagepolicytest.py, before e42b841f0) read
+      records[0] after one build and compared both builds' messages
+      together after a second add().  (LocalLogFilter in packagepolicytest.py
+      clears in add() on purpose; it is a variant, not the contract.)
+    * compare() and regexpCompare() reset records when they succeed
+      (cooktest.py MultipleMainPackageTest.testPrep: one add(), then
+      compare, cook, compare).  A failed compare leaves records intact.
+    * Matching is unordered: each expected entry consumes one matching
+      record (multiset), and the counts must be equal unless allowMissing,
+      in which case extra records are allowed
+      (destdirpolicytest.py:390, shadowtest.py:596).  Nothing in conary_test
+      relies on order (compareWithOrder has no call sites).
+    * A str is ONE record, newlines included (callbackstest.py:93,
+      deptest.py:772).  regexpCompare entries must match the whole record,
+      with re.S so '.' also matches the newlines of a multi-line record;
+      it takes the same allowMissing flag as compare().  Expected entries
+      are matched first-fit in the order given, so with overlapping
+      regexps list the more specific pattern first.
+    * ignore() patterns (re.match) are applied when a message is logged, so
+      ignored messages never reach records.  They survive add() (callers
+      ignore() before add(): destdirpolicytest.py:214, packagepolicytest.py
+      :380) and are dropped by clear(), which also empties records and
+      removes the filter.
+    * Implemented as a logging Filter on the 'conary' logger that returns
+      False, so nothing reaches the console handler while active.
     """
 
     def __init__(self):
@@ -50,11 +74,12 @@ class LogFilter:
         return log.logger
 
     def filter(self, record):
-        self.records.append(record.getMessage())
+        msg = record.getMessage()
+        if not any(i.match(msg) for i in self.ignored):
+            self.records.append(msg)
         return False
 
     def add(self):
-        self.records = []
         if not self._active:
             self._logger().addFilter(self)
             self._active = True
@@ -72,41 +97,42 @@ class LogFilter:
     def ignore(self, regexp):
         self.ignored.append(re.compile(regexp))
 
-    def _kept(self):
-        return [r for r in self.records
-                if not any(i.match(r) for i in self.ignored)]
-
     @staticmethod
     def _lines(expected):
         if isinstance(expected, str):
             return [expected] if expected else []
         return list(expected)
 
-    def compare(self, expected, allowMissing=False):
-        """Fail unless the kept records equal expected exactly.  With
-        allowMissing (destdirpolicytest.py:390) every expected entry must be
-        among the records but extra records are allowed."""
+    def _compare(self, expected, matches, allowMissing, what):
         want = self._lines(expected)
-        got = self._kept()
-        if allowMissing:
-            ok = all(w in got for w in want)
-        else:
-            ok = got == want
-        if not ok:
+        got = list(self.records)
+        left = list(got)
+        missing = []
+        for w in want:
+            for i, g in enumerate(left):
+                if matches(w, g):
+                    del left[i]
+                    break
+            else:
+                missing.append(w)
+        if missing or (left and not allowMissing):
             diff = '\n'.join(difflib.unified_diff(
                 want, got, 'expected', 'logged', lineterm=''))
-            raise AssertionError('log records differ:\n' + diff)
+            raise AssertionError('%s:\n%s' % (what, diff))
+        self.records = []
 
-    def regexpCompare(self, expected):
+    def compare(self, expected, allowMissing=False):
+        """Unordered multiset match of records against expected; clears
+        records on success."""
+        self._compare(expected, lambda w, g: w == g, allowMissing,
+                      'log records differ')
+
+    def regexpCompare(self, expected, allowMissing=False):
         """Like compare() but each expected entry is a regex that must match
         the whole record."""
-        want = self._lines(expected)
-        got = self._kept()
-        ok = len(got) == len(want) and all(
-            re.match('(?:%s)\\Z' % w, g) for w, g in zip(want, got))
-        if not ok:
-            raise AssertionError('log records do not match:\nexpected '
-                                 '%r\nlogged   %r' % (want, got))
+        self._compare(
+            expected, lambda w, g: re.match('(?:%s)\\Z' % w, g, re.S),
+            allowMissing, 'log records do not match')
 
 
 class TestCaseWithWorkDir(unittest.TestCase):

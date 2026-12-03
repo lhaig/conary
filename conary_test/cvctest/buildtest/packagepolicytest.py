@@ -1050,11 +1050,8 @@ class TestConfig(PackageRecipe):
         self.logFilter.add()
         self.buildRecipe(recipestr1, "TestConfig")
         self.logFilter.remove()
-        # logFilter.add() starts with empty records, so check everything
-        # the first build logged here
-        self.logFilter.compare(
-                ['warning: Config: Inclusion ^/foo$ for Config was not used',
-                 'error: No files were found to add to package test'])
+        self.assertEqual(self.logFilter.records[0],
+                'warning: Config: Inclusion ^/foo$ for Config was not used')
 
         recipestr2 = """
 class CorrectedConfig(PackageRecipe):
@@ -1071,7 +1068,9 @@ class CorrectedConfig(PackageRecipe):
         (built, d) = self.buildRecipe(recipestr2, "CorrectedConfig")
         self.logFilter.remove()
         self.logFilter.compare(
-                ["warning: Config: adding trailing newline to config file "
+                ['warning: Config: Inclusion ^/foo$ for Config was not used',
+                 'error: No files were found to add to package test',
+                 "warning: Config: adding trailing newline to config file "
                      "'/etc/foo'"])
         (name, version, flavor) = built[0]
         name = 'test:config'

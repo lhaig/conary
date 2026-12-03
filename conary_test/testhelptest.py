@@ -207,3 +207,137 @@ class CaptureOutputTest(testhelp.TestCase):
         self.captureOutput(plain, logLevel=logging.INFO)
         self.assertEqual(seen, [logging.INFO])
         self.assertEqual(log.getVerbosity(), before)
+
+
+class LogFilterContractTest(testhelp.TestCase):
+    # Pins the LogFilter contract (see the LogFilter docstring).  Messages go
+    # through conary.lib.log so the real filter() path is exercised.
+
+    def setUp(self):
+        testhelp.TestCase.setUp(self)
+        import logging
+        from conary.lib import log
+        self._oldLevel = log.getVerbosity()
+        log.setVerbosity(logging.INFO)
+        self.addCleanup(log.setVerbosity, self._oldLevel)
+        self.addCleanup(self.logFilter.clear)
+
+    def testCompareClearsRecords(self):
+        # cooktest.py MultipleMainPackageTest.testPrep shape
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('first')
+        self.logFilter.compare(['warning: first'])
+        log.error('second')
+        self.logFilter.compare(['error: second'])
+        self.assertEqual(self.logFilter.records, [])
+
+    def testFailedCompareKeepsRecords(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('first')
+        self.assertRaises(AssertionError, self.logFilter.compare, [])
+        self.assertEqual(self.logFilter.records, ['warning: first'])
+
+    def testAddKeepsRecords(self):
+        # ConfigTest3 in packagepolicytest.py: records accumulate over
+        # add/remove cycles until compare() or clear()
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('one')
+        self.logFilter.remove()
+        self.assertEqual(self.logFilter.records[0], 'warning: one')
+        self.logFilter.add()
+        log.warning('two')
+        self.logFilter.remove()
+        self.logFilter.compare(['warning: one', 'warning: two'])
+
+    def testCompareIsUnordered(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('a')
+        log.warning('b')
+        self.logFilter.remove()
+        self.logFilter.compare(['warning: b', 'warning: a'])
+
+    def testCompareCountsMatter(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('a')
+        log.warning('a')
+        self.logFilter.remove()
+        self.assertRaises(AssertionError, self.logFilter.compare,
+                          ['warning: a'])
+        self.assertRaises(AssertionError, self.logFilter.compare,
+                          ['warning: a', 'warning: a', 'warning: a'])
+        self.assertRaises(AssertionError, self.logFilter.compare,
+                          ['warning: a', 'warning: b'])
+        self.logFilter.compare(['warning: a', 'warning: a'])
+
+    def testAllowMissing(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('a')
+        log.warning('extra')
+        self.logFilter.remove()
+        self.assertRaises(AssertionError, self.logFilter.compare,
+                          ['warning: a', 'warning: nope'], allowMissing=True)
+        self.logFilter.compare(['warning: a'], allowMissing=True)
+        self.assertEqual(self.logFilter.records, [])
+
+    def testIgnoreBeforeAddSurvivesAddAndClearDropsIt(self):
+        from conary.lib import log
+        self.logFilter.ignore('warning: noisy.*')
+        self.logFilter.add()
+        log.warning('noisy thing')
+        log.warning('real')
+        self.logFilter.remove()
+        self.assertEqual(self.logFilter.records, ['warning: real'])
+        self.logFilter.compare(['warning: real'])
+        self.logFilter.clear()
+        self.logFilter.add()
+        log.warning('noisy thing')
+        self.logFilter.remove()
+        self.logFilter.compare(['warning: noisy thing'])
+
+    def testStrIsOneRecord(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('line1\nline2')
+        self.logFilter.remove()
+        self.logFilter.compare('warning: line1\nline2')
+        self.logFilter.compare([])
+        self.assertRaises(AssertionError, self.logFilter.compare, 'warning: x')
+
+    def testEmptyCompare(self):
+        self.logFilter.compare([])
+        self.logFilter.compare('')
+        self.assertRaises(AssertionError, self.logFilter.compare, ['x'])
+
+    def testDebugAndInfoCaptured(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.info('detail')
+        self.logFilter.remove()
+        self.logFilter.compare(['+ detail'])
+
+    def testRegexpCompareUnorderedAndClears(self):
+        from conary.lib import log
+        self.logFilter.add()
+        log.warning('a 1')
+        log.warning('b 2')
+        self.logFilter.remove()
+        self.assertRaises(AssertionError, self.logFilter.regexpCompare,
+                          ['warning: a .*', 'warning: c .*'])
+        self.logFilter.regexpCompare(['warning: b \\d', 'warning: a .*'])
+        self.assertEqual(self.logFilter.records, [])
+
+    def testLogCheckUnordered(self):
+        from conary.lib import log
+
+        def emit():
+            log.warning('a')
+            log.warning('b')
+        self.logCheck(emit, (), ['warning: b', 'warning: a'])
+        self.logCheck(emit, (), ['warning: b', 'warning: a'])
+        self.logCheck(emit, (), ['warning: .', 'warning: .'], regExp=True)

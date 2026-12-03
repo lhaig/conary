@@ -101,9 +101,10 @@ def test_single_skip_exception_class():
 def test_testhelptest_cases_pass():
     """All cases of conary_test/testhelptest.py (the harness spec).
 
-    The file defines 15 collectable tests: 8 mock tests (test1-4,
+    The file defines 27 collectable tests: 8 mock tests (test1-4,
     testStaticMethods1/2, testClassMethods1/2; the task text's "12" counted
-    the helper classes) and 7 captureOutput tests (CaptureOutputTest).
+    the helper classes), 7 captureOutput tests (CaptureOutputTest) and 12
+    LogFilter contract tests (LogFilterContractTest).
     """
     env = dict(os.environ, PYTHONPATH=HARNESS + os.pathsep + ROOT)
     r = subprocess.run(
@@ -112,7 +113,7 @@ def test_testhelptest_cases_pass():
          'conary_test/testhelptest.py'],
         env=env, capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert re.search(r'^15 passed\b', r.stdout.splitlines()[-1]), r.stdout
+    assert re.search(r'^27 passed\b', r.stdout.splitlines()[-1]), r.stdout
 
 
 def test_suite_module_constructs():

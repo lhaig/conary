@@ -423,7 +423,13 @@ def test_logfilter_ignore_clear_and_regexp(tc, log):
     log.warning('real 7')
     lf.remove()
     lf.compare('warning: real 7')
+    lf.add()
+    log.warning('real 7')
+    lf.remove()
     lf.regexpCompare(['warning: real \\d+'])
+    lf.add()
+    log.warning('real 7')
+    lf.remove()
     with pytest.raises(AssertionError):
         lf.regexpCompare(['warning: real x'])
     lf.clear()
@@ -480,9 +486,12 @@ def test_logfilter_multiline_single_record(tc, log):
     lf.add()
     log.error('a\nb')
     lf.remove()
-    lf.compare('error: a\nb')
-    lf.compare(['error: a\nb'])
     assert len(lf.records) == 1
+    lf.compare('error: a\nb')
+    lf.add()
+    log.error('a\nb')
+    lf.remove()
+    lf.compare(['error: a\nb'])
 
 
 def test_logfilter_allow_missing(tc, log):
@@ -491,11 +500,11 @@ def test_logfilter_allow_missing(tc, log):
     log.warning('a')
     log.warning('extra')
     lf.remove()
-    lf.compare(('warning: a',), allowMissing=True)
     with pytest.raises(AssertionError):
         lf.compare(('warning: a',))
     with pytest.raises(AssertionError):
         lf.compare(('warning: zzz',), allowMissing=True)
+    lf.compare(('warning: a',), allowMissing=True)
 
 
 # ---- logCheck / logCheck2 ----------------------------------------------
