@@ -17,6 +17,7 @@
 
 import os
 import conary_test
+from conary_test import archhelp
 from conary_test import rephelp
 
 from conary import files, versions
@@ -29,6 +30,8 @@ class DerivedPackageTest(rephelp.RepositoryHelper):
 
     @conary_test.rpm
     def testCapsuleDerivationBasic(self):
+        # i386 RPM with ELF32 payload: flavored is: x86 only when building x86
+        archhelp.buildX86Fixtures(self, installable=True)
         pkgname = 'tmpwatch'
         # create a capsule package
         recipe = """

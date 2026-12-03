@@ -20,11 +20,11 @@ import os
 
 #test
 from testrunner.testhelp import context
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
 #conary
-from conary.build import use
 from conary.deps import deps
 from conary.lib import log
 from conary.local import database
@@ -32,12 +32,7 @@ from conary.versions import Label, VersionFromString
 
 class DepTest(rephelp.RepositoryHelper):
     def getFlavor(self):
-        if use.Arch.x86:
-            return {'flavor': 'is: x86'}
-        elif use.Arch.x86_64:
-            return {'flavor': 'is: x86_64'}
-        else:
-            raise NotImplementedError('edit test for this arch')
+        return {'flavor': archhelp.hostArch().flavor}
 
     def testDependencies(self):
         self.resetRepository()
@@ -188,26 +183,14 @@ The following dependencies would not be met after this update:
                                        self.rootDir,
                                        "libhello:runtime",
                                        depCheck = True)
-        if use.Arch.x86:
-            assert(str == """\
+        self.assertEqual(str, """\
 The following dependencies would not be met after this update:
 
   libhello:user=0-1-1 (Already installed) requires:
-    soname: ELF32/libhello.so.0(SysV x86)
+    soname: %s
   which is provided by:
     libhello:runtime=0-1-1 (Would be erased)
-""")
-        elif use.Arch.x86_64:
-            assert(str == """\
-The following dependencies would not be met after this update:
-
-  libhello:user=0-1-1 (Already installed) requires:
-    soname: ELF64/libhello.so.0(SysV x86_64)
-  which is provided by:
-    libhello:runtime=0-1-1 (Would be erased)
-""")
-        else:
-            raise NotImplementedError('modify test for this arch')
+""" % archhelp.hostArch().elfSoname('libhello.so.0'))
 
     def testUpdateTwoProvideSameDependencies(self):
         # CNY-2459 - moving from one trove providing foo:lib(1) to two

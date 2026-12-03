@@ -23,6 +23,7 @@ import re
 import os
 import tempfile
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -30,7 +31,6 @@ from conary import conarycfg, errors
 from conary.cmds import commit
 from conary import trove
 from conary import versions
-from conary.build import use
 from conary.deps import deps
 
 
@@ -65,13 +65,7 @@ class LocalCsTest(rephelp.RepositoryHelper):
         built, info = self.setup()
         OLD_TROVE_VERSION = trove.TROVE_VERSION
         OLD_TROVE_VERSION_1_1 = trove.TROVE_VERSION_1_1
-        d = {}
-        if use.Arch.x86:
-            d = { 'flavor': 'is: x86' }
-        elif use.Arch.x86_64:
-            d = { 'flavor': 'is: x86_64' }
-        else:
-            raise NotImplementedError('edit test for this arch')
+        d = { 'flavor': archhelp.hostArch().flavor }
         try:
             trove.TROVE_VERSION = 1
             trove.TROVE_VERSION_1_1 = 2

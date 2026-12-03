@@ -24,6 +24,7 @@ import sys
 from testrunner.testhelp import context
 from testutils import mock
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -1416,7 +1417,7 @@ Job 6 of 6:
         updateScriptTmpl = """
 touch %(root)s/%(package)s;
 """
-        flv = "ssl is: x86"
+        flv = "ssl is: " + archhelp.hostArch().fixtureArch
 
         updateScriptGroupDist = updateScriptTmpl % dict(root=self.rootDir,
             package = 'dist')

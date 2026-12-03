@@ -22,6 +22,7 @@ import shutil
 import tempfile
 import sys
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -855,12 +856,7 @@ class GroupTest(rephelp.RepositoryHelper):
                                                       localflags='foo')
         rc, result = self.captureOutput(self.cookTestPkg, 1)
         flavor = rc[0][0][2]
-        if use.Arch.x86:
-            flavorBase = '1#x86|'
-        elif use.Arch.x86_64:
-            flavorBase = '1#x86_64|'
-        else:
-            raise NotImplementedError('modify test for this arch')
+        flavorBase = archhelp.hostArch().frozenIs + '|'
             
         assert(flavor.freeze() == flavorBase + '5#use:readline:~test1.foo')
         #rc, result = self.captureOutput(self.cookTestPkg, 1)
@@ -906,12 +902,7 @@ class GroupTest(rephelp.RepositoryHelper):
         recipe = self.addTestPkg(1, binary=True, localflags='foo')
         rc, result = self.captureOutput(self.cookTestPkg, 1)
         flavor = rc[0][0][2]
-        if use.Arch.x86:
-            flavorBase = '1#x86|'
-        elif use.Arch.x86_64:
-            flavorBase = '1#x86_64|'
-        else:
-            raise NotImplementedError('modify test for this arch')
+        flavorBase = archhelp.hostArch().frozenIs + '|'
             
         self.addComponent('group-test:source', '1.0',
                           [('group-test.recipe', almostFlavoredGroup)])
@@ -927,28 +918,20 @@ class GroupTest(rephelp.RepositoryHelper):
              ]), groupOptions=groupOptions)
         msg = ('+ Removed duplicate flavor of group '
                'group-test[~!bootstrap,~test1.foo is: ')
-        if use.Arch.x86_64:
-            msg += 'x86_64]'
-        elif use.Arch.x86:
-            msg += 'x86]'
-        else:
-            assert(0) # better message above already; can't get here
+        msg += archhelp.hostArch().isName + ']'
 
         assert(msg in self.logFilter.records)
 
     def testArchFlavors(self):
+        archhelp.requireArch(self, 'x86', 'x86_64',
+            reason='multilib-sample.tar.bz2 holds x86 and x86_64 ELF files')
         # add an x86 version
         self.addTestPkg(1, binary=True)
         self.repos = self.openRepository()
         built, str = self.captureOutput(self.cookTestPkg, 1)
-        if use.Arch.x86:
-            assert(built[0][0][2].freeze() == '1#x86')
-            arch = 'x86'
-        elif use.Arch.x86_64:
-            assert(built[0][0][2].freeze() == '1#x86_64')
-            arch = 'x86_64'
-        else:
-            raise NotImplementedError('modify test for this arch')
+        host = archhelp.hostArch()
+        assert(built[0][0][2].freeze() == host.frozenIs)
+        arch = host.isName
         os.chdir(self.workDir)
         self.checkout("test1")
         os.chdir("test1")

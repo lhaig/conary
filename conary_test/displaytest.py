@@ -18,6 +18,7 @@
 import os
 import re
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import redirecttest
 from conary_test import rephelp
@@ -511,12 +512,13 @@ localfile {config}    1.0-1
 ''')
 
     def testFileDisplayFlavor(self):
-        self.addComponent('foo:runtime', '1', 'is:x86', 
-                          [('/foo', rephelp.RegularFile(flavor='is:x86'))])
+        fa = archhelp.hostArch().fixtureArch
+        self.addComponent('foo:runtime', '1', 'is:' + fa,
+                          [('/foo', rephelp.RegularFile(flavor='is:' + fa))])
         (rc, txt) = self.captureOutput(queryrep.displayTroves, self.cfg,
                                        ['foo:runtime'],
                                        fileFlavors=True)
-        assert(txt == '/foo[is: x86]\n')
+        assert(txt == '/foo[is: %s]\n' % fa)
 
 
     def testRedirectAndRemoveDisplay(self):

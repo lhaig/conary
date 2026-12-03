@@ -28,6 +28,7 @@ import io
 import warnings
 import time
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -36,7 +37,6 @@ from conary import conarycfg, conaryclient
 from conary import errors
 from conary import trove
 from conary import versions
-from conary.build import use
 from conary.cmds import commit
 from conary.cmds import conarycmd
 from conary.cmds import cscmd
@@ -964,12 +964,7 @@ class User(UserInfoRecipe):
         ldsoname = util.joinPaths(self.rootDir, '/etc/ld.so.conf')
         assert(util.isregular(ldsoname))
         ldsoContents = open(ldsoname).read()
-        if use.Arch.x86:
-            self.assertEqual(ldsoContents, '/lib\n/usr/lib\n')
-        elif use.Arch.x86_64:
-            self.assertEqual(ldsoContents, '/lib64\n/usr/lib64\n')
-        else:
-            raise NotImplementedError('edit test for this arch')
+        self.assertEqual(ldsoContents, archhelp.hostArch().ldsoConf)
 
     def testLdconfigNoSubRoot(self):
         'CNY-2982: no double leading / on entries'
@@ -1014,12 +1009,7 @@ class User(UserInfoRecipe):
         ldsoname = util.joinPaths(self.rootDir, '/etc/ld.so.conf')
         assert(util.isregular(ldsoname))
         ldsoContents = open(ldsoname).read()
-        if use.Arch.x86:
-            assert ldsoContents == '/lib\n/usr/lib\n'
-        elif use.Arch.x86_64:
-            assert ldsoContents == '/lib64\n/usr/lib64\n'
-        else:
-            raise NotImplementedError('edit test for this arch')
+        assert ldsoContents == archhelp.hostArch().ldsoConf
 
     def testLdconfigConfD(self):
         (built, d) = self.buildRecipe(recipes.libhelloRecipeLdConfD, "Libhello")
@@ -1035,19 +1025,10 @@ class User(UserInfoRecipe):
         assert(util.isregular(ldsoname))
         assert(util.isregular(ldsoDname))
         ldsoContents = open(ldsoname).read()
-        if use.Arch.x86:
-            assert ldsoContents == 'include /etc/ld.so.conf.d/*.conf\n/opt/foo\n/usr/lib\n'
-        elif use.Arch.x86_64:
-            assert ldsoContents == 'include /etc/ld.so.conf.d/*.conf\n/opt/foo\n/usr/lib64\n'
-        else:
-            raise NotImplementedError('edit test for this arch')
+        expectConf, expectD = archhelp.hostArch().ldsoConfD
+        assert ldsoContents == expectConf
         ldsoDContents = open(ldsoDname).read()
-        if use.Arch.x86:
-            assert ldsoDContents == '/lib\n'
-        elif use.Arch.x86_64:
-            assert ldsoDContents == '/lib64\n'
-        else:
-            raise NotImplementedError('edit test for this arch')
+        assert ldsoDContents == expectD
 
     def testErase(self):
         (built, d) = self.buildRecipe(recipes.testRecipe1, "TestRecipe1")

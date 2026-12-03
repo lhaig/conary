@@ -19,6 +19,7 @@ import sys
 import os
 
 import conary_test
+from conary_test import archhelp
 from conary_test import rephelp
 from conary.deps import deps
 from conary import versions
@@ -484,6 +485,8 @@ class TestGhost(CapsuleRecipe):
     @conary_test.rpm
     def testRPMCapsuleDeps(self):
         'make sure that rpm capsule deps are correct'
+        # i386 ELF payload: ELF deps only exist for instruction sets built
+        archhelp.buildX86Fixtures(self)
         recipestr1 = r"""
 class TestProvides(CapsuleRecipe):
     name = 'depstest'
@@ -554,6 +557,7 @@ class TestProvides(CapsuleRecipe):
     @conary_test.rpm
     def testRPMCapsuleSharedDeps(self):
         'make sure that rpm capsule deps on shared files are correct'
+        archhelp.buildX86Fixtures(self)
         recipestr1 = r"""
 class TestSharedDep(CapsuleRecipe):
     name = 'sharedfiledep'

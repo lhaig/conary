@@ -19,6 +19,7 @@ from testrunner import testhelp
 import os
 import grp, pwd
 
+from conary_test import archhelp
 from conary_test import rephelp
 from conary_test.rephelp import RegularFile as RegF
 
@@ -36,14 +37,15 @@ class SharedFileTest(rephelp.RepositoryHelper):
 
     @testhelp.context('rollback', 'fileoverlap')
     def testBasicSharedFiles(self):
+        fa = archhelp.hostArch().fixtureArch
         # these share fileId's
-        foo1 = self.addComponent('foo:runtime=1[is:x86]',
+        foo1 = self.addComponent('foo:runtime=1[is:%s]' % fa,
                                  fileContents = [ ('/foo', '1') ])
-        bar1 = self.addComponent('bar:runtime=1[is:x86]',
+        bar1 = self.addComponent('bar:runtime=1[is:%s]' % fa,
                                  fileContents = [ ('/foo', '1') ])
-        baz1 = self.addComponent('baz:runtime=1[is:x86]',
+        baz1 = self.addComponent('baz:runtime=1[is:%s]' % fa,
                                  fileContents = [ ('/foo', '1') ])
-        foo2 = self.addComponent('foo:runtime=2[is:x86]',
+        foo2 = self.addComponent('foo:runtime=2[is:%s]' % fa,
                                  fileContents = [ ('/foo', '2') ])
 
         self.updatePkg('foo:runtime=1')

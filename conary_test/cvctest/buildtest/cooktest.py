@@ -26,6 +26,7 @@ import textwrap
 
 
 #testsuite
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -250,13 +251,7 @@ EOF
             os.chdir(origDir)
             shutil.rmtree(d)
         flavor = cs.getPrimaryTroveList()[0][2].__str__()
-        if use.Arch.x86:
-            assert(flavor == \
-                        '~!builddocs is: x86(~!3dnow,i486,i586,i686,~!sse2)')
-        elif use.Arch.x86_64:
-            assert(flavor == '~!builddocs is: x86_64(~!nx)')
-        else:
-            raise NotImplementedError('modify test for this arch')
+        assert(flavor == archhelp.hostArch().cookFlavor)
         
     def testOverrides(self):
         flavorRecipe = """\
@@ -295,12 +290,8 @@ class TestRecipe1(PackageRecipe):
         # the code will fail to get here if the overrides statement doesn't 
         # run -- ChangesetFromFile will not work
         flavor = cs.getPrimaryTroveList()[0][2]
-        if use.Arch.x86:
-            assert(flavor.freeze() == '1#x86|5#use:~!builddocs:readline')
-        elif use.Arch.x86_64:
-            assert(flavor.freeze() == '1#x86_64|5#use:~!builddocs:readline')
-        else:
-            raise NotImplementedError('modify test for this arch')
+        self.assertEqual(flavor.freeze(), archhelp.hostArch().frozenIs +
+                         '|5#use:~!builddocs:readline')
         
 
     def testLoadFlavors(self):
@@ -779,12 +770,7 @@ class TestFlavoredLibDir(PackageRecipe):
         r.ExcludeDirectories(exceptions=".*")
 """
         (built, d) = self.buildRecipe(recipestr1, "TestFlavoredLibDir")
-        if use.Arch.x86:
-            assert(built[0][2].freeze() == '1#x86')
-        elif use.Arch.x86_64:
-            assert(built[0][2].freeze() == '1#x86_64')
-        else:
-            raise NotImplementedError('modify test for this arch')
+        self.assertEqual(built[0][2].freeze(), archhelp.hostArch().frozenIs)
         recipestr2 = """
 class TestFlavoredLibDir(PackageRecipe):
     name = 'foo'
@@ -1115,8 +1101,9 @@ class TestMultipleMainPackage(PackageRecipe):
         assert(len(flavors['test1'][test1v]) == 1)
         assert(len(flavors['test1-foo'][test1Foov]) == 1)
         test1f = flavors['test1'][test1v][0]
-        assert(str(test1f).find('is: x86') != -1)
-        assert(str(flavors['test1-foo'][test1Foov][0]).find('is: x86') != -1)
+        isStr = 'is: ' + archhelp.hostArch().isName
+        assert(str(test1f).find(isStr) != -1)
+        assert(str(flavors['test1-foo'][test1Foov][0]).find(isStr) != -1)
 
     def testNextVersion(self):
         origDir = os.getcwd()

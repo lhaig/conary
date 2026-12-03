@@ -23,6 +23,7 @@ import stat
 import textwrap
 
 import conary_test
+from conary_test import archhelp
 from conary_test import rephelp
 from conary_test import resources
 from conary_test.rephelp import RegularFile
@@ -1132,6 +1133,8 @@ class fooRecipe(DerivedPackageRecipe):
 
     @conary_test.rpm
     def testCapsuleDerivationFails(self):
+        # i386 RPM with ELF32 payload: flavored is: x86 only when building x86
+        archhelp.buildX86Fixtures(self)
         pkgname = "tmpwatch"
         pkgversion = "0.1"
         rpmname = 'tmpwatch-2.9.1-1.i386.rpm'

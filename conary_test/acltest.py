@@ -22,11 +22,11 @@ from urllib.parse import parse_qs
 
 from testrunner import testhelp
 from testutils import sock_utils
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test.auth_helper import AuthHelper
 
 from conary import conarycfg, versions, trove
-from conary.build import use
 from conary.deps import deps
 from conary.lib import httputils
 from conary.repository import errors, netclient
@@ -391,14 +391,12 @@ class AclTest(AuthHelper):
                                  { 'double:runtime' : full['double:runtime'] })
 
         flavor = deps.Flavor()
-        if use.Arch.x86:
-            flavor.addDep(deps.InstructionSetDependency, 
-                          deps.Dependency('x86',
-                                          [('mmx', deps.FLAG_SENSE_REQUIRED)]))
-        elif use.Arch.x86_64:
-            pass
-        else:
-            raise NotImplementedError('edit test for this arch')
+        host = archhelp.hostArch()
+        if host.aclFlags:
+            flavor.addDep(deps.InstructionSetDependency,
+                          deps.Dependency(host.isName,
+                              [(x, deps.FLAG_SENSE_REQUIRED)
+                               for x in host.aclFlags]))
         versionDict = {}.fromkeys([ versions.VersionFromString(x) for x in
                                         versionList ], [ flavor ])
         q = { 'double' : versionDict,

@@ -20,6 +20,7 @@ import os
 
 import conary_test
 from conary import trove
+from conary_test import archhelp
 from conary_test import rephelp
 
 from conary import errors, files, rpmhelper, versions
@@ -850,8 +851,7 @@ class TestPackage(CapsuleRecipe):
     @conary_test.rpm
     def testChangingSharedUpdateRPM(self):
         'CNY-3620'
-        if 'x86_64' not in str(self.cfg.buildFlavor):
-            raise testhelp.SkipTestException('Skip test on x86 arch')
+        archhelp.requireX86_64BuildFlavor(self)
         # avoid needing to flavor using names
         su1032 = self.addRPMComponent('shared-update-32:rpm=1.0',
                                       'shared-update-1.0-1.i386.rpm')

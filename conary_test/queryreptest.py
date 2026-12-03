@@ -19,6 +19,7 @@ from testrunner import testhelp
 import re
 import bz2
 import itertools
+from conary_test import archhelp
 from conary_test import rephelp
 
 from conary import conaryclient, errors
@@ -646,6 +647,7 @@ class RepQueryTest(rephelp.RepositoryHelper):
 
     def testRdiff2(self):
         # Test showing of troves with no changes
+        fa = archhelp.hostArch().fixtureArch
         req1 = 'soname: ELF32/lib/foo3(blah) trove:bar(1)'
         req2 = 'soname: ELF32/lib/foo2(blah)'
         prov1 = "trove:bar(1) trove:baz(1)"
@@ -657,23 +659,23 @@ class RepQueryTest(rephelp.RepositoryHelper):
             perms = 0o755, provides = prov2, requires = req2,
             mtime = 1176921317, tags=['tag2', 'tag1', 'tag3'])
 
-        self.addComponent('foo:run', '1', 'is:x86', [('/usr/bin/foo', rf1)])
-        self.addComponent('foo:supdoc', '1', 'is:x86', [('/usr/doc/foo1', rf2)])
+        self.addComponent('foo:run', '1', 'is:' + fa, [('/usr/bin/foo', rf1)])
+        self.addComponent('foo:supdoc', '1', 'is:' + fa, [('/usr/doc/foo1', rf2)])
         self.addCollection('foo', '1', 
-                           [(x, '1', 'is:x86') for x in [':run', ':supdoc']])
+                           [(x, '1', 'is:' + fa) for x in [':run', ':supdoc']])
         self.addComponent('bar:run', '1', [ ('/usr/bin/bar', rf1) ])
         self.addCollection('bar', '1', [':run'])
         self.addCollection('group-bar', '1', ['bar'])
 
         self.addCollection('group-foo', '1',
-                           [('foo', '1', 'is:x86'), 'group-bar'])
+                           [('foo', '1', 'is:' + fa), 'group-bar'])
 
-        self.addComponent('foo:run', '2', 'is:x86', [('/usr/bin/foo', rf1)])
-        self.addComponent('foo:doc', '2', 'is:x86', [('/usr/doc/foo1', rf2)])
+        self.addComponent('foo:run', '2', 'is:' + fa, [('/usr/bin/foo', rf1)])
+        self.addComponent('foo:doc', '2', 'is:' + fa, [('/usr/doc/foo1', rf2)])
         self.addCollection('foo', '2',
-                           [(x, '2', 'is:x86') for x in [':run', ':doc']])
+                           [(x, '2', 'is:' + fa) for x in [':run', ':doc']])
 
-        self.addCollection('group-foo', '2', [('foo', '2', 'is:x86'),
+        self.addCollection('group-foo', '2', [('foo', '2', 'is:' + fa),
                                               ('group-bar', '1', '')])
 
         troveSpec = 'group-foo=1--2'

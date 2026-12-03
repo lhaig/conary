@@ -29,6 +29,7 @@ from conary.cmds.showchangeset import displayChangeSet
 from conary import versions
 
 #test
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -121,7 +122,7 @@ testcase:runtime=1.0-1-0.1
         # want to make sure it runs.
         assert('testcase:runtime' in res)
         assert('1.0-1-0.1' in res)
-        assert('is: x86' in res)
+        assert('is: ' + archhelp.hostArch().isName in res)
 
         rc, res = self.captureOutput(displayChangeSet, None, cs, 
                                     ['testcase:runtime=1.0-1-0.1'], 

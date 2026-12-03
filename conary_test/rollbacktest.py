@@ -21,6 +21,7 @@ import shutil
 import sys
 import tempfile
 
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -28,7 +29,6 @@ from conary import conaryclient, errors, trove
 from conary.conaryclient import cml, systemmodel, update
 from conary.cmds import rollbacks
 from conary.cmds import updatecmd
-from conary.build import use
 from conary.lib import util
 from conary.local import database
 
@@ -101,12 +101,7 @@ class RollbackTest(rephelp.RepositoryHelper):
         os.mkdir(os.path.join(self.rootDir, 'etc'))
         conflictPath = os.path.join(self.rootDir, 'etc/changedconfig')
         self.writeFile(conflictPath, 'conflict')
-        if use.Arch.x86:
-            flavor = 'is: x86'
-        elif use.Arch.x86_64:
-            flavor = 'is: x86_64'
-        else:
-            raise NotImplementedError('edit test for this arch')
+        flavor = archhelp.hostArch().flavor
         errstr = ('rollback r.1 cannot be applied:\n'
                   'applying update would cause errors:\n'
                   '%s is in the way of a newly created file in '

@@ -15,7 +15,6 @@
 #
 
 
-from testrunner import testhelp
 
 import copy, os
 import sys
@@ -32,6 +31,7 @@ from conary.versions import Label
 from conary.repository import trovesource
 
 #test
+from conary_test import archhelp
 from conary_test import recipes
 from conary_test import rephelp
 
@@ -647,7 +647,11 @@ Not using:
                                              simpleSuperRecipe)])
 
         self.addCollection('simplesuper=1.0', [ ':recipe' ])
-        self.addCollection('group-super=1.0', [ 'simplesuper[]' ], flavor='is:x86' )
+        # the first group has the host's fixture arch; the second
+        # (x86 + x86_64 multilib) does not match an aarch64 host, so the
+        # lookup still has to pick the first
+        self.addCollection('group-super=1.0', [ 'simplesuper[]' ],
+                           flavor='is:' + archhelp.hostArch().fixtureArch)
         self.addCollection('group-super=1.0',  [ 'simplesuper[]' ], flavor='is:x86 x86_64' )
 
         self.addComponent('simplesuper:recipe=2.0',
@@ -836,8 +840,7 @@ Not using:
     def testLoadedTrovesWithAutoLoad(self):
         self.logFilter.add()
         repos = self.openRepository()
-        if 'x86_64' not in str(self.cfg.buildFlavor):
-            raise testhelp.SkipTestException('Skip test on x86 arch')
+        archhelp.requireX86_64BuildFlavor(self)
 
         self.cfg.autoLoadRecipes.append('other')
         

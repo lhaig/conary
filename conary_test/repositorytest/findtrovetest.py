@@ -19,6 +19,7 @@ from testrunner import testhelp
 import copy
 
 #testsuite
+from conary_test import archhelp
 from conary_test import rephelp
 
 #conary
@@ -37,6 +38,11 @@ from conary.versions import Label
 from conary.deps.deps import parseFlavor
 
 
+def _fa():
+    # arch the x86 fixtures use on this host (x86 on x86-family, else native)
+    return archhelp.hostArch().fixtureArch
+
+
 class FindTroveTest(rephelp.RepositoryHelper):
 
     def testFindTroves(self):
@@ -45,15 +51,15 @@ class FindTroveTest(rephelp.RepositoryHelper):
         self.addTestPkg(1)
 
         self.addComponent('test1:runtime', '/localhost@rpl:linux/1.0-1-1',
-                             flavor='readline is:x86')
+                             flavor='readline is:' + _fa())
         self.addComponent('test1:runtime', '/localhost@rpl:linux/1.0-1-0/branch/1',
-                             flavor='readline is:x86')
+                             flavor='readline is:' + _fa())
         self.addComponent('test1:runtime', '/localhost@rpl:linux/2.0-1-1',
-                             flavor='~!readline is:x86')
+                             flavor='~!readline is:' + _fa())
         self.addComponent('test1:runtime', '/localhost@rpl:linux/2.0-1-0/branch/1',
-                             flavor='readline is:x86')
+                             flavor='readline is:' + _fa())
         self.addComponent('test2:runtime', '/localhost@rpl:linux/1.0-1-1',
-                             flavor='ssl is:x86')
+                             flavor='ssl is:' + _fa())
         
         # test passing an invalid label as the versionStr
         oldPath = self.cfg.installLabelPath
@@ -65,9 +71,9 @@ class FindTroveTest(rephelp.RepositoryHelper):
 
         v1b = versions.VersionFromString('/localhost@rpl:linux/1.0-1-0/branch/1')
         v2b = versions.VersionFromString('/localhost@rpl:linux/2.0-1-0/branch/1')
-        rl = deps.parseFlavor('readline is:x86')
-        ssl = deps.parseFlavor('ssl is:x86')
-        norl = deps.parseFlavor('~!readline is:x86')
+        rl = deps.parseFlavor('readline is:' + _fa())
+        ssl = deps.parseFlavor('ssl is:' + _fa())
+        norl = deps.parseFlavor('~!readline is:' + _fa())
         nodeps = deps.parseFlavor('')
 
         req = {
@@ -106,7 +112,7 @@ class FindTroveTest(rephelp.RepositoryHelper):
             assert(not req[trove])
 
         # now search with a bogus primary flavor on the flavorPath
-        x86_64 = deps.parseFlavor('is:x86_64')
+        x86_64 = deps.parseFlavor('is:' + archhelp.hostArch().foreignArch)
         x86_64 = deps.overrideFlavor(self.cfg.flavor[0], x86_64)
         newFlavorPath = [x86_64] +  self.cfg.flavor + [x86_64]
 
@@ -741,7 +747,7 @@ class FindTroveTest(rephelp.RepositoryHelper):
 
     def testFindTrovesWithAffinityAndMultipleLabels(self):
         repos = self.openRepository()
-        self.addComponent('foo:runtime=1[is:x86]')
+        self.addComponent('foo:runtime=1[is:' + _fa() + ']')
         self.updatePkg('foo:runtime')
         db = self.openDatabase()
         installLabelPath = [versions.Label('localhost@rpl:branch'),
@@ -796,6 +802,9 @@ class FindTroveTest(rephelp.RepositoryHelper):
                                 affinityDatabase=db)
 
     def testFindTrovesWithFlavorPreferences2(self):
+        # x86 + x86_64 preference ordering; aarch64 has no multilib and no
+        # arch.FlavorPreferences entry
+        archhelp.requireMultilib(self)
         repos = self.openRepository()
         db = self.openDatabase()
         Flavor = deps.parseFlavor

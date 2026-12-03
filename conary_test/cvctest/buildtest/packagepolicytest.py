@@ -36,6 +36,7 @@ except ImportError:
 import conary_test
 
 from conary.lib import digestlib, log, util
+from conary_test import archhelp
 from conary_test import rephelp
 from conary_test import resources
 from conary.deps import deps
@@ -2482,8 +2483,8 @@ class TestRequires(PackageRecipe):
             recipestr, "TestRequires")
 
     def testLinuxAbiProvides(self):
-        if 'x86_64' not in str(self.cfg.buildFlavor):
-            raise testhelp.SkipTestException('Skip test on x86 arch')
+        archhelp.requireX86_64BuildFlavor(
+            self, reason='ld-x86_64-Linux-abi.so fixture')
 
         recipestr = """
 class TestRequires(PackageRecipe):
@@ -4040,6 +4041,8 @@ class TestRequires(PackageRecipe):
         self.resetRepository()
 
     def testInternalRpathWithMultipleFlags(self):
+        # ELF32 x86 fixtures (java-libverify.so)
+        built = archhelp.buildX86Fixtures(self)
 
         recipestr = """
 class TestProvidesMap(PackageRecipe):
@@ -4055,10 +4058,9 @@ class TestProvidesMap(PackageRecipe):
         trv = self.build(recipestr, "TestProvidesMap")
         repos = self.openRepository()
         found = 0
-        if use.Arch.x86_64:
-            verifySoname = 'soname: ELF32/usr/lib64/jvm/sun-java-1.5.0_07/jre/lib/i386/libverify.so(SUNWprivate_1.1 SysV x86)'
-        else:
-            verifySoname = 'soname: ELF32/usr/lib/jvm/sun-java-1.5.0_07/jre/lib/i386/libverify.so(SUNWprivate_1.1 SysV x86)'
+        verifySoname = ('soname: ELF32/usr/%s/jvm/sun-java-1.5.0_07/jre/lib/'
+                        'i386/libverify.so(SUNWprivate_1.1 SysV x86)'
+                        % built.libDir)
         for pathId, path, fileId, version, fileObj in repos.iterFilesInTrove(
             trv.getName(), trv.getVersion(), trv.getFlavor(),
             withFiles=True):
@@ -4653,10 +4655,7 @@ EOF
         assert(prov.find('file: /usr/libexec/conary') == -1)
         foundPaths = []
         found = 0
-        if use.Arch.x86_64:
-            libdir = '/usr/lib64'
-        else:
-            libdir = '/usr/lib'
+        libdir = '/usr/' + archhelp.hostArch().libDir
         for pathId, path, fileId, version, fileObj in repos.iterFilesInTrove(
             'foo:runtime', trv.getVersion(), trv.getFlavor(),
             withFiles=True):
@@ -5212,13 +5211,13 @@ class TestFlavoredLibdirs(PackageRecipe):
         r.Create('/usr/lib/foo')
 """
         trv = self.build(recipestr1, "TestFlavoredLibdirs")
-        if use.Arch.x86:
+        host = archhelp.hostArch()
+        if host.name == 'x86':
             flavor = use.Arch.getCurrentArch()._toDependency()
-        elif use.Arch.x86_64:
-            # XXX this might not be the correct behavior...
-            flavor = deps.Flavor()
         else:
-            raise NotImplementedError('edit test for this arch')
+            # XXX this might not be the correct behavior...  (x86_64 and
+            # aarch64 give the same empty flavor through the lib64 path)
+            flavor = deps.parseFlavor(host.libdirFlavor)
         assert(trv.getFlavor() == flavor)
 
     def testFlavoredLibdirsTest2(self):
@@ -6059,12 +6058,8 @@ class TestReq(PackageRecipe):
             self.logFilter.remove()
 
 
-        if use.Arch.x86_64:
-            libdir = '/usr/lib64'
-            elibdir = '/lib64'
-        else:
-            libdir = '/usr/lib'
-            elibdir = '/lib'
+        libdir = '/usr/' + archhelp.hostArch().libDir
+        elibdir = '/' + archhelp.hostArch().libDir
 
         buildOneRecipe(recipeReqTerminal)
         assert("+ EnforceStaticLibBuildRequirements: Add 'asdf:devel' to buildRequires for -lasdf (%s/libasdf.a)" %libdir in self.logFilter.records)
@@ -6166,22 +6161,15 @@ int main(void) {return printf("Hello, world."); }
         r.Requires('foo:runtime(foo)', '/asdf/foo')
         r.Requires('bar:runtime(target-%(target)s)', '/asdf/foo')
 """
-        thisArch = [x[0] for x in list(use.Arch.items()) if x[1]]
-        self.assertEqual(len(thisArch), 1)
-        thisArch = thisArch[0]
-        archMap = dict(x86=('x86', 'x86_64', '32'), x86_64=('x86 x86_64', 'x86', '64'))
-        majorArch, otherArch, bits = archMap[thisArch]
-        if otherArch == 'x86':
-            target = 'i386'
-        else:
-            target = otherArch
-        flv = 'cross is: %s target: %s' % (majorArch, otherArch)
+        host = archhelp.hostArch()
+        flv = 'cross is: %s target: %s' % (host.crossIs, host.crossOther)
+        target = host.crossTarget
         self.overrideBuildFlavor(flv)
         (built, d) = self.buildRecipe(recipestr, "Test")
 
         runtime = self.findAndGetTrove('test:runtime[%s]' % flv)
         self.assertEqual(str(runtime.getFlavor()), flv)
-        abi = "ELF%s(SysV %s)" % (bits, thisArch)
+        abi = "%s(%s)" % (host.elfClass, host.elfAbi)
         kwdict = dict(abi = abi, target = target)
         self.assertEqual(str(runtime.getRequires()), """\
 abi: %(abi)s
@@ -7208,6 +7196,8 @@ class TestUser(PackageRecipe):
                 deps.ThawDependencySet('8#group|8#grp1|8#grp2|8#grp3'))
 
     def testUserInfoFlavor(self):
+        # the info package takes its is: x86 flavor from the ELF32 fixture
+        archhelp.buildX86Fixtures(self)
         recipestr1 = r"""
 class TestUser(PackageRecipe):
     name = 'test'
@@ -7232,6 +7222,8 @@ class TestUser(PackageRecipe):
             self.assertEqual(nvf[2], flv)
 
     def testGroupInfoFlavor(self):
+        # the info package takes its is: x86 flavor from the ELF32 fixture
+        archhelp.buildX86Fixtures(self)
         recipestr1 = r"""
 class TestGroup(PackageRecipe):
     name = 'test'
