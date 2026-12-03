@@ -5,7 +5,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         python3-pyflakes python3-pycryptodomex python3-rpm python3-psycopg2 python3-webob gcc glibc-static make git openssl openssl-devel zlib-devel sqlite-devel \
         elfutils-libelf-devel which findutils diffutils file \
         cpio rpm-build patch unzip xz-lzma-compat python-unversioned-command \
-        squid cmake lzop breezy desktop-file-utils python3-setuptools libcap gcc-c++ popt-devel perl-File-Find \
+        squid cmake lzop breezy desktop-file-utils python3-setuptools libcap gcc-c++ popt-devel perl-File-Find genisoimage \
     && dnf clean all \
     && git config --system --add safe.directory '*' \
     && setcap cap_sys_chroot=ep "$(readlink -f /usr/bin/python3)"
