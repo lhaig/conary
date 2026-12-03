@@ -62,14 +62,15 @@ class TestCookWithWIMCapsule(CapsuleRecipe):
 
         ti = [ tcs.getTroveInfo() for tcs in cs.iterNewTroveList()
                if tcs.name() == 'Super-Foo:wim'][0]
+        # the wim fields are StringStreams: bytes
         self.assertEqual(ti.capsule.wim.name(),
-                             'Super Foo')
+                             b'Super Foo')
         self.assertEqual(ti.capsule.wim.version(),
-                             '1.2.3.4')
+                             b'1.2.3.4')
         self.assertEqual(ti.capsule.wim.volumeIndex(),
                              5)
         self.assertEqual(ti.capsule.wim.infoXml(),
-                             'some XML doc')
+                             b'some XML doc')
 
         self.assertEqual(pkgNames, [pkgName, pkgName +':wim'])
 
@@ -103,7 +104,7 @@ class TestCookWithWIMCapsule(CapsuleRecipe):
             if not updatePackage:
                 self.addfile(recipename)
 
-            if isinstance(filename, bytes):
+            if isinstance(filename, str):
                 filenames = [filename]
             else:
                 filenames = filename

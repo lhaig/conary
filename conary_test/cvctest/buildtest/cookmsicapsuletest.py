@@ -67,18 +67,19 @@ class TestCookWithMSICapsule(CapsuleRecipe):
 
         ti = [ tcs.getTroveInfo() for tcs in cs.iterNewTroveList()
                if tcs.name() == 'foo:msi'][0]
+        # the msi fields are StringStreams: bytes
         self.assertEqual(ti.capsule.msi.name(),
-                             fakeWinHelper.productName)
+                             fakeWinHelper.productName.encode())
         self.assertEqual(ti.capsule.msi.version(),
-                             fakeWinHelper.version)
+                             fakeWinHelper.version.encode())
         self.assertEqual(ti.capsule.msi.platform(),
-                             fakeWinHelper.platform)
+                             fakeWinHelper.platform.encode())
         self.assertEqual(ti.capsule.msi.productCode(),
-                             fakeWinHelper.productCode)
+                             fakeWinHelper.productCode.encode())
         self.assertEqual(ti.capsule.msi.upgradeCode(),
-                             fakeWinHelper.upgradeCode)
+                             fakeWinHelper.upgradeCode.encode())
         self.assertEqual(ti.capsule.msi.msiArgs(),
-                             '/q /l*v /i')
+                             b'/q /l*v /i')
 
         self.assertEqual(pkgNames, [pkgName, pkgName +':msi'])
 
@@ -112,7 +113,7 @@ class TestCookWithMSICapsule(CapsuleRecipe):
             if not updatePackage:
                 self.addfile(recipename)
 
-            if isinstance(filename, bytes):
+            if isinstance(filename, str):
                 filenames = [filename]
             else:
                 filenames = filename

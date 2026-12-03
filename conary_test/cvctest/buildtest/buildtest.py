@@ -38,6 +38,21 @@ def mockedSaveArgSet(self, real, s, *args):
     if real:
         real(self, *args)
 
+def pathFixtures(name, content, *dirs):
+    """File fixtures for a program, in each directory a lookup may find it.
+
+    The build actions look a program up with util.checkPath, which walks
+    $PATH.  On a usrmerged host (/usr/sbin -> bin, with /usr/sbin ahead of
+    /usr/bin on PATH) that returns /usr/sbin/<name>, not /usr/bin/<name>, so
+    a fixture under /usr/bin alone is never matched against the path the
+    action reports.  Provide the program where the lookup will find it too.
+    """
+    paths = ['/usr/bin/' + name] + [d + '/' + name for d in dirs]
+    found = util.checkPath(name)
+    if found and found not in paths:
+        paths.append(found)
+    return [(path, content) for path in paths]
+
 # for use in many places...
 def mockedUpdateArgs(self, s, *args):
     for arg in args:
@@ -92,8 +107,12 @@ class TestXMLCatalog2(PackageRecipe):
 """
         self.reset()
         (built, d) = self.buildRecipe(recipestr2, "TestXMLCatalog2", ignoreDeps=True)
-        for p in built:
-            self.updatePkg(self.workDir, p[0], p[1])
+        # test:runtime requires test:config, so install the components in
+        # one job.  Installing them one at a time in the order cook returns
+        # them only worked when test:config came first (a Py2 dict-order
+        # accident); the failed update is silent without raiseError.
+        self.updatePkg(self.workDir, [ x[0] for x in built ],
+                       raiseError=True)
 
         # There's not really a good way to test to see if this file 
         # was created correctly, so we just test to see if an 
@@ -902,7 +921,7 @@ echo "$0: line 2000: foo: command not found"
         b = bz2.BZ2Decompressor()
         buildLog = b.decompress(fileObj.read())
         self.assertFalse( \
-                "warning: Suggested buildRequires additions: ['foo:runtime']" \
+                b"warning: Suggested buildRequires additions: ['foo:runtime']" \
                 not in buildLog)
 
         # finally repeat with foo installed, not just in repository
@@ -1200,29 +1219,29 @@ class TestReplace(PackageRecipe):
         # test all the init-time failures in the recipe
         try:
             r.Replace('a')
-        except TypeError, err:
+        except TypeError as err:
             if err.args[0].endswith('not enough arguments'):
                 r.Create('/asdf/passed1')
         try:
             r.Replace('a', 'b')
-        except TypeError, err:
+        except TypeError as err:
             if err.args[0].endswith('not enough arguments: no file glob supplied'):
                 r.Create('/asdf/passed2')
         try:
             r.Replace('a', 'b', 'foo', lines=(0,30))
-        except RuntimeError, err:
+        except RuntimeError as err:
             if err.args[0].endswith('Replace() line indices start at 1, like sed'):
                 r.Create('/asdf/passed3')
         try:
             r.Replace('a', '\1', 'foo')
-        except TypeError, msg:
+        except TypeError as msg:
             if msg.args[0].find(
                         'Illegal octal character in substitution string') != -1:
                 r.Create('/asdf/passed4')
 
         try:
             r.Replace('aa', 'bb', '')
-        except TypeError, msg:
+        except TypeError as msg:
             if msg.args[0].find(
                         'empty file path specified to Replace') != -1:
                 r.Create('/asdf/passed5')
@@ -1422,10 +1441,9 @@ Categories=Presentation;Java;
         r.Desktopfile('foo.desktop')
         r.Create('%(datadir)s/foo/foo.png')
 """
-        self.addComponent("desktop-file-utils:runtime", "1", fileContents = [
-            ("/usr/bin/desktop-file-validate", "somecontent"),
-            ("/usr/bin/desktop-file-install", "someothercontent")
-        ])
+        self.addComponent("desktop-file-utils:runtime", "1", fileContents =
+            pathFixtures("desktop-file-validate", "somecontent") +
+            pathFixtures("desktop-file-install", "someothercontent"))
         reportedBuildReqs = set()
         self.mock(packagepolicy.reportMissingBuildRequires, 'updateArgs',
                   lambda *args:
@@ -1833,13 +1851,12 @@ class FIFO(PackageRecipe):
 class TestReportMissingBuildReqs(rephelp.RepositoryHelper):
     def testActionSuggestsBuildReqs(self):
         # First, add a trove that provides make
-        self.addComponent("fakemake:runtime", "1", fileContents = [
-            ("/usr/bin/make", "somecontent")])
+        self.addComponent("fakemake:runtime", "1", fileContents =
+            pathFixtures("make", "somecontent"))
         self.updatePkg(self.rootDir, ["fakemake:runtime"])
         # test for Run; work whether usrmove applied or not
-        self.addComponent("true:runtime", "2", fileContents = [
-            ("/bin/true", "#!/bin/sh\nexit 0"),
-            ("/usr/bin/true", "#!/bin/sh\nexit 0") ])
+        self.addComponent("true:runtime", "2", fileContents =
+            pathFixtures("true", "#!/bin/sh\nexit 0", "/bin"))
         self.updatePkg(self.rootDir, ["true:runtime"])
         recipestr = """
 class ActionSuggests(PackageRecipe):

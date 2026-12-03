@@ -571,7 +571,7 @@ class DerivedPackageTest(rephelp.RepositoryHelper):
                                             ] )
 
         runtimeTrv = self.buildDerivation('foo', srcVersion,
-               "r.Create('/bin/new', mode = 07555)", returnTrove = ':runtime' )
+               "r.Create('/bin/new', mode = 0o7555)", returnTrove = ':runtime' )
 
         fileInfo = self.getFiles(runtimeTrv)
 
@@ -924,7 +924,7 @@ class TestMultiPackage(DerivedPackageRecipe):
 
     def testFlavorUnmodifiedFile(self):
         # CNY-1954
-        socont = open(os.path.join(resources.get_archive(), 'java-libjava.so')).read()
+        socont = open(os.path.join(resources.get_archive(), 'java-libjava.so'), 'rb').read()
         self.cfg.buildFlavor = deps.parseFlavor('is: x86_64')
         repos = self.openRepository()
         flv = deps.parseFlavor('')

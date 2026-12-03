@@ -1548,7 +1548,8 @@ class SimpleFactory(Factory):
 
         clearBuildRequires()
         f = self.openSourceFile('VERSION')
-        readVersion = f.read()[:-1]
+        # source files are opened as binary payloads: bytes
+        readVersion = f.read()[:-1].decode('utf-8')
         f.close()
 
         class RealRecipe(PackageRecipe):

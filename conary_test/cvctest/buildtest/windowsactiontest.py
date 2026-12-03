@@ -117,11 +117,12 @@ class WindowsAppTest(CapsuleRecipe):
 
         trv = repos.getTrove(*spec[0])
 
-        self.assertEqual(trv.troveInfo.capsule.msi.name(), 'WindowsAppTest')
-        self.assertEqual(trv.troveInfo.capsule.msi.platform(), '')
-        self.assertEqual(trv.troveInfo.capsule.msi.version(), '1.2.3.4')
-        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), 'FIXME')
-        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), 'FIXME')
+        # the msi fields are StringStreams: bytes
+        self.assertEqual(trv.troveInfo.capsule.msi.name(), b'WindowsAppTest')
+        self.assertEqual(trv.troveInfo.capsule.msi.platform(), b'')
+        self.assertEqual(trv.troveInfo.capsule.msi.version(), b'1.2.3.4')
+        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), b'FIXME')
+        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), b'FIXME')
 
     def testGetUpgradeCode(self):
         def mockBuildMSI(version, upCode=None):
@@ -186,11 +187,12 @@ class WindowsAppTest(CapsuleRecipe):
 
         trv = repos.getTrove(*spec[0])
 
-        self.assertEqual(trv.troveInfo.capsule.msi.name(), 'WindowsAppTest')
-        self.assertEqual(trv.troveInfo.capsule.msi.platform(), '')
-        self.assertEqual(trv.troveInfo.capsule.msi.version(), '1.2.3.5')
-        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), 'FIXME')
-        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), '12345')
+        # the msi fields are StringStreams: bytes
+        self.assertEqual(trv.troveInfo.capsule.msi.name(), b'WindowsAppTest')
+        self.assertEqual(trv.troveInfo.capsule.msi.platform(), b'')
+        self.assertEqual(trv.troveInfo.capsule.msi.version(), b'1.2.3.5')
+        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), b'FIXME')
+        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), b'12345')
 
     def testPersistingComponentInformation(self):
         def mockBuildMSI(version, components=None):
@@ -313,12 +315,13 @@ class WindowsAppTest(CapsuleRecipe):
 
         trv = repos.getTrove(*spec[0])
 
-        self.assertEqual(trv.troveInfo.capsule.msi.name(), 'WindowsAppTest')
-        self.assertEqual(trv.troveInfo.capsule.msi.platform(), '')
-        self.assertEqual(trv.troveInfo.capsule.msi.version(), '1.2.3.4')
-        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), 'foo')
-        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), 'bar')
-        self.assertEqual(trv.troveInfo.capsule.msi.msiArgs(), '/q /l*v /i')
+        # the msi fields are StringStreams: bytes
+        self.assertEqual(trv.troveInfo.capsule.msi.name(), b'WindowsAppTest')
+        self.assertEqual(trv.troveInfo.capsule.msi.platform(), b'')
+        self.assertEqual(trv.troveInfo.capsule.msi.version(), b'1.2.3.4')
+        self.assertEqual(trv.troveInfo.capsule.msi.productCode(), b'foo')
+        self.assertEqual(trv.troveInfo.capsule.msi.upgradeCode(), b'bar')
+        self.assertEqual(trv.troveInfo.capsule.msi.msiArgs(), b'/q /l*v /i')
 
     def testBasics(self):
         raise testhelp.SkipTestException('need to mock out the windows build service')

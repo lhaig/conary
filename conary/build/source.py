@@ -233,7 +233,7 @@ class _Source(_AnySource):
                 nsources.append(baseUrl)
             s = digestlib.sha1()
             for src in nsources:
-                s.update(src)
+                s.update(sha1helper.toBytes(src))
             multiurlMapName = s.hexdigest()
 
             multiurlMap = recipe.multiurlMap

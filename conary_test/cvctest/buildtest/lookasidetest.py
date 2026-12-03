@@ -289,8 +289,9 @@ class RefreshTest(PackageRecipe):
             def fakeOpen(od, req, *args, **kw):
                 self.req = req
                 import io
-                s = 'baz file contents'
-                r = io.StringIO(s)
+                s = b'baz file contents'
+                # a network response body is bytes
+                r = io.BytesIO(s)
                 r.headers = {'contentLength': len(s)}
                 return r
 
@@ -438,7 +439,11 @@ class SourceGoesAwayTest(PackageRecipe):
                 pass
 
             def do_GET(self):
-                open(self.requestLog, "a").write(self.path + '\n')
+                # http.server (3.12+) collapses a leading '//' in self.path
+                # to '/'; log the path conary actually sent (same approach as
+                # getRequester below)
+                path = self.raw_requestline.split()[1].decode('ascii')
+                open(self.requestLog, "a").write(path + '\n')
                 if not self.path.endswith('.tar.gz'):
                     self.send_response(404)
                     self.end_headers()
@@ -580,7 +585,7 @@ class ArchiveTest(PackageRecipe):
                 pass
 
             def do_GET(self):
-                response = 'Hello, world!'
+                response = b'Hello, world!'
                 self.send_response(200)
                 self.send_header("Content-type", "text/unknown")
                 self.send_header("Content-Length", len(response))
@@ -686,7 +691,7 @@ def cookieRequester():
                 self.end_headers()
             else:
                 self.send_response(200)
-                response = 'Hello, world!\n'
+                response = b'Hello, world!\n'
                 self.send_header('Content-type', 'text/unknown')
                 self.send_header('Content-Length', len(response))
                 self.end_headers()
@@ -708,14 +713,14 @@ def authRequester():
                 # user:pass
                 if self.headers['Authorization'] == 'Basic dXNlcjpwYXNz':
                     self.send_response(200)
-                    response = 'Hello, world!\n'
+                    response = b'Hello, world!\n'
                     self.send_header('Content-type', 'text/unknown')
                     self.send_header('Content-Length', len(response))
                     self.end_headers()
                     self.wfile.write(response)
                 elif self.headers['Authorization'] == 'Basic dXNlcjo=':
                     self.send_response(200)
-                    response = 'Hello, world 2!\n'
+                    response = b'Hello, world 2!\n'
                     self.send_header('Content-type', 'text/unknown')
                     self.send_header('Content-Length', len(response))
                     self.end_headers()

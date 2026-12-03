@@ -168,6 +168,12 @@ class Macros(dict):
         for key in self.__iter__():
             yield (key, self[key])
 
+    def items(self):
+        # Py2 code called iteritems(); 2to3 renamed those calls to items(),
+        # which for a dict subclass reads the raw dict (no shadowed parents,
+        # and the _Macros* internals)
+        return list(self.iteritems())
+
     def itermacros(self):
         for key in self.__iter__():
             yield (key, self._get(key))

@@ -1395,7 +1395,7 @@ class TestSource(PackageRecipe):
                 slf.send_header("Content-Type", contentType)
                 slf.send_header("Content-Length", fileSize)
                 slf.end_headers()
-                util.copyStream(open(archpath), slf.wfile)
+                util.copyStream(open(archpath, 'rb'), slf.wfile)
 
         hs = rephelp.HTTPServerController(FileHandler)
         return hs
@@ -1616,14 +1616,14 @@ class Foo(PackageRecipe):
                 [('foo.recipe', recipeStr),
                 ('foo', 'wrong stuff'),
                 ('foo-1.0-1.src.rpm', open(os.path.join(resources.get_archive(),
-                                        'foo-1.0-1.src.rpm')).read())])
+                                        'foo-1.0-1.src.rpm'), 'rb').read())])
         client = self.getConaryClient()
         repos = client.getRepos()
         built, csf = self.cookItem(repos, self.cfg, 'foo')
         nvf = built[0]
         nvf = repos.findTrove(None, nvf)[0]
         fileDict = client.getFilesFromTrove(*nvf)
-        self.assertNotEqual(fileDict['/bar/foo'].read(), 'wrong stuff')
+        self.assertNotEqual(fileDict['/bar/foo'].read(), b'wrong stuff')
         rpmLookaside = open(os.path.join(self.cfg.lookaside,
                 '=RPM_CONTENTS=', 'foo', 'foo-1.0-1.src.rpm', 'foo')).read()
         self.assertEqual(rpmLookaside, '')
@@ -1653,20 +1653,20 @@ class Foo(PackageRecipe):
                 [('foo.recipe', recipeStr),
                 ('foo', 'wrong stuff'),
                 ('foo-1.0-1.src.rpm', open(os.path.join(resources.get_archive(),
-                                        'foo-1.0-1.src.rpm')).read())])
+                                        'foo-1.0-1.src.rpm'), 'rb').read())])
         client = self.getConaryClient()
         repos = client.getRepos()
         built, csf = self.cookItem(repos, self.cfg, 'foo')
         nvf = built[0]
         nvf = repos.findTrove(None, nvf)[0]
         fileDict = client.getFilesFromTrove(*nvf)
-        self.assertNotEqual(fileDict['/bar/foo'].read(), 'wrong stuff')
+        self.assertNotEqual(fileDict['/bar/foo'].read(), b'wrong stuff')
         rpmLookaside = open(os.path.join(self.cfg.lookaside,
                 '=RPM_CONTENTS=', 'foo', 'foo-1.0-1.src.rpm', 'foo')).read()
         self.assertEqual(rpmLookaside, '')
         fooLookasidePath = os.path.join(self.cfg.lookaside,'foo', 'foo')
         self.assertEqual(open(fooLookasidePath).read(), 'wrong stuff')
-        self.assertEqual(fileDict['/baz/foo'].read(), 'wrong stuff')
+        self.assertEqual(fileDict['/baz/foo'].read(), b'wrong stuff')
 
     @testhelp.context('CNY-2627')
     def testRpmLookaside3(self):
@@ -1690,9 +1690,9 @@ class Foo(PackageRecipe):
                 [('foo.recipe', recipeStr),
                 ('foo.spec', 'wrong stuff'),
                 ('foo-1.0-1.src.rpm', open(os.path.join(resources.get_archive(),
-                                        'foo-1.0-1.src.rpm')).read()),
+                                        'foo-1.0-1.src.rpm'), 'rb').read()),
                 ('foo-1.0-2.src.rpm', open(os.path.join(resources.get_archive(),
-                                        'foo-1.0-2.src.rpm')).read())])
+                                        'foo-1.0-2.src.rpm'), 'rb').read())])
         client = self.getConaryClient()
         repos = client.getRepos()
         built, csf = self.cookItem(repos, self.cfg, 'foo')
@@ -1700,8 +1700,8 @@ class Foo(PackageRecipe):
         nvf = repos.findTrove(None, nvf)[0]
         fileDict = client.getFilesFromTrove(*nvf)
         # prove each specfile has distinct contents.
-        self.assertTrue('Release: 1' in fileDict['/1/foo.spec'].read())
-        self.assertTrue('Release: 2' in fileDict['/2/foo.spec'].read())
+        self.assertTrue(b'Release: 1' in fileDict['/1/foo.spec'].read())
+        self.assertTrue(b'Release: 2' in fileDict['/2/foo.spec'].read())
         self.assertEqual(set(fileDict.keys()),
                 set(['/1/foo.spec', '/2/foo.spec']))
 
@@ -1722,7 +1722,7 @@ class Foo(PackageRecipe):
                 [('foo.recipe', recipeStr),
                 ('foo', 'wrong stuff'),
                 ('foo-1.0-1.src.rpm', open(os.path.join(resources.get_archive(),
-                                        'foo-1.0-1.src.rpm')).read())])
+                                        'foo-1.0-1.src.rpm'), 'rb').read())])
         client = self.getConaryClient()
         repos = client.getRepos()
         err = self.assertRaises(IOError, self.cookItem, repos, self.cfg, 'foo')

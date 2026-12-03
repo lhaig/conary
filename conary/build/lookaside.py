@@ -637,7 +637,9 @@ class HTTPBasicAuthHandler(urllib.request.BaseHandler):
 
     def http_request(self, request):
         if 'Authorization' not in request.headers:
-            request.headers['Authorization'] = 'Basic ' + base64.b64encode(
-                    '%s:%s' % (self.user, self.passwd))
+            creds = (sha1helper.toBytes(self.user) + b':' +
+                     sha1helper.toBytes(self.passwd))
+            request.headers['Authorization'] = (
+                    'Basic ' + base64.b64encode(creds).decode('ascii'))
         return request
     https_request = http_request

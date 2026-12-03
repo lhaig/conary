@@ -1988,24 +1988,14 @@ class GroupConflicts(GroupRecipe):
             self.build(groupConflicts, 'GroupConflicts')
             assert(0)
         except errors.GroupPathConflicts as err:
+            # The report order is chosen: GroupPathConflicts sorts groups,
+            # conflict sets and troves by name (conary/build/errors.py).  The
+            # Py2 expectation listed them in dict order, which was hash order.
             self.assertEqual(str(err), '''\
 
 The following troves in the following groups have conflicts:
 
 group-dist:
-  The following 3 troves share 1 conflicting paths:
-
-    Troves:
-     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
-       (Added directly)
-     bar:runtime=/localhost@rpl:linux/1.0-1-1[]
-       (Added directly)
-     baz:runtime=/localhost@rpl:linux/1.0-1-1[]
-       (Added directly)
-
-    Conflicting Files:
-      /usr/bin/foo
-
   The following 2 troves share 21 conflicting paths:
 
     Troves:
@@ -2027,6 +2017,19 @@ group-dist:
       /usr/bin/baz16
       /usr/bin/baz17
       ... (11 more)
+
+  The following 3 troves share 1 conflicting paths:
+
+    Troves:
+     bar:runtime=/localhost@rpl:linux/1.0-1-1[]
+       (Added directly)
+     baz:runtime=/localhost@rpl:linux/1.0-1-1[]
+       (Added directly)
+     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
+       (Added directly)
+
+    Conflicting Files:
+      /usr/bin/foo
 ''')
 
     def testPathConflictExceptions(self):
@@ -2116,6 +2119,9 @@ class GroupConflicts(GroupRecipe):
             self.build(groupConflicts2, 'GroupConflicts')
             assert(0)
         except errors.GroupPathConflicts as err:
+            # The report order is chosen: GroupPathConflicts sorts groups,
+            # conflict sets and troves by name (conary/build/errors.py).  The
+            # Py2 expectation listed them in dict order, which was hash order.
             self.assertEqual(str(err), '''\
 
 The following troves in the following groups have conflicts:
@@ -2124,11 +2130,11 @@ group-dist:
   The following 3 troves share 1 conflicting paths:
 
     Troves:
-     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
-       (Added directly)
      bar:runtime=/localhost@rpl:linux/1.0-1-1[]
        (Added directly)
      baz:runtime=/localhost@rpl:linux/1.0-1-1[]
+       (Added directly)
+     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
        (Added directly)
 
     Conflicting Files:
@@ -2153,6 +2159,7 @@ class GroupConflicts(GroupRecipe):
             self.build(groupConflicts3, 'GroupConflicts')
             assert(0)
         except errors.GroupPathConflicts as err:
+            # sorted by name, as above (the Py2 order here was hash order)
             self.assertEqual(str(err), '''\
 
 The following troves in the following groups have conflicts:
@@ -2161,9 +2168,9 @@ group-dist:
   The following 2 troves share 1 conflicting paths:
 
     Troves:
-     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
-       (Added directly)
      bar:runtime=/localhost@rpl:linux/1.0-1-1[]
+       (Added directly)
+     foo:runtime=/localhost@rpl:linux/1.0-1-1[]
        (Added directly)
 
     Conflicting Files:
@@ -2224,7 +2231,8 @@ class GroupConflicts(GroupRecipe):
 
         grp = self.build(groupConflicts5, 'GroupConflicts')
         assert [ x for x in grp.iterTroveList(weakRefs = True) ], 'there must be weakrefs'
-        assert sorted([x for x in grp.troveInfo.pathConflicts]) == [
+        # the collection's items are bytes (StringStream); paths are str
+        assert sorted([os.fsdecode(x) for x in grp.troveInfo.pathConflicts]) == [
             '/usr/bin/baz', '/usr/bin/baz0', '/usr/bin/baz1',
             '/usr/bin/baz10', '/usr/bin/baz11', '/usr/bin/baz12',
             '/usr/bin/baz13', '/usr/bin/baz14', '/usr/bin/baz15',
@@ -2980,18 +2988,19 @@ class basicGroup(GroupRecipe):
     @testhelp.context('trovescripts')
     def testGroupScripts(self):
         def _checkGroupBasic(trv, compatClass = 1):
-            assert(trv.troveInfo.scripts.preUpdate.script() == 'prescript')
-            assert(trv.troveInfo.scripts.postInstall.script() == 'postscript')
-            assert(trv.troveInfo.scripts.postUpdate.script() == 'postupscript')
+            # TroveScript.script is a StringStream: its value is bytes
+            assert(trv.troveInfo.scripts.preUpdate.script() == b'prescript')
+            assert(trv.troveInfo.scripts.postInstall.script() == b'postscript')
+            assert(trv.troveInfo.scripts.postUpdate.script() == b'postupscript')
             assert(trv.troveInfo.scripts.postRollback.script() ==
-                                                            'postrollback')
+                                                            b'postrollback')
             assert(trv.getCompatibilityClass() == compatClass)
 
         def _checkGroupFoo(trv):
             assert(trv.troveInfo.scripts.preUpdate.script() ==
-                            'prescript-other')
+                            b'prescript-other')
             assert(trv.troveInfo.scripts.postInstall.script() ==
-                            'postscript-other')
+                            b'postscript-other')
             assert(not trv.troveInfo.scripts.postRollback.script())
             assert(trv.getCompatibilityClass() == 0)
 
@@ -3032,11 +3041,11 @@ class basicGroup(GroupRecipe):
         groupsBuilt = [ (x[0], VFS(x[1]), x[2]) for x in sorted(groupsBuilt) ]
         grp, grpFoo = repos.getTroves(groupsBuilt)
         _checkGroupBasic(grp)
-        assert(grp.troveInfo.scripts.preUpdate.script() == 'prescript')
-        assert(grp.troveInfo.scripts.postInstall.script() == 'postscript')
-        assert(grp.troveInfo.scripts.postUpdate.script() == 'postupscript')
-        assert(grp.troveInfo.scripts.preRollback.script() == 'prerollback')
-        assert(grp.troveInfo.scripts.postRollback.script() == 'postrollback')
+        assert(grp.troveInfo.scripts.preUpdate.script() == b'prescript')
+        assert(grp.troveInfo.scripts.postInstall.script() == b'postscript')
+        assert(grp.troveInfo.scripts.postUpdate.script() == b'postupscript')
+        assert(grp.troveInfo.scripts.preRollback.script() == b'prerollback')
+        assert(grp.troveInfo.scripts.postRollback.script() == b'postrollback')
         assert(grp.getCompatibilityClass() == 1)
 
         grpFoo = repos.getTrove('group-other', grp.getVersion(),
@@ -3308,11 +3317,11 @@ class copiedGroup(GroupRecipe):
         grpBasic = self.openRepository().getTrove('group-basic',
                         grp.getVersion(), grp.getFlavor() )
         assert(grpBasic.getCompatibilityClass() == 3)
-        assert(grpBasic.troveInfo.scripts.postRollback.script() == '')
+        assert(grpBasic.troveInfo.scripts.postRollback.script() == b'')
         grpFoo = self.openRepository().getTrove('group-other',
                         grp.getVersion(), grp.getFlavor() )
         assert(grpFoo.getCompatibilityClass() == 7)
-        assert(grpFoo.troveInfo.scripts.postRollback.script() == '')
+        assert(grpFoo.troveInfo.scripts.postRollback.script() == b'')
 
         # test default group handling
         groupText = """

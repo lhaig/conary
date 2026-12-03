@@ -386,6 +386,15 @@ class FooRecipe(PackageRecipe):
                                    db = db, branch = branch)
         assert(loader.module.TestRecipe2.version == '4.0')
 
+    @staticmethod
+    def dropCarets(text):
+        # Python 3.13+ tracebacks mark the failing expression with a line of
+        # ^ (and ~) characters under the source line; 3.12 and earlier do
+        # not print them.  Only lines made up solely of those characters
+        # are dropped; file/line headers and the exception line stay exact.
+        return ''.join(x for x in text.splitlines(True)
+                       if x.strip(' ^~\r\n') or not x.strip())
+
     def testLoadRecipeFails(self):
         brokenRecipe = """\
 class TestRecipe1(PackageRecipe):
@@ -402,7 +411,7 @@ class TestRecipe1(PackageRecipe):
         except Exception as err:
             assert('''Error in recipe file "testcase.recipe":
  Traceback (most recent call last):''' in str(err))
-            assert(str(err).endswith('''\
+            assert(self.dropCarets(str(err)).endswith('''\
     a = bb # unknown variable
 NameError: name \'bb\' is not defined
 '''))
@@ -457,22 +466,27 @@ class Foo(PackageRecipe):
             loadrecipe.RecipeLoader(self.workDir + '/testcase.recipe', self.cfg,
                                     repos=None)
         except Exception as err:
-            if sys.version_info >= (2, 5):
-                topModule = "<module>"
+            topModule = "<module>"
+            # Python 3.13+ prints a multi-line statement (here the whole
+            # class body, at the module-level frame) as its first line, an
+            # elision marker and its last line.  Python 3.12 prints only the
+            # first line.  Only that block differs; headers stay exact.
+            if sys.version_info >= (3, 13):
+                elided = "\n    ...<4 lines>...\n            pass\n"
             else:
-                topModule = "?"
-            self.assertEqual(str(err), '''\
+                elided = "\n"
+            self.assertEqual(self.dropCarets(str(err)), '''\
 unable to load recipe file %s/testcase.recipe:
 Error in recipe file "testcase.recipe", line 1:
  unable to load recipe file %s/foo.recipe:
 Error in recipe file "foo.recipe":
  Traceback (most recent call last):
   File "%s/foo.recipe", line 1, in %s
-    class Foo(PackageRecipe):
-  File "%s/foo.recipe", line 4, in Foo
+    class Foo(PackageRecipe):%s  File "%s/foo.recipe", line 4, in Foo
     a = b # nameerror
 NameError: name 'b' is not defined
-''' % (self.workDir, self.workDir, self.workDir, topModule, self.workDir))
+''' % (self.workDir, self.workDir, self.workDir, topModule, elided,
+               self.workDir))
         else:
             self.fail("Expected exception")
 
@@ -754,7 +768,11 @@ Not using:
         a1 = addRecipe('a', '1.0', [])
         b1 = addRecipe('b', '1.0', [])
 
-        trv = self.addCollection('group-test=1.0', [ 'a', 'b' ])
+        # The premise is that the group lists b before a, so the loader's
+        # a-then-b order below comes from its name/version sort and not from
+        # the group's own order.  Python 2 listed them b, a by dict hash
+        # order; a Py3 dict keeps insertion order, so list them b, a here.
+        trv = self.addCollection('group-test=1.0', [ 'b', 'a' ])
         assert([ x[0] for x in trv.iterTroveList(strongRefs = True) ]
                     == [ 'b', 'a' ])
 

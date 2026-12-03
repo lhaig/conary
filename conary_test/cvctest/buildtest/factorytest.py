@@ -218,7 +218,7 @@ class FooRecipe(FactoryRecipeClass):
         fileInfo, fileObj = ccs.getFileContents(fileId, pathId)
         decomp = bz2.BZ2Decompressor()
         data = decomp.decompress(fileObj.f.read())
-        self.assertFalse("+ Processing" not in data,
+        self.assertFalse(b"+ Processing" not in data,
                 "build log data appears to be incomplete")
 
     def testCookFromNewPackage(self):

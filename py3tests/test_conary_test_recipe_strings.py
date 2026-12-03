@@ -43,6 +43,22 @@ def looks_like_recipe(text):
     return 'class ' in text and 'def setup' in text
 
 
+# A bare setup() statement, such as the "r.Create('/a', mode=0755)" a test
+# hands to a helper that wraps it in a recipe.  looks_like_recipe misses it
+# because it holds no class or def.
+_FRAGMENT = re.compile(r'^\s*r\.[A-Z]\w*\(')
+
+
+def looks_like_fragment(text):
+    """A complete one-statement fragment.
+
+    Pieces that are continued elsewhere (an open paren, a here-document)
+    are not parseable alone and are left to the recipes that embed them.
+    """
+    return (bool(_FRAGMENT.match(text)) and text.count('(') == text.count(')')
+            and "'''" not in text and '\n' not in text.strip())
+
+
 def _substitute(text):
     return _PCT.sub(
         lambda m: '%' if m.group(0) == '%%' else _PLACEHOLDER, text)
@@ -56,12 +72,36 @@ def _parse(text):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         try:
-            ast.parse(text)
+            tree = ast.parse(text)
         except (SyntaxError, ValueError) as err:
+            return err
+        err = _bare_tuple_except(tree, text)
+        if err is not None:
             return err
     for w in caught:
         if issubclass(w.category, SyntaxWarning):
             return w
+    return None
+
+
+def _bare_tuple_except(tree, text):
+    """A SyntaxError for an unparenthesised ``except X, y:`` handler.
+
+    On Python 3.14+ (PEP 758) the Py2 spelling ``except TypeError, err:``
+    parses, as a handler for the tuple (TypeError, err), so ast.parse no
+    longer rejects it.  The recipe then dies with a NameError for ``err``
+    when it runs.  A parenthesised tuple is the only spelling that is
+    right on every version.
+    """
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.ExceptHandler)
+                and isinstance(node.type, ast.Tuple)):
+            segment = ast.get_source_segment(text, node.type) or ''
+            if not segment.startswith('('):
+                return SyntaxError(
+                    "multiple exception types must be parenthesized "
+                    "(Py2 'except X, y')",
+                    ('<recipe>', node.lineno, node.col_offset, None))
     return None
 
 
@@ -334,6 +374,45 @@ def scan(root=None):
     return failures, used, count
 
 
+def scan_fragments(root=None):
+    """Return (failures, count) for bare ``r.Action(...)`` string constants."""
+    failures = []
+    count = 0
+    for path, source in _sources(root):
+        rel = os.path.relpath(path, ROOT)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            try:
+                tree = ast.parse(source, path)
+            except SyntaxError:
+                continue    # reported by scan()
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                    and looks_like_fragment(node.value)):
+                count += 1
+                res = check_recipe_text(node.value)
+                if res is not None:
+                    failures.append('%s:%d %s' % (rel, node.lineno, res[1]))
+    return failures, count
+
+
+def test_embedded_recipe_fragments_parse_on_python3():
+    failures, count = scan_fragments()
+    assert count > 20, 'scan found only %d fragments' % count
+    assert failures == [], '\n' + '\n'.join(failures)
+
+
+def test_fragment_scan_finds_a_planted_octal(tmp_path):
+    (tmp_path / 'planted.py').write_text(
+        "x = build('foo', \"r.Create('/bin/new', mode = 07555)\")\n"
+        "y = build('foo', \"r.Create('/bin/new', mode = 0o755)\")\n"
+        "z = build('foo', 'not r.Create(1)')\n")
+    failures, count = scan_fragments(str(tmp_path))
+    assert count == 2
+    assert len(failures) == 1 and failures[0].startswith(
+        os.path.relpath(str(tmp_path / 'planted.py'), ROOT))
+
+
 def test_embedded_recipes_parse_on_python3():
     failures, _used, count = scan()
     assert count > 900, 'scan found only %d candidate strings' % count
@@ -365,6 +444,21 @@ class Foo(PackageRecipe):
     ("        r.Create('/foo/%d' % 1)", True),
 ])
 def test_check_recipe_text(body, ok):
+    res = check_recipe_text(RECIPE % body)
+    assert (res is None) == ok, res
+
+
+@pytest.mark.parametrize('handler, ok', [
+    ('except TypeError, err:', False),
+    ('except (TypeError, ValueError):', True),
+    ('except (TypeError, ValueError) as err:', True),
+    ('except TypeError as err:', True),
+    ('except TypeError:', True),
+    ('except TypeError, ValueError:', False),
+])
+def test_py2_except_comma_is_rejected(handler, ok):
+    body = ("        try:\n            r.Create('/a')\n"
+            "        %s\n            pass" % handler)
     res = check_recipe_text(RECIPE % body)
     assert (res is None) == ok, res
 
