@@ -962,3 +962,17 @@ PATTERN: py3-port - A Py2 subclass inheriting set() from StringsStream sorted; a
 PATTERN: tooling - Under pytest capture sys.stdout/stderr are not fds 1/2; conary build log output bypassed the pty.
 PATTERN: testing - testharness LogFilter is a reconstruction; tests disagreeing with its add/compare semantics are evidence about the harness.
 PATTERN: arch - conary/lib/elf.c has no EM_AARCH64 case; elf.inspect returns ([], []) on aarch64.
+
+## 2026-12-02 - task 3.70 DONE
+
+- conary-policy lang.py accepts a single locale expression string; phprequires.py lists multiple providers sorted.
+  conary-policy 83f2b5f, conary d54c776e7. Measured in t369.
+
+## 2026-12-03 - task 3.69 DONE
+
+- aarch64 and riscv64 ELF read for soname deps; aarch64/riscv64 loaders for the Linux ABI flag. b76980acc.
+- pkg_smoke installs a host libc trove before hello, so installs resolve dependencies. 948a9386f.
+  Run tmp/baseline-20261203-t369: 2507 pass / 237 fail / 69 skip (t366 2491), 0 regressions.
+
+PATTERN: arch - The ld-linux Linux-flag provide is declared by hand in a glibc recipe (r.Provides('soname: ld-linux-*.so.1(Linux)', regex)); Conary never adds it automatically.
+PATTERN: build - FixupMultilibPaths moves /lib files to /lib64 on 64-bit; match provides filters by basename, not path.
