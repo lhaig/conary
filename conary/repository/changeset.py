@@ -1257,12 +1257,17 @@ class ChangeSet(streams.StreamSet):
             else:
                 # the whole old trove is gone; consume its entries so the
                 # following jobs stay aligned with filesNeeded
+                # Py2 listed them in dict-hash order; path order is chosen
+                goneList = []
                 for i in range(jobFileCount):
                     oldFileObj = fileObjects.pop(0)
                     oldPath = filesNeeded.pop(0)[3]
-                    removeList.append((oldPath, oldFileObj))
+                    goneList.append((oldPath, oldFileObj))
+                goneList.sort(key=lambda x: os.fsencode(x[0]))
+                removeList.extend(goneList)
 
-        removeList.sort(key=lambda x: os.fsencode(x[0]))
+        # files removed from a surviving trove keep the order of the trove
+        # change set's old-file list, as in Py2
         for path, fileObj in removeList:
             yield "diff --git a%s b%s\n" % (path, path)
             yield "deleted file mode %o\n" % (fileObj.statType |

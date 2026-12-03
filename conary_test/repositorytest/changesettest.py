@@ -18,7 +18,7 @@
 import os
 
 import gzip
-from io import StringIO
+from io import BytesIO
 
 from conary_test import rephelp
 
@@ -104,16 +104,16 @@ class ChangesetTest(rephelp.RepositoryHelper):
                                           buffering = False))
 
             info = fc.getNextFile()
-            assert(info[0] == 'CONARYCHANGESET')
+            assert(info[0] == b'CONARYCHANGESET')
 
             info = fc.getNextFile()
             while info is not None:
                 assert(len(info[0]) == idxLength)
                 fileCount -= 1
 
-                if 'ptr' in info[1]:
+                if b'ptr' in info[1]:
                     s = info[2].read()
-                    s = gzip.GzipFile(None, "r", fileobj = StringIO(s)).read()
+                    s = gzip.GzipFile(None, "r", fileobj = BytesIO(s)).read()
                     assert(len(s) == idxLength)
 
                 info = fc.getNextFile()
@@ -178,7 +178,7 @@ class ChangesetTest(rephelp.RepositoryHelper):
                                     filecontents.FromString(s), False ) } )
             f = d.getNextFile()[2]
             gzf = gzip.GzipFile('', 'r', fileobj = f)
-            assert(gzf.read() == s)
+            assert(gzf.read() == s.encode())
             return f
 
         # this doesn't need to open any files
@@ -240,12 +240,12 @@ class ChangesetTest(rephelp.RepositoryHelper):
         """Stress test offset arg to dumpIter"""
         # Make a changeset with one regular file
         cs = changeset.ChangeSet()
-        pathId = '0' * 16
-        fileId = '0' * 20
-        contents = 'contents'
+        pathId = b'0' * 16
+        fileId = b'0' * 20
+        contents = b'contents'
         store = datastore.FlatDataStore(self.workDir)
         sha1 = sha1helper.sha1String(contents)
-        store.addFile(StringIO(contents), sha1)
+        store.addFile(BytesIO(contents), sha1)
         rawFile = store.openRawFile(sha1)
         rawSize = os.fstat(rawFile.fileno()).st_size
         contObj = filecontents.CompressedFromDataStore(store, sha1)
@@ -256,16 +256,17 @@ class ChangesetTest(rephelp.RepositoryHelper):
         # point
         path = os.path.join(self.workDir, 'full.ccs')
         size = cs.writeToFile(path)
-        expected = open(path).read()
+        expected = open(path, 'rb').read()
         self.assertEqual(len(expected), size)
         fc = filecontainer.FileContainer(util.ExtendedFile(path,
             'r', buffering=False))
         def noop(name, tag, size, subfile):
-            assert tag[2:] != changeset.ChangedFileTypes.refr[4:]
+            assert tag[2:] != sha1helper.toBytes(
+                changeset.ChangedFileTypes.refr[4:])
             return tag, size, subfile
         for offset in range(size + 1):
             fc.reset()
-            actual = ''.join(fc.dumpIter(noop, (), offset))
+            actual = b''.join(fc.dumpIter(noop, (), offset))
             self.assertEqual(actual, expected[offset:])
 
         # Test dumping a changeset with contents stripped out
@@ -274,20 +275,22 @@ class ChangesetTest(rephelp.RepositoryHelper):
         self.assertEqual(size2, size)
         fc = filecontainer.FileContainer(util.ExtendedFile(path,
             'r', buffering=False))
-        expect_reference = '%s %d' % (sha1.encode('hex'), rawSize)
+        expect_reference = b'%s %d' % (sha1helper.sha1ToString(sha1).encode(), rawSize)
         def addfile(name, tag, size, subfile, dummy):
             self.assertEqual(dummy, 'dummy')
-            if name == 'CONARYCHANGESET':
+            if name == b'CONARYCHANGESET':
                 return tag, size, subfile
             elif name == pathId + fileId:
-                self.assertEqual(tag[2:], changeset.ChangedFileTypes.refr[4:])
+                self.assertEqual(tag[2:], sha1helper.toBytes(
+                    changeset.ChangedFileTypes.refr[4:]))
                 self.assertEqual(subfile.read(), expect_reference)
-                tag = tag[0:2] + changeset.ChangedFileTypes.file[4:]
+                tag = tag[0:2] + sha1helper.toBytes(
+                    changeset.ChangedFileTypes.file[4:])
                 rawFile.seek(0)
                 return tag, rawSize, rawFile
             else:
                 assert False
         for offset in range(size + 1):
             fc.reset()
-            actual = ''.join(fc.dumpIter(addfile, ('dummy',), offset))
+            actual = b''.join(fc.dumpIter(addfile, ('dummy',), offset))
             self.assertEqual(actual, expected[offset:])

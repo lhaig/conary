@@ -79,15 +79,15 @@ class ChangeSetTest(rephelp.RepositoryHelper):
 
         # first comes the set of troveCs objects
         (name, tag, size) = fc.getNextFile()
-        assert(name == 'CONARYCHANGESET')
+        assert(name == b'CONARYCHANGESET')
 
         # next is the diff
         (name, tag, size) = fc.getNextFile()
-        assert(tag == "1 diff")
+        assert(tag == b"1 diff")
 
         # and then the config file
         (name, tag, size) = fc.getNextFile()
-        assert(tag == "1 file")
+        assert(tag == b"1 file")
 
         # and that's it
         rc = fc.getNextFile()
@@ -121,7 +121,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
 
         # first comes the set of troveCs objects
         (name, tag, size) = fc.getNextFile()
-        assert(name == 'CONARYCHANGESET')
+        assert(name == b'CONARYCHANGESET')
 
         # next is the diff
         (name, tag, size) = fc.getNextFile()
@@ -295,13 +295,13 @@ class ChangeSetTest(rephelp.RepositoryHelper):
         cs = changeset.ReadOnlyChangeSet()
         cs.merge(otherCs)
         cs.writeToFile(self.workDir + "/test2.ccs")
-        assert(open(self.workDir + "/test1.ccs").read() ==
-              (open(self.workDir + "/test2.ccs").read()))
+        assert(open(self.workDir + "/test1.ccs", 'rb').read() ==
+              (open(self.workDir + "/test2.ccs", 'rb').read()))
 
         cs.reset()
         cs.writeToFile(self.workDir + "/test3.ccs")
-        assert(open(self.workDir + "/test1.ccs").read() ==
-              (open(self.workDir + "/test3.ccs").read()))
+        assert(open(self.workDir + "/test1.ccs", 'rb').read() ==
+              (open(self.workDir + "/test3.ccs", 'rb').read()))
 
         otherCs = changeset.ChangeSetFromFile(self.workDir + "/test1.ccs")
         cs1 = changeset.ReadOnlyChangeSet()
@@ -333,7 +333,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
             fileContents = [
                 ('/text', 'new contents\n'),
                 ('/etc/config', 'config contents\n'),
-                ('/binary', '\x80'),
+                ('/binary', b'\x80'),
             ])
         t21 = self.addComponent('foo:run=2.1',
             fileContents = [
@@ -345,13 +345,13 @@ class ChangeSetTest(rephelp.RepositoryHelper):
             fileContents = [
                 ('/text', 'text contents\n'),
                 ('/etc/config', 'changed config\n'),
-                ('/binary', '\x80'),
+                ('/binary', b'\x80'),
             ])
         t4 = self.addComponent('foo:run=4',
             fileContents = [
                 ('/text', 'text contents\n'),
                 ('/etc/config', 'changed config\n'),
-                ('/binary', rephelp.RegularFile(contents = '\x80',
+                ('/binary', rephelp.RegularFile(contents = b'\x80',
                                                 perms = 0o755)),
             ])
         t5 = self.addComponent('foo:run=5',
@@ -482,12 +482,12 @@ class ChangeSetTest(rephelp.RepositoryHelper):
         self.addComponent('foo:run=1', fileContents=[
             ('/text', 'new contents\n'),
             ('/etc/config', 'config contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:run=2', fileContents=[
             ('/etc/config', 'config contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:walk=2', fileContents=[
@@ -496,7 +496,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
 
         self.addComponent('foo:run=3', fileContents=[
             ('/etc/config', 'config contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:walk=3', fileContents=[
@@ -563,12 +563,12 @@ class ChangeSetTest(rephelp.RepositoryHelper):
         self.addComponent('foo:run=1', fileContents=[
             ('/text', 'new contents\n'),
             ('/etc/config', 'config contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:run=2', fileContents=[
             ('/text', 'new contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:walk=2', fileContents=[
@@ -577,7 +577,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
 
         self.addComponent('foo:run=3', fileContents=[
             ('/text', 'new contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:walk=3', fileContents=[
@@ -644,7 +644,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
         self.addComponent('foo:run=1', fileContents=[
             ('/text', 'new contents\n'),
             ('/etc/config', 'config contents\n'),
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:run=2', fileContents=[
@@ -653,7 +653,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
             ])
 
         self.addComponent('foo:walk=2', fileContents=[
-            ('/binary', '\x80'),
+            ('/binary', b'\x80'),
             ])
 
         self.addComponent('foo:run=3', fileContents=[
@@ -662,7 +662,7 @@ class ChangeSetTest(rephelp.RepositoryHelper):
             ])
 
         self.addComponent('foo:walk=3', fileContents=[
-            ('/binary', '\x81'),
+            ('/binary', b'\x81'),
             ])
 
         foo1 = self.addCollection('foo', '1', [':run=1'])

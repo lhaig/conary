@@ -81,7 +81,7 @@ class StreamsTest(testhelp.TestCase):
         assert(s4.freeze() == b'')
 
         s4.set(1)
-        s4.thaw('')
+        s4.thaw(b'')
         assert(s4.freeze() == b'')
         
     def testIntStream(self):
@@ -115,7 +115,7 @@ class StreamsTest(testhelp.TestCase):
 
         s.set(1)
         assert(s() == 1)
-        s.thaw('')
+        s.thaw(b'')
         assert(s() == None)
 
     def testLongLong(self):
@@ -153,7 +153,7 @@ class StreamsTest(testhelp.TestCase):
         assert(s.freeze() == b'')
 
         s.set(1)
-        s.thaw('')
+        s.thaw(b'')
         assert(s() == None)
 
     def testString(self):
@@ -307,10 +307,13 @@ class StreamsTest(testhelp.TestCase):
         assert(d2.freeze() != '')
         assert(d.freeze() == '')
         diff = d.diff(d2)
-        assert(diff == b'')
+        # dependency text is str at the stream level by design (only the
+        # StreamSet wrapper turns it into bytes), so the empty diff and
+        # freeze are '' rather than b''
+        assert(diff == '')
         d2.twm(diff, d2)
         assert(d == d2)
-        assert(d2.freeze() == b'')
+        assert(d2.freeze() == '')
 
     def testOptionalFlavor(self):
         depSet = deps.ThawFlavor('is:x86(i486 i586)')
@@ -339,7 +342,7 @@ class StreamsTest(testhelp.TestCase):
         assert(newfs == fs)
 
     def testStreamSet(self):
-        frozen = '\x01\x00\x07thename\x02\x00\x04\x00\x00z\xe3'
+        frozen = b'\x01\x00\x07thename\x02\x00\x04\x00\x00z\xe3'
 
         class Rigid(StreamSet):
             streamDict = { 1 : ( SMALL, StringStream, "name" ) }
@@ -383,7 +386,7 @@ class StreamsTest(testhelp.TestCase):
         # test ignoreUnknown for thawing
         self.assertRaises(ValueError, Rigid, frz)
         stream2 = Flexible(frz)
-        assert(stream2.freeze() == '\x01\x00\x07thename')
+        assert(stream2.freeze() == b'\x01\x00\x07thename')
 
         # test ignoreUnknown for twm
         first = Superset()
@@ -397,8 +400,8 @@ class StreamsTest(testhelp.TestCase):
         flex = Flexible()
         flex.name.set('name')
         flex.twm(diff, flex)
-        assert(flex.name() == 'another')
-        assert(flex.freeze() == '\x01\x00\x07another')
+        assert(flex.name() == b'another')
+        assert(flex.freeze() == b'\x01\x00\x07another')
 
         rigid = Rigid()
         rigid.name.set('name')
@@ -407,7 +410,7 @@ class StreamsTest(testhelp.TestCase):
         # test to make sure that empty streams are excluded properly
         stream.name.set('')
         frz = stream.freeze()
-        expected = '\x02\x00\x04\x00\x00z\xe3'
+        expected = b'\x02\x00\x04\x00\x00z\xe3'
         assert(frz == expected)
 
         # test the error handling when a class is missing _streamDict
@@ -426,10 +429,10 @@ class StreamsTest(testhelp.TestCase):
             streamDict = { 1 : ( LARGE, StringStream, 'bigname' ) }
 
         large = Large()
-        bigdata = '1' * 35000
+        bigdata = b'1' * 35000
         large.bigname.set(bigdata)
         frz = large.freeze()
-        assert (frz == '\x01\x80\x00\x88\xb8' + bigdata)
+        assert (frz == b'\x01\x80\x00\x88\xb8' + bigdata)
         large2 = Large(frz)
         assert(large == large2)
 
@@ -450,13 +453,13 @@ class StreamsTest(testhelp.TestCase):
         dynamic = Dynamic()
         dynamic.dynamic.set(bigdata)
         frz = dynamic.freeze()
-        assert (frz == '\x01\x80\x00\x88\xb8' + bigdata)
+        assert (frz == b'\x01\x80\x00\x88\xb8' + bigdata)
         dynamic2 = Dynamic(frz)
         assert(dynamic == dynamic2)
 
-        dynamic.dynamic.set('foo')
+        dynamic.dynamic.set(b'foo')
         frz = dynamic.freeze()
-        assert (frz == '\x01\x00\x03foo')
+        assert (frz == b'\x01\x00\x03foo')
         dynamic2 = Dynamic(frz)
         assert(dynamic == dynamic2)
 
@@ -507,7 +510,10 @@ class StreamsTest(testhelp.TestCase):
         c.addStream(2, IntStream(2))
         c.addStream(2, IntStream(3))
         assert(sorted([x() for x in c.getStreams(2) ]) == [ 1, 2, 3] )
-        assert(sorted([x[1]() for x in c.iterAll() ]) == 
+        # Py2 sorted ints before strings; Py3 cannot order int against bytes,
+        # so the key reproduces that type order on purpose
+        assert(sorted([x[1]() for x in c.iterAll() ],
+                      key=lambda v: (not isinstance(v, int), v)) ==
                     [1, 2, 3, b'first', b'second', b'third'] )
 
         c2 = Collection(c.freeze())
@@ -516,7 +522,7 @@ class StreamsTest(testhelp.TestCase):
         c2.addStream(2, IntStream(4))
         c2.delStream(2, IntStream(3))
         d = c2.diff(c)
-        assert(d == '\x00\x01\x00\x01\x02\x00\x04\x00\x00\x00\x03\x02\x00\x04\x00\x00\x00\x04')
+        assert(d == b'\x00\x01\x00\x01\x02\x00\x04\x00\x00\x00\x03\x02\x00\x04\x00\x00\x00\x04')
         c.twm(d, c)
         assert(c == c2)
         assert(c2.diff(c) is None)
@@ -575,7 +581,7 @@ class StreamsTest(testhelp.TestCase):
         s2 = ' ' * 64
         c.addStream(1, StringStream(s2))
         frz = c.freeze()
-        self.assertEqual(frz, '\x01?' + s + '\x01@@' + s2)
+        self.assertEqual(frz, b'\x01?' + s.encode() + b'\x01@@' + s2.encode())
 
         # test add via diff
         c1 = Collection()
@@ -598,7 +604,7 @@ class StreamsTest(testhelp.TestCase):
         c1.twm(diff, c1)
         self.assertEqual(c1, c2)
         self.assertEqual([ x() for x in c1.getStreams(1) ],
-                             ['one', 'two'])
+                             [b'one', b'two'])
 
     def testSha1Stream(self):
         s1 = Sha1Stream()
@@ -633,8 +639,8 @@ class StreamsTest(testhelp.TestCase):
 
         s1 = Sha1Stream()
         s1.compute('hello')
-        assert(s1() == '\xaa\xf4\xc6\x1d\xdc\xc5\xe8\xa2\xda\xbe' \
-                       '\xde\x0f\x3b\x48\x2c\xd9\xae\xa9\x43\x4d')
+        assert(s1() == b'\xaa\xf4\xc6\x1d\xdc\xc5\xe8\xa2\xda\xbe' \
+                       b'\xde\x0f\x3b\x48\x2c\xd9\xae\xa9\x43\x4d')
         assert(s1.verify('hello'))
         assert(not s1.verify('hello there'))
 

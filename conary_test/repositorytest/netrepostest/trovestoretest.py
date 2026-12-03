@@ -149,7 +149,9 @@ Some changes just are.
         JOIN Dirnames ON FilePaths.dirnameId = Dirnames.dirnameId
         JOIN Basenames ON FilePaths.basenameId = Basenames.basenameId
         ORDER BY dirname,basename""")
-        items = [(os.path.join(cu.frombinary(x[0]), cu.frombinary(x[1])),
+        # raw columns are binary; iterFilesInTrove (what callers get) fsdecodes
+        items = [(os.fsdecode(os.path.join(cu.frombinary(x[0]),
+                                           cu.frombinary(x[1]))),
             cu.frombinary(x[2])) for x in cu.fetchall()]
         self.assertEqual(items,
                              [ ("/bin/1", f1.contents.sha1()),

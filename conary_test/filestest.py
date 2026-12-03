@@ -47,36 +47,36 @@ class FilesTest(testhelp.TestCase):
         i2 = InodeStream(0o700, 0x1000, "user", "group")
         assert(i != i2)
         diff = i.diff(i2)
-        assert(diff == '\x01\x00\x02\x01\xed')
+        assert(diff == b'\x01\x00\x02\x01\xed')
         diff2 = i2.diff(i)
-        assert(diff2 == '\x01\x00\x02\x01\xc0')
+        assert(diff2 == b'\x01\x00\x02\x01\xc0')
         assert(not i2.twm(diff, i2))
         assert(i == i2)
 
         i2 = InodeStream(0o755, 0x1000, "person", "group")
         assert(i != i2)
         diff = i.diff(i2)
-        assert(diff == '\x03\x00\x04user')
+        assert(diff == b'\x03\x00\x04user')
         diff2 = i2.diff(i)
-        assert(diff2 == '\x03\x00\x06person')
+        assert(diff2 == b'\x03\x00\x06person')
         assert(not i2.twm(diff, i2))
         assert(i == i2)
 
         i2 = InodeStream(0o755, 0x1000, "user", "set")
         assert(i != i2)
         diff = i.diff(i2)
-        assert(diff == '\x04\x00\x05group')
+        assert(diff == b'\x04\x00\x05group')
         diff2 = i2.diff(i)
-        assert(diff2 == "\x04\x00\x03set")
+        assert(diff2 == b"\x04\x00\x03set")
         assert(not i2.twm(diff, i2))
         assert(i == i2)
 
         i2 = InodeStream(0o700, 0x1001, "person", "set")
         assert(i != i2)
         diff = i.diff(i2)
-        assert(diff == '\x01\x00\x02\x01\xed\x02\x00\x04\x00\x00\x10\x00\x03\x00\x04user\x04\x00\x05group')
+        assert(diff == b'\x01\x00\x02\x01\xed\x02\x00\x04\x00\x00\x10\x00\x03\x00\x04user\x04\x00\x05group')
         diff2 = i2.diff(i)
-        assert(diff2 == '\x01\x00\x02\x01\xc0\x02\x00\x04\x00\x00\x10\x01\x03\x00\x06person\x04\x00\x03set')
+        assert(diff2 == b'\x01\x00\x02\x01\xc0\x02\x00\x04\x00\x00\x10\x01\x03\x00\x06person\x04\x00\x03set')
 
         assert(not i2.twm(diff, i2))
         assert(i == i2)
@@ -114,10 +114,10 @@ class FilesTest(testhelp.TestCase):
         assert(d != d2)
         diff = d.diff(d2)
         assert(diff == 
-                "\x01\x00\x04\x00\x00\x00\x08\x02\x00\x04\x00\x00\x00\x10" )
+                b"\x01\x00\x04\x00\x00\x00\x08\x02\x00\x04\x00\x00\x00\x10" )
         diff2 = d2.diff(d)
         assert(diff2 == 
-                "\x01\x00\x04\x00\x00\x00\t\x02\x00\x04\x00\x00\x00\x11" )
+                b"\x01\x00\x04\x00\x00\x00\t\x02\x00\x04\x00\x00\x00\x11" )
 
         assert(not d2.twm(diff, d2))
         assert(d == d2)
@@ -153,7 +153,7 @@ class FilesTest(testhelp.TestCase):
         assert(s == s2)
 
         # make sure that the frozen form matches what we expect
-        self.assertEqual(s.freeze(), 'l\x03\x00\x04\x00\x00\x00\x00\x05\x00\x1c\x01\x00\x02\x01\x84\x02\x00\x04\x00\x00\x00@\x03\x00\x06daemon\x04\x00\x04uucp\t\x00\x0c/some/target')
+        self.assertEqual(s.freeze(), b'l\x03\x00\x04\x00\x00\x00\x00\x05\x00\x1c\x01\x00\x02\x01\x84\x02\x00\x04\x00\x00\x00@\x03\x00\x06daemon\x04\x00\x04uucp\t\x00\x0c/some/target')
     
     def testSocket(self):
         s = files.Socket(None)
@@ -392,7 +392,7 @@ class FilesTest(testhelp.TestCase):
         # Tests that FileFromFilesystem packs '+UID' as the owner (and '+GID'
         # as the group) if the owner/group don't exist.
         fobj = tempfile.NamedTemporaryFile()
-        fobj.write("test\n")
+        fobj.write(b"test\n")
         fobj.flush()
 
         uid, gid = self.findUnknownIds()
@@ -521,7 +521,7 @@ class FilesTest(testhelp.TestCase):
         f.contents.sha1.set(sha1helper.sha1String(s))
         f.flags.set(0)
         expectedId = '567355867fbbcb2be55d35c3d229a7df8152fdbc'
-        self.assertEqual(f.freeze(), '-\x01\x00"\x01\x00\x08\x00\x00\x00\x00\x00\x00\x00\x0b\x02\x00\x14*\xael5\xc9O\xcf\xb4\x15\xdb\xe9_@\x8b\x9c\xe9\x1e\xe8F\xed\x03\x00\x04\x00\x00\x00\x00\x05\x00\x1c\x01\x00\x02\x01\x84\x02\x00\x04\x00\x00\x00@\x03\x00\x06daemon\x04\x00\x04uucp')
+        self.assertEqual(f.freeze(), b'-\x01\x00"\x01\x00\x08\x00\x00\x00\x00\x00\x00\x00\x0b\x02\x00\x14*\xael5\xc9O\xcf\xb4\x15\xdb\xe9_@\x8b\x9c\xe9\x1e\xe8F\xed\x03\x00\x04\x00\x00\x00\x00\x05\x00\x1c\x01\x00\x02\x01\x84\x02\x00\x04\x00\x00\x00@\x03\x00\x06daemon\x04\x00\x04uucp')
         self.assertEqual(sha1helper.sha1ToString(f.fileId()), expectedId)
 
     def testContentsChanged(self):
@@ -570,10 +570,10 @@ class FilesTest(testhelp.TestCase):
         assert(files.contentsChanged(diff) == False)
 
         # test some pre-generated diffs - no change
-        diff = '\x01-\x01\x00\x00\x05\x00"\x01\x00\x02\x01\xa4\x02\x00\x04B\x82=4\x03\x00\x08kvandine\x04\x00\x08kvandine'
+        diff = b'\x01-\x01\x00\x00\x05\x00"\x01\x00\x02\x01\xa4\x02\x00\x04B\x82=4\x03\x00\x08kvandine\x04\x00\x08kvandine'
         assert(files.contentsChanged(diff) == False)
         # this one has contents changed
-        diff = '\x01-\x01\x00"\x01\x00\x08\x00\x00\x00\x00\x00\x00\x02q\x02\x00\x14\xac\x87%\xeb1a/&\xdf\x81\xb9O\xee\xf9\x895\xd4\xb8i\xd4\x05\x00\x1d\x02\x00\x04B\x82Ec\x03\x00\x08kvandine\x04\x00\x08kvandine'
+        diff = b'\x01-\x01\x00"\x01\x00\x08\x00\x00\x00\x00\x00\x00\x02q\x02\x00\x14\xac\x87%\xeb1a/&\xdf\x81\xb9O\xee\xf9\x895\xd4\xb8i\xd4\x05\x00\x1d\x02\x00\x04B\x82Ec\x03\x00\x08kvandine\x04\x00\x08kvandine'
         assert(files.contentsChanged(diff) == True)
 
 
@@ -608,7 +608,7 @@ class FilesTest(testhelp.TestCase):
         # make sure we can read in a file with no perms; we mistook '0'
         # for None (CNY-1678)
         fd, fpath = tempfile.mkstemp()
-        os.write(fd, "test\n")
+        os.write(fd, b"test\n")
         os.close(fd)
         try:
             os.chmod(fpath, 000)

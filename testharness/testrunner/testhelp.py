@@ -57,6 +57,35 @@ class TestCase(unittest.TestCase):
         self.chmodLog = []
         self.mknodLog = []
 
+    @property
+    def owner(self):
+        """Name of the user running the tests (rPath testutils helper)."""
+        import pwd
+        return pwd.getpwuid(os.getuid()).pw_name
+
+    @property
+    def group(self):
+        """Name of the group running the tests (rPath testutils helper)."""
+        import grp
+        return grp.getgrgid(os.getgid()).gr_name
+
+    def findUnknownIds(self, start=60000, limit=10000):
+        """Return (uid, gid): the first ids at or above ``start`` that have
+        no passwd/group entry.  Bounded so it cannot loop forever."""
+        import grp
+        import pwd
+
+        def firstFree(lookup):
+            for i in range(start, start + limit):
+                try:
+                    lookup(i)
+                except KeyError:
+                    return i
+            raise RuntimeError('no unknown id in %d..%d'
+                               % (start, start + limit - 1))
+
+        return firstFree(pwd.getpwuid), firstFree(grp.getgrgid)
+
     def compareFileContents(self, path1, path2):
         """True if both files hold the same bytes; False otherwise
         (including when either is missing).  Must return a real bool:
@@ -269,17 +298,31 @@ class TestCase(unittest.TestCase):
     def mimicRoot(self):
         """Pretend to be root (filestest.py:270-315): getuid/geteuid return
         0; chown/lchown/mknod are logged to chownLog/mknodLog and not run;
-        chmod is logged to chmodLog and still run."""
+        chmod is logged to chmodLog and still run; chmod and utime of a
+        path that the fake mknod 'created' are tolerated."""
         if self._rootUndo:
             return
         self.chownLog = []
         self.chmodLog = []
         self.mknodLog = []
         real_chmod = os.chmod
+        real_utime = os.utime
+
+        def tolerant(real, path, *a, **kw):
+            # mknod is faked, so a node created through it never exists;
+            # tolerate only that case, every other missing path raises.
+            try:
+                return real(path, *a, **kw)
+            except FileNotFoundError:
+                if not any(path == m[0] for m in self.mknodLog):
+                    raise
 
         def chmod(path, mode, *a, **kw):
             self.chmodLog.append((path, mode))
-            return real_chmod(path, mode, *a, **kw)
+            return tolerant(real_chmod, path, mode, *a, **kw)
+
+        def utime(path, *a, **kw):
+            return tolerant(real_utime, path, *a, **kw)
 
         patches = {
             'getuid': lambda: 0,
@@ -291,6 +334,7 @@ class TestCase(unittest.TestCase):
             'mknod': lambda path, mode=0o600, device=0, *a, **kw:
                 self.mknodLog.append((path, mode, device)),
             'chmod': chmod,
+            'utime': utime,
         }
         for name, value in patches.items():
             self._rootUndo.append((name, getattr(os, name)))

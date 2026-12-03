@@ -25,6 +25,7 @@ from conary.deps import arch, deps
 from conary.local import deptable
 from conary.repository import changeset, errors, findtrove
 from conary.lib import api
+from conary.lib import compat
 
 TROVE_QUERY_ALL = 0                 # normal, removed, redirect
 TROVE_QUERY_PRESENT = 1             # normal, redirect (and repositories < 1.1)
@@ -2088,7 +2089,8 @@ class ChangeSetJobSource(JobSource):
         # FIXME: do I need to get all files for a cs at once?
         iter = self._iterFilesInJob(job, withFiles, withOldFiles)
         if sortByPath:
-            return sorted(iter, key=lambda x: x[1])
+            # changed-file entries have path None; Py2 sorted None first
+            return sorted(iter, key=lambda x: compat.noneFirstKey(x[1]))
         else:
             return iter
 
