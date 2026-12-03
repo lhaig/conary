@@ -1042,3 +1042,11 @@ PATTERN: testing - The harness 'test' user has canMirror (sqlharness), unlike up
 PATTERN: testing - Keep per-arch expectations as literals in one table (conary_test/archhelp.py); never derive expected values from use.Arch or cfg.buildFlavor, or the assertion becomes a tautology.
 PATTERN: testing - ELF32 x86 fixture tests can run on aarch64 with overrideBuildFlavor('is: x86'): policy filters ELF deps by build flavor, not host.
 PATTERN: tooling - Twice now a baseline was started with `&` in a foreground Bash call; always use the run_in_background flag for devenv/conary_test_baseline.sh.
+
+## 2026-12-03 - task 3.78 DONE
+
+- URL credentials decoded once on Py3; entitlement generator errors reach stderr; binary script output via sys.stdout.buffer. a5a44f7db.
+  Run tmp/baseline-20261203-t378: 2691 pass / 70 fail / 71 skip (t377 2685), 0 regressions.
+
+PATTERN: security - Test credential handling at the header that goes on the wire (basicAuth(URL.parse(url).userpass)), not only the parser.
+PATTERN: py3-port - In a forked child under pytest capture, sys.stderr is not fd 2; write diagnostics to os.fdopen(2, closefd=False) and flush before os._exit.
