@@ -1206,3 +1206,12 @@ PATTERN: tooling - dnf5 --arch takes one value; an installroot gets an empty rpm
 PATTERN: py3-port - rpm.ds((name, flags, evr), tag).Compare(other) gives rpm's own range semantics in the python bindings.
 PATTERN: tooling - /tmp in a devenv/run container is per run; keep state on /build or /distro/work.
 PATTERN: tooling - Fedora kernel-core hard-requires dracut; any complete closure contains it.
+
+## 2026-12-04 - 4.4 capsule recipe generator
+
+- DONE (advisor MINOR). conary-distro c55c201: capsules.py (conary_version, conary_name, class_name, check_collisions, render_recipe, generate), make-capsules.py WORKDIR. Conary version chars from versions.Revision: [A-Za-z0-9] and ()+,.;_~; loadrecipe rejects '-'. Mapping: [A-Za-z0-9._+~] unchanged, '^' -> '_', else reject. Names unchanged if they start alnum and avoid info-/group-/fileset-; class names Rpm_ + _%02x escape. rpm hard-linked next to the recipe, sha256-verified. Cooked libstdc++ and libpsl to changesets.
+- Orchestrator fix: per-field check_entry/render_recipe tests (release, arch, epoch, sha256), mutation-checked (removing the release check fails 5 cases); README failure format matches the repr output. Logged: header comment uses %s after check_entry (validated first, now tested).
+
+PATTERN: tooling - cvc cook has no --output-dir; the .ccs lands in the cwd, so cook from a scratch dir.
+PATTERN: tooling - py_compile leaves __pycache__ next to recipe files; compile in memory, since recipe dirs get committed.
+PATTERN: testing - A rejection test whose input also fails a later check (missing file) passes without the check under test; give it otherwise-valid input and match the specific message.
