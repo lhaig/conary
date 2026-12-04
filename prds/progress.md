@@ -1163,3 +1163,11 @@ PATTERN: security - Expand recipe macros in a command template first, then inter
 - Lookaside proxy auth registers the proxy URL's own credentials; ECONNRESET retry reads err.errno. 3c2d65bc4.
 
 PATTERN: py3-port - OSError is not unpackable on Python 3 ('num, msg = err' raises TypeError); read err.errno.
+
+## 2026-12-04 - task 3.93 DONE
+
+- x86_64-only failures: 2 emulation artefacts (tar ENOSYS), capsuletest binary md5 + rpm lua output flush, flavor-preference version order. 7a631f98c.
+
+PATTERN: tooling - The emulated amd64 devenv's GNU tar fails with ENOSYS; check plain tar before blaming conary for an amd64-only extraction failure.
+PATTERN: py3-port - rpm 6 runs lua scriptlets in-process; their io.write stays in the C stdio buffer when stdout is a pipe until fflush(NULL).
+PATTERN: testing - A test that returns early on the wrong arch passes vacuously; check durations (0.01s) before trusting a native pass.
