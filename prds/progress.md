@@ -1080,3 +1080,12 @@ PATTERN: testing - cap_sys_chroot on the container's python makes real chroot su
 PATTERN: py3-port - Python 3.13 strips docstring indentation at compile time; code that re-indents __doc__ (cvc explain) changes output.
 PATTERN: testing - Re-issue an expired fixture key's self-signature (gpg --quick-set-expire <fpr> 60y in a throwaway GNUPGHOME) keeps the fingerprint; 80y overflows gpg's 32-bit offset.
 PATTERN: py3-port - A list built through set() and back (buildRequires merges) changes order run to run; use dict.fromkeys for an ordered union.
+
+## 2026-12-04 - task 3.83 DONE
+
+- Unexplained failures root-caused: tag handler output and child errors, multitag tagInfo, assertRaises traceback cycle, rpm 6.1 fixture differences, info-package install order. e204943d1.
+  Run tmp/baseline-20261204-t383: 2735 pass / 26 fail / 71 skip (t382 2727), 0 regressions.
+
+PATTERN: py3-port - Py2 `print x,` added no space after a trailing newline (softspace); a mechanical print(x, end=' ') always adds one.
+PATTERN: py3-port - Forked children must write diagnostics to fd 2 (os.write), not sys.stderr, which may not be fd 2.
+PATTERN: testing - rpm 6.1 rejects old fixture RPMs at ts.run() (arch, no digest) though ts.check() passes; filter IGNOREARCH|VERIFY as the capsule code does.
