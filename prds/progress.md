@@ -1124,3 +1124,9 @@ PATTERN: security - Containment checks compare realpath(root) to realpath(root/n
 PATTERN: security - SourceError does msg % args: pass archive or entry names as arguments, never concatenate them into the message.
 PATTERN: tooling - GNU cpio 2.15 refuses '..' members by default but keeps absolute paths under -iumd; --no-absolute-filenames closes that.
 PATTERN: testing - A shell-injection marker must be the exact file the injected command creates, or the assertion can never fail.
+
+## 2026-12-04 - task 3.89 DONE
+
+- Lookaside credentials unquoted once: split the raw URL, then decode path, query and fragment. f0eccf264.
+
+PATTERN: testing - Pin unchanged behaviour with literal values captured from HEAD in the container, never values recomputed by production code in the test.
