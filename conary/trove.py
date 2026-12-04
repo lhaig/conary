@@ -445,8 +445,12 @@ class VersionedDigitalSignatures(CmpMixin, streams.StreamSet):
     }
 
     def __cmp__(self, other):
-        return cmp((self.version, self.digest, self.signatures),
-                   (other.version, other.digest, other.signatures))
+        # DigitalSignatures has no ordering (Py2 fell back to object
+        # addresses on a version and digest tie); order ties by the frozen
+        # signatures so freeze() is deterministic.  The order is chosen,
+        # not reproduced from Py2.
+        return cmp((self.version, self.digest, self.signatures.freeze()),
+                   (other.version, other.digest, other.signatures.freeze()))
 
     def addPrecomputed(self, sig):
         self.signatures.add(sig)
