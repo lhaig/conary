@@ -895,6 +895,10 @@ class MetadataItem(streams.StreamSet):
 
     def __getitem__(self, key):
         attr = getattr(self, key)
+        if isinstance(attr, streams.OrderedBinaryStringsStream):
+            # The list streams hold bytes (they are what gets frozen and
+            # digested); the metadata dict shows them as text.
+            return [ sha1helper.toStr(x) for x in attr ]
         if hasattr(attr, '__call__'):
             return attr()
         return attr

@@ -15,7 +15,7 @@
 #
 
 
-from io import StringIO
+from io import BytesIO
 from conary_test import rephelp
 
 from conary import changelog
@@ -31,8 +31,8 @@ class ClientNewTroveTest(rephelp.RepositoryHelper):
         repos = self.openRepository()
         client = self.getConaryClient()
         foo1 = filetypes.RegularFile(contents = 'foo1')
-        foo2 = filetypes.RegularFile(contents = StringIO('foo2' * 8192))
-        foo3 = filetypes.RegularFile(contents = StringIO('foo3\n'))
+        foo2 = filetypes.RegularFile(contents = BytesIO(b'foo2' * 8192))
+        foo3 = filetypes.RegularFile(contents = BytesIO(b'foo3\n'))
         files = {'/foo1': foo1, '/foo2': foo2, '/foo3': foo3}
         cs = client.createSourceTrove( \
                 'foo:source', self.cfg.buildLabel, '1.0',
@@ -42,10 +42,10 @@ class ClientNewTroveTest(rephelp.RepositoryHelper):
         results = client.getFilesFromTrove(n,v,f, ['/foo1', '/foo3'])
         assert(not '/foo2' in results)
         contents = foo1.getContents()
-        assert(contents.read() == 'foo1')
+        assert(contents.read() == b'foo1')
 
         contents = foo3.getContents()
-        assert(contents.read() == 'foo3\n')
+        assert(contents.read() == b'foo3\n')
 
     def testNewFileContents(self):
         repos = self.openRepository()
@@ -89,7 +89,7 @@ class ClientNewTroveTest(rephelp.RepositoryHelper):
         # we don't want to see dir or sym in the list. they don't have contents
         # that can be retrieved
         self.assertEqual(list(fileDict.keys()), ['file'])
-        self.assertEqual(fileDict['file'].read(), 'foo')
+        self.assertEqual(fileDict['file'].read(), b'foo')
 
     def testNewFileTwice(self):
         repos = self.openRepository()
@@ -319,7 +319,8 @@ class ClientNewTroveTest(rephelp.RepositoryHelper):
         l = repos.getPackageCreatorTroves('localhost')
         assert(len(l) == 1)
         assert(l[0][0][0] == 'foo:source')
-        assert(l[0][1] == 'FOO')
+        # pkgCreatorData is an opaque StringStream (bytes) value
+        assert(l[0][1] == b'FOO')
 
     def testNewTroveVersionSelection(self):
         # CNY-3028 - make sure version selection

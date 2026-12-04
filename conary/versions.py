@@ -630,6 +630,10 @@ class VersionSequence(CmpMixin, AbstractVersion):
             return cmp(vthis.timeStamp, vother.timeStamp)
         if vthis.__class__ != vother.__class__:
             return NotImplemented
+        if isinstance(vthis, AbstractLabel):
+            # labels have no ordering of their own; Python 2 compared them
+            # arbitrarily (CNY-2020). Order by name so it is stable.
+            return cmp(str(vthis), str(vother))
         return cmp(vthis, vother)
 
     def _listsEqual(self, list, other):

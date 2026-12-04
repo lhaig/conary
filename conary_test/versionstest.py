@@ -174,17 +174,17 @@ class VersionsTest(unittest.TestCase):
         self.assertTrue(cmp(v2, v1) in [-1, 1])
         self.assertEqual(cmp(v1, v2) + cmp(v2, v1), 0)
 
-        # This should work, even if we return NotImplemented
+        # Python 2 ordered unrelated types arbitrarily; Python 3 has no
+        # such order, and VersionSequence does not invent one
         v3 = VersionSequence([Revision('1-1-1')])
-        self.assertTrue(cmp(v1, v3) in [-1, 1])
-        self.assertTrue(cmp(v3, v1) in [-1, 1])
-        self.assertEqual(cmp(v1, v3) + cmp(v3, v1), 0)
+        self.assertRaises(TypeError, cmp, v1, v3)
+        self.assertRaises(TypeError, cmp, v3, v1)
+        self.assertNotEqual(v1, v3)
 
-        # Compare with a random string, and make sure it's stable too
         v3 = 'abc'
-        self.assertTrue(cmp(v1, v3) in [-1, 1])
-        self.assertTrue(cmp(v3, v1) in [-1, 1])
-        self.assertEqual(cmp(v1, v3) + cmp(v3, v1), 0)
+        self.assertRaises(TypeError, cmp, v1, v3)
+        self.assertRaises(TypeError, cmp, v3, v1)
+        self.assertNotEqual(v1, v3)
 
     def testLocalLabel(self):
         l = LocalLabel()

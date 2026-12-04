@@ -1074,9 +1074,9 @@ class CmdLineTest(rephelp.RepositoryHelper):
         # Need temporary file here
         fd, tmpf = tempfile.mkstemp()
         commitMessage = "some commit message"
-        os.write(fd, commitMessage)
+        os.write(fd, commitMessage.encode())
         # The library will strip trailing newlines
-        os.write(fd, "\n\n\n")
+        os.write(fd, b"\n\n\n")
         os.close(fd)
 
         self.checkCvc('ci -l %s --test' % tmpf,
@@ -1178,10 +1178,10 @@ class CmdLineTest(rephelp.RepositoryHelper):
 
         # Create macros file
         fd, macrosFile = tempfile.mkstemp(dir=self.workDir)
-        os.write(fd, "\n")
-        os.write(fd, "foo1 bar1\n")
-        os.write(fd, "foo2 bar2\n")
-        os.write(fd, "  # foo1 bar2\n")
+        os.write(fd, b"\n")
+        os.write(fd, b"foo1 bar1\n")
+        os.write(fd, b"foo2 bar2\n")
+        os.write(fd, b"  # foo1 bar2\n")
         os.close(fd)
 
         self.checkCvc(
@@ -1615,14 +1615,14 @@ class CmdLineTest(rephelp.RepositoryHelper):
 
     def testCvcImportNoSysArgv(self):
         # CNY-2786
-        cmd = [ "python" ,"-c",
+        cmd = [ sys.executable, "-c",
             "import sys; sys.path.insert(0, '%s'); del sys.argv; "
             "from conary.cmds import cvccmd" % resources.get_path() ]
         p = subprocess.Popen(cmd, stdout = subprocess.PIPE,
             stderr = subprocess.PIPE)
         stdout, stderr = p.communicate()
-        self.assertEqual(stdout, '')
-        self.assertEqual(stderr, '')
+        self.assertEqual(stdout, b'')
+        self.assertEqual(stderr, b'')
 
     def testMissingCommand(self):
         # CNY-3364

@@ -104,14 +104,14 @@ class ShimNetClientTest(rephelp.RepositoryHelper):
         fileObj = shim.getFileContents([(fileId, version)
                 for pathId, path, fileId, version in trove.iterFileList()])[0]
         assert(not fileObj.isCompressed())
-        assert(fileObj.get().readlines() == [ 'hello' ])
+        assert(fileObj.get().readlines() == [ b'hello' ])
 
         fileObj = shim.getFileContents([(fileId, version)
                 for pathId, path, fileId, version in trove.iterFileList()],
                 compressed = True)[0]
         assert(fileObj.isCompressed())
         f = gzip.GzipFile(fileobj = fileObj.get(), mode = "r")
-        assert(f.readlines() == [ 'hello' ])
+        assert(f.readlines() == [ b'hello' ])
 
         t = self.addComponent('test:source', '/localhost1@foo:bar/1.0-1')
         shim.getFileContents([ (x[2], x[3]) for x in t.iterFileList() ])

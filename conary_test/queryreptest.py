@@ -538,10 +538,9 @@ class RepQueryTest(rephelp.RepositoryHelper):
         assert(len(troveTups) == 2)
 
     def testBuildLogDisplay(self):
-        buildlog = 'This is test buildlog';
+        buildlog = b'This is test buildlog';
         bz2compressor = bz2.BZ2Compressor()
-        bz2compressor.compress(buildlog)
-        contents = bz2compressor.flush()
+        contents = bz2compressor.compress(buildlog) + bz2compressor.flush()
         
         self.addComponent('foo:runtime')
         self.addComponent('foo:debuginfo', [('/usr/bin/foo', rephelp.RegularFile(contents=contents, tags=['buildlog']))])
@@ -550,7 +549,7 @@ class RepQueryTest(rephelp.RepositoryHelper):
 
         output = self.captureOutput(queryrep.displayTroves, self.cfg, ['foo'], [], [], 
                             queryrep.VERSION_FILTER_LATEST, queryrep.FLAVOR_FILTER_BEST, showBuildLog = True)
-        self.assertEqual(output[1], buildlog)
+        self.assertEqual(output[1], buildlog.decode())
         
     def testShowFile(self):
         contents1 = 'This is test content';

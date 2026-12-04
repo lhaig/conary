@@ -2165,6 +2165,14 @@ def getNativeChangesetVersion(protocolVersion):
     # replaced by a newer one
     return filecontainer.FILE_CONTAINER_VERSION_FILEID_IDX
 
+def _sortRestoreList(fileList):
+    """
+    Sort (pathId, fileId, path, trove) entries by (pathId, fileId, path).
+    Troves have no ordering, so ties (the same file in two troves) keep the
+    order the troves were visited in; the sort is stable.
+    """
+    fileList.sort(key = lambda x: x[:3])
+
 class AbstractChangesetExploder:
 
     def __init__(self, cs):
@@ -2192,7 +2200,7 @@ class AbstractChangesetExploder:
                     raise KeyError('cannot expand capsule type %s' %
                                         trv.troveInfo.capsule.type())
 
-        fileList.sort()
+        _sortRestoreList(fileList)
         restoreList = []
         self.fileObjMap = {}
         for pathId, fileId, path, trv in fileList:

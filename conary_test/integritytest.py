@@ -66,7 +66,7 @@ class IntegrityTest(rephelp.RepositoryHelper):
             if n == 2 or n == 5:
                 # modify the file a bit
                 contents = gzip.GzipFile(None, "r", fileobj = f).read()
-                contents = chr(ord(contents[0]) ^ 0xff) + contents[1:]
+                contents = bytes([contents[0] ^ 0xff]) + contents[1:]
                 outfc.addFile(name, filecontents.FromString(contents), tag)
             else:
                 contents = filecontents.FromFile(f)

@@ -566,7 +566,17 @@ class StreamCollection(InfoStream):
         if self._data is not None and other._data is not None:
             return self._data == other._data
 
-        return self._items == other._items
+        return self._rehashed() == other._rehashed()
+
+    def _rehashed(self):
+        # The dict keys are streams hashed by their frozen form, and a
+        # member may have changed since it was added. Python 3 compares two
+        # dicts with the keys' stored hashes (Python 2 hashed them again), so
+        # compare freshly built sets instead (set(list(...)): set(dict) would
+        # copy the stored hashes too).
+        return dict((typeId, set(list(items)) if isinstance(items, dict)
+                                              else items)
+                    for typeId, items in self._items.items())
 
     def __ne__(self, other):
         return not self.__eq__(other)

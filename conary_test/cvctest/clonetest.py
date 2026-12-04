@@ -19,7 +19,7 @@ from testrunner.testhelp import context
 
 import os
 import shutil
-from io import StringIO
+from io import BytesIO
 import gzip
 
 import conary_test
@@ -1819,7 +1819,7 @@ class testRedirect(RedirectRecipe):
                             util.ExtendedFile(self.workDir + '/promote.ccs',
                             buffering = False))
         (name, tag, fcf) = fc.getNextFile()
-        assert(name == 'CONARYCHANGESET')
+        assert(name == b'CONARYCHANGESET')
 
         target = None
         while True:
@@ -1827,16 +1827,16 @@ class testRedirect(RedirectRecipe):
             if info is None: break
             (name, tag, fcf) = info
 
-            assert(tag.endswith('ptr'))
+            assert(tag.endswith(b'ptr'))
             # gotta uncompress this puppy
             thisTarget = gzip.GzipFile(None, "r",
-                                     fileobj = StringIO(fcf.read())).read()
+                                     fileobj = BytesIO(fcf.read())).read()
             assert(target is None or thisTarget == target)
             target = thisTarget
 
         # the target doesn't get included, but it's already on the server so
         # it doesn't matter
-        assert(tag.endswith('ptr'))
+        assert(tag.endswith(b'ptr'))
 
     def testCloneUsesSearchPath(self):
         # CNY-2235

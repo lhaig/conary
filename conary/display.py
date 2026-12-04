@@ -19,6 +19,7 @@
 Provides output methods for displaying troves
 """
 
+import codecs
 import itertools
 import sys
 import textwrap
@@ -89,13 +90,31 @@ def displayTroves(dcfg, formatter, troveTups):
             #import epdb; epdb.st()
             for ln in formatter.formatTroveFiles(trv, n, v, f, indent):
                 if not isinstance(ln, str):
-                    write = sys.stdout.write
-                    chunk = ln.read(1024)
-                    while chunk:
-                        write(chunk)
-                        chunk = ln.read(1024)
+                    _copyToStdout(ln)
                 else:
                     print(ln)
+
+def _copyToStdout(fobj):
+    """
+    Copy the bytes of a file object to stdout. Text already printed is
+    flushed first so the output stays in order; a stdout without a binary
+    layer (StringIO) gets the contents decoded.
+    """
+    sys.stdout.flush()
+    out = getattr(sys.stdout, 'buffer', None)
+    chunk = fobj.read(1024)
+    if out is None:
+        # incremental, so a character split across chunks decodes whole
+        decoder = codecs.getincrementaldecoder('utf-8')('replace')
+        while chunk:
+            sys.stdout.write(decoder.decode(chunk))
+            chunk = fobj.read(1024)
+        sys.stdout.write(decoder.decode(b'', final=True))
+        return
+    while chunk:
+        out.write(chunk)
+        chunk = fobj.read(1024)
+    out.flush()
 
 def getBuildLog(troveSource, n, v, f):
     iter = troveSource.iterFilesInTrove(n, v, f,

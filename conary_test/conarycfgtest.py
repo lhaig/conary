@@ -331,7 +331,7 @@ flavor use:ssl,krb,readline,\
 
     def testIncludeUnreachableNetworkConfigFile(self):
         configUrl = "http://10.1.1.1/conaryrc"
-        fobj = tempfile.NamedTemporaryFile()
+        fobj = tempfile.NamedTemporaryFile(mode="w")
         print("includeConfigFile", configUrl, file=fobj)
         fobj.flush()
         cfg = conarycfg.ConaryConfiguration(readConfigFiles=False)

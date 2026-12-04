@@ -64,7 +64,7 @@ class TroveInfoTable:
     def getInfo(self, cu, trove, idNum):
         cu.execute("SELECT infoType, data FROM TroveInfo WHERE instanceId=?",
                    idNum)
-        unknown = ''
+        unknown = b''
         for (tag, frz) in cu:
             if tag in trove.troveInfo.streamDict:
                 name = trove.troveInfo.streamDict[tag][2]

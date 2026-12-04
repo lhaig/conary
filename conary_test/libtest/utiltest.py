@@ -17,6 +17,7 @@
 
 from testrunner import testhelp
 import os
+import resource
 import signal
 import stat
 import io
@@ -462,6 +463,17 @@ class UtilTest(testhelp.TestCase):
         lfc = util.LazyFileCache(1000)
         procdir = "/proc/self/fd"
 
+        # LazyFileCache._getFdCount polls every descriptor up to the soft
+        # RLIMIT_NOFILE on each call; with the container's limit of about a
+        # million that makes opening 5000 files time out. Lower the limit for
+        # the duration of the test and always close what it opened.
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if soft == resource.RLIM_INFINITY or soft > 8192:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (8192, hard))
+            self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE,
+                    (soft, hard))
+        self.addCleanup(lfc.close)
+
         # Opening file that doesn't exist fails
         self.assertRaises(IOError, lfc.open, "/dev/null/bar")
 
@@ -805,8 +817,18 @@ class UtilTest(testhelp.TestCase):
     def testMassCloseFileDescriptors(self):
         # Open /dev/null
         s = open("/dev/null")
-        # Start with fd 500
-        start = 500
+        self.addCleanup(s.close)
+        # Start well above every descriptor currently open, so closing a
+        # range cannot hit descriptors owned by pytest or by other tests
+        highest = max(int(x) for x in os.listdir("/proc/self/fd"))
+        start = highest + 100
+        def closeRange():
+            for fd in range(start, start + 40):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        self.addCleanup(closeRange)
         # Open file descriptors, spaced apart
         def openFDs():
             os.dup2(s.fileno(), start + 0)
@@ -853,12 +875,12 @@ class UtilTest(testhelp.TestCase):
         # /dev/null exists, it will (most likely) open directly on top of
         # ofd1
         util.nullifyFileDescriptor(ofd1)
-        self.assertEqual(os.read(ofd1, 10), '')
+        self.assertEqual(os.read(ofd1, 10), b'')
         os.close(ofd1)
 
         # ofd1 is empty and smaller than ofd2, the function should dup() it
         util.nullifyFileDescriptor(ofd2)
-        self.assertEqual(os.read(ofd2, 10), '')
+        self.assertEqual(os.read(ofd2, 10), b'')
         os.close(ofd2)
 
         oldMkstemp = tempfile.mkstemp
@@ -880,7 +902,7 @@ class UtilTest(testhelp.TestCase):
         util.nullifyFileDescriptor(ofd2)
         self.unmock()
 
-        self.assertEqual(os.read(ofd2, 10), '')
+        self.assertEqual(os.read(ofd2, 10), b'')
         self.assertEqual(len(ofds), 1)
 
         # Anything open by mkstemp should be closed
@@ -1008,37 +1030,37 @@ class UtilTest(testhelp.TestCase):
                 os.close(pipe2[0])
                 # Block the child until the parent send something on pipe1
                 ret = os.read(pipe1[0], 1)
-                self.assertEqual(ret, "g")
-                os.write(pipe2[1], "START")
+                self.assertEqual(ret, b"g")
+                os.write(pipe2[1], b"START")
                 fileobj = lf.open()
-                os.write(pipe2[1], "UNLCK")
+                os.write(pipe2[1], b"UNLCK")
                 # We now have the lock
                 lf.close()
-                os.write(pipe2[1], "CLOSD")
+                os.write(pipe2[1], b"CLOSD")
                 ret = os.read(pipe1[0], 1)
-                self.assertEqual(ret, "o")
+                self.assertEqual(ret, b"o")
 
                 # Try to acquire lock
-                os.write(pipe2[1], "GETLK")
+                os.write(pipe2[1], b"GETLK")
                 fileobj = lf.open()
                 self.assertNotEqual(fileobj, None)
 
                 ret = os.read(pipe1[0], 1)
-                self.assertEqual(ret, "g")
+                self.assertEqual(ret, b"g")
                 # We shouldn't lock
                 fileobj = lf.open()
                 self.assertNotEqual(fileobj, None)
-                self.assertEqual(fileobj.read(), "Blah")
-                os.write(pipe2[1], "NOLCK")
+                self.assertEqual(fileobj.read(), b"Blah")
+                os.write(pipe2[1], b"NOLCK")
 
                 ret = os.read(pipe1[0], 1)
-                self.assertEqual(ret, "o")
+                self.assertEqual(ret, b"o")
 
                 # We shouldn't lock
                 fileobj = lf.open(shouldLock = False)
                 self.assertEqual(fileobj, None)
 
-                os.write(pipe2[1], "ByBye")
+                os.write(pipe2[1], b"ByBye")
                 
             finally:
                 os._exit(1)
@@ -1050,10 +1072,10 @@ class UtilTest(testhelp.TestCase):
             self.assertEqual(fileobj, None)
             # We now hold the lock
             # Launch child process
-            os.write(pipe1[1], "g")
+            os.write(pipe1[1], b"g")
             # Wait for client to write START
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "START")
+            self.assertEqual(ret, b"START")
             # Make sure the client didn't send anything else
             import select
             p = select.poll()
@@ -1063,21 +1085,21 @@ class UtilTest(testhelp.TestCase):
             # Unlock the child, no data is created
             lf.unlock()
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "UNLCK")
+            self.assertEqual(ret, b"UNLCK")
             # Wait for child to close locked file
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "CLOSD")
+            self.assertEqual(ret, b"CLOSD")
             # The lock file should be still present
             self.assertTrue(os.path.exists(fileName + '.lck'))
 
             # Lock again
             fileobj = lf.open()
             self.assertEqual(fileobj, None)
-            lf.write("Blah")
-            os.write(pipe1[1], "o")
+            lf.write(b"Blah")
+            os.write(pipe1[1], b"o")
 
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "GETLK")
+            self.assertEqual(ret, b"GETLK")
             # Unlock the client
             lf.commit()
 
@@ -1086,11 +1108,11 @@ class UtilTest(testhelp.TestCase):
             self.assertNotEqual(fileobj, None)
 
             # Let the child run, it should return immediately
-            os.write(pipe1[1], "g")
+            os.write(pipe1[1], b"g")
 
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "NOLCK")
-            self.assertEqual(fileobj.read(), "Blah")
+            self.assertEqual(ret, b"NOLCK")
+            self.assertEqual(fileobj.read(), b"Blah")
 
             # Get rid of the data file
             os.unlink(fileName)
@@ -1098,10 +1120,10 @@ class UtilTest(testhelp.TestCase):
 
             fileobj = lf.open(shouldLock = False)
             self.assertEqual(fileobj, None)
-            os.write(pipe1[1], 'o')
+            os.write(pipe1[1], b'o')
 
             ret = os.read(pipe2[0], 5)
-            self.assertEqual(ret, "ByBye")
+            self.assertEqual(ret, b"ByBye")
 
             lf.close()
         finally:
@@ -1280,7 +1302,7 @@ exit %(exitCode)s
 
         for systemId in ['abc', '123', 'asdfklajsdfasdgfalgklh']:
             self._writeScript(script, systemId)
-            self.assertEqual(factory.getId(), base64.b64encode(systemId))
+            self.assertEqual(factory.getId(), base64.b64encode(systemId.encode()).decode())
             factory.systemId = None
 
     def testScriptFail(self):
