@@ -1103,3 +1103,9 @@ PATTERN: bytes/str - Decode streamed bytes with an incremental decoder; fixed-si
 ## 2026-12-04 - task 3.85 DONE
 
 - Verify gap tests: update.py job order and re-raise, script binary stdout. 442f5d3cf. Found script bugs recorded in Later.
+
+## 2026-12-04 - task 3.86 DONE
+
+- Emulated amd64 run of the 3.77 modules: 832 pass / 18 skip / 5 fail; 3.77 conversions hold on x86_64; 5 x86_64-only findings recorded. Native rebuilt.
+
+PATTERN: tooling - For an emulated amd64 check, clean and rebuild conary/lib, conary/lib/ext and conary_test inside DEVENV_PLATFORM=linux/amd64 devenv/run, run, then clean and rebuild natively (tmp/t386-run.sh).
