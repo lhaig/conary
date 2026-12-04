@@ -1,6 +1,6 @@
 # PRD: RPM capsule boot proof (aarch64)
 
-Status: research (not imported). Created 2026-12-04.
+Status: active. Created 2026-12-04.
 
 User decisions (2026-12-04):
 - Mixed route: encapsulate existing RPMs first, replace them with source-built

@@ -1179,3 +1179,18 @@ PATTERN: testing - A test that returns early on the wrong arch passes vacuously;
 ## 2026-12-04 - norman import: RPM capsule boot proof
 
 - PRD prds/backlog/prd-rpm-capsule-boot-proof.md imported as Phase 4, tasks 4.1-4.11 (user split capsule commit and group install into two tasks each). Decisions recorded in the PRD header.
+
+## 2026-12-04 - 4.1 devenv support, 4.2 zstd payloads (parallel, worktrees n41/n42)
+
+- Workflow isolation created worktrees from the default branch garnet (Py2 tree); both workers stopped BLOCKED with no changes. Rerun in orchestrator-made worktrees from py3 (.claude/worktrees/n41, n42).
+- 4.1 DONE (advisor MINOR): devenv/run first-arg --root, /distro mount (CONARY_DISTRO_SRC), conary-distro-build volume at /build (root one-shot chown on creation, volume removed if chown fails), Dockerfile +dosfstools mtools e2fsprogs util-linux dracut dnf5-plugins, README, devenv/test_run.sh 15 cases (9 failed first; mutation-checked --root shift and chown). Orchestrator fix: unsafe-path case now creates $TMP/a:b so only the character check can fire. Logged: no test for volume creation/rollback when the volume already exists; absent default conary-distro is silent (policy prints a note).
+- 4.2 DONE (advisor MINOR): rpmhelper zstd branch via `import compression.zstd as _zstd` + ZstdFile; 4 py3tests (rpmbuild-built zstd and gzip fixtures vs rpm2cpio, hidden module, unknown compressor), mutation-checked; capsule modules identical to t395. Orchestrator fix: unknown-compressor test uses BytesIO instead of an unclosed /dev/null. Manual cook of which-2.25-2.fc45.aarch64 produced which:rpm capsule.
+- Found: source._extractFilesFromRPM cpio -f skip list hits E2BIG on Fedora filesystem rpm (noted on 4.5).
+
+PATTERN: tooling - Workflow isolation: 'worktree' branches from the default branch (garnet), not the current branch; for py3 work create worktrees from py3 yourself and pass their paths.
+PATTERN: tooling - A fresh worktree needs make -C conary constants.py, make -C conary/lib, make -C conary/lib/ext and make -C conary_test, and CONARY_POLICY_SRC=/Users/stokvis/dev/lhaig/conary-policy (no sibling checkout) for py3tests and pkg_smoke.
+PATTERN: testing - rpm2cpio zero-pads after TRAILER!!!; compare a payload stream as an exact prefix plus NUL remainder.
+PATTERN: py3-port - Inside a function, `import pkg.sub` binds local `pkg`; use `import pkg.sub as _x`. `from pkg import sub` ignores sys.modules['pkg.sub']=None when the attribute is cached, so hiding tests need the aliased import.
+PATTERN: testing - A negative-path test given a nonexistent path cannot tell an early check from a later one; create the path so only the check under test fires.
+PATTERN: tooling - Hand cooking with cvc needs a cfg with policyDirs, defaultMacros, buildFlavor is: aarch64, an archDirs dir without config/arch/Makefile, and --unknown-flags.
+PATTERN: tooling - macOS sed -i takes the next arg as a backup suffix; use python or perl in scripts.
