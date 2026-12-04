@@ -1130,3 +1130,9 @@ PATTERN: testing - A shell-injection marker must be the exact file the injected 
 - Lookaside credentials unquoted once: split the raw URL, then decode path, query and fragment. f0eccf264.
 
 PATTERN: testing - Pin unchanged behaviour with literal values captured from HEAD in the container, never values recomputed by production code in the test.
+
+## 2026-12-04 - task 3.90 DONE
+
+- StreamCollection.rehash after signature blocks change in place. 7ed9d1bad.
+
+PATTERN: py3-port - A dict keyed by a mutable stream needs rehash after the member changes; rebuild in place and outside any loop over the dict.
