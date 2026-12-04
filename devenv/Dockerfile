@@ -6,6 +6,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         elfutils-libelf-devel which findutils diffutils file \
         cpio rpm-build patch unzip xz-lzma-compat python-unversioned-command \
         squid cmake lzop breezy desktop-file-utils python3-setuptools libcap gcc-c++ popt-devel perl-File-Find genisoimage \
+        cvs mercurial subversion perl-CGI \
     && dnf clean all \
     && git config --system --add safe.directory '*' \
     && setcap cap_sys_chroot=ep "$(readlink -f /usr/bin/python3)"
