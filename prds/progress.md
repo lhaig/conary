@@ -1064,3 +1064,10 @@ PATTERN: sqlite - Columns declared BINARY have NUMERIC affinity, so legacy TEXT-
 ## 2026-12-04 - task 3.80 DONE
 
 - devenv installs cvs, mercurial, subversion and perl-CGI; vercontroltest and the perl requires tests pass. c7fefecc6.
+
+## 2026-12-04 - task 3.81 DONE
+
+- Trove-script tests use an opt-in fakeChroot; rpm 6.1 scriptlet wording; PreScriptError text. 716c77fdf.
+  Run tmp/baseline-20261204-t381: 2705 pass / 56 fail / 71 skip (t379 2697); sigtest testSignTrove hash-order crash surfaced.
+
+PATTERN: testing - cap_sys_chroot on the container's python makes real chroot succeed; tests written for a faked chroot (host-absolute script paths under mimicRoot) need fakeChroot.
