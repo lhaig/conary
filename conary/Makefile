@@ -51,9 +51,9 @@ stubs:
 subdirs: default-subdirs
 
 VERSION ?= 2.5.9
-CHANGESET ?=
+CHANGESET ?= $(shell ../scripts/hg-version.sh)
 
-constants.py: constants.py.in ../Makefile
+constants.py: constants.py.in Makefile ../Makefile
 	$(SED) -e s,@version@,$(VERSION),g -e s,@changeset@,$(CHANGESET),g $< > $@
 
 install: all install-subdirs pyfiles-install constants.py

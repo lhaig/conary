@@ -70,7 +70,7 @@ for count, (instanceId, trv) in enumerate(zip(
             (x[0] for x in  allTroves), 
             store.iterTroves([ x[1] for x in allTroves ]))):
     if count % 50 == 0:
-        print("Trove %d of %d\r" % (count, len(allTroves)), end=' ')
+        print("Trove %d of %d\r" % (count, len(allTroves)), end='')
         sys.stdout.flush()
 
     if trv.verifySignatures():

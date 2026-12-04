@@ -159,7 +159,7 @@ def main(argv):
 
 
     # finally, report
-    print('                               \r', end=' ')
+    print('                               \r', end='')
     for srcName in sorted(missingReqs.keys()):
         # Remove any other troves we've found built from the same source.
         # Note that if A:source builds B and C, and you query B and C

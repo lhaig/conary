@@ -101,7 +101,7 @@ while seen < total:
                                                hidden = True)):
         seen += 1
         if seen % 10 == 0:
-            print("%d/%d\r" % (seen, total), end=' ')
+            print("%d/%d\r" % (seen, total), end='')
             sys.stdout.flush()
         if not trv:
             print('MISSING', instanceId)

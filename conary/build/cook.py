@@ -2192,6 +2192,14 @@ def cookItem(repos, cfg, item, prep=0, macros={},
             raise CookError(str(e))
     return tuple(built), changeSetFile
 
+def _createdComponentLine(component, version, flavor):
+    # Py2 `print a, b,` followed by a bare print left no trailing space
+    line = "Created component: %s %s" % (component, version)
+    if flavor is not None:
+        line += " " + str(flavor).replace("\n", " ")
+    return line
+
+
 def cookCommand(cfg, args, prep, macros, emerge = False,
                 resume = None, allowUnknownFlags = False,
                 showBuildReqs = False, ignoreDeps = False,
@@ -2311,10 +2319,7 @@ def cookCommand(cfg, args, prep, macros, emerge = False,
                     sys.exit(1)
                 os._exit(0)
             for component, version, flavor in sorted(components):
-                print("Created component:", component, version, end=' ')
-                if flavor is not None:
-                    print(str(flavor).replace("\n", " "), end=' ')
-                print()
+                print(_createdComponentLine(component, version, flavor))
             if csFile is None:
                 print('Changeset committed to the repository.')
             else:

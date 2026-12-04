@@ -418,7 +418,7 @@ class SchemaMigration(migration.SchemaMigration):
     def message(self, msg = None):
         if msg is None:
             msg = self.msg
-        print("\r%s\r" %(' '*len(self.msg)), end=' ')
+        sys.stdout.write("\r%s\r" % (' ' * len(self.msg)))
         self.msg = msg
         sys.stdout.write(msg)
         sys.stdout.flush()

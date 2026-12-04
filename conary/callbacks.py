@@ -621,7 +621,7 @@ class LineOutput:
     def __del__(self):
         if self.last:
             self._message("")
-            print("\r", end=' ', file=self.out)
+            self.out.write("\r")
             self.out.flush()
 
     def __init__(self, f = None):

@@ -19,6 +19,7 @@ import sys
 import re
 import os
 import pydoc, types
+import textwrap
 from conary import versions
 from conary.build import recipe
 from conary.build import packagerecipe, redirectrecipe, capsulerecipe
@@ -203,6 +204,18 @@ def _formatHeaders(docString):
     docLines = docString.split('\n')
     return '\n'.join(_iterFormatHeaders(docLines))
 
+def _normalizeDocString(doc):
+    """Return doc with its body indented 4 spaces, whether or not the
+    compiler (Python 3.13+) already removed the common indentation.
+
+    The first line is kept as is, whitespace-only lines become ''."""
+    first, sep, rest = doc.partition('\n')
+    if not sep:
+        return doc
+    rest = textwrap.dedent(rest)
+    return first + '\n' + '\n'.join(
+        ('    ' + x if x.strip() else '') for x in rest.split('\n'))
+
 def _reindentGen(lines, indentLength):
     four = '    '
     for line in lines:
@@ -256,6 +269,8 @@ def _formatDoc(className, obj):
     docString = obj.__doc__
     if not docString:
         docString = 'No documentation available.'
+    else:
+        docString = _normalizeDocString(docString)
     _pageDoc('%s.%s' % (className, name), docString)
 
 def _instanceToClass(obj):
@@ -365,6 +380,8 @@ def docClass(cfg, recipeType):
     text = r.__class__.__base__.__doc__
     if not text:
         text = 'No documentation available.'
+    else:
+        text = _normalizeDocString(text)
     text += "\n\n" + '\n\n'.join(["B{%s Actions}:\n    %s" % x for x in sorted(display.items())])
     _pageDoc(recipeType, text)
 
