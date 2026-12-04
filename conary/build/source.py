@@ -2883,7 +2883,12 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
     return ownerList
 
 def _extractFilesFromISO(iso, directory):
-    isoInfo = util.popen("isoinfo -d -i '%s'" %iso).read()
+    # isoinfo runs without a shell throughout: the ISO path and the entry
+    # names it lists come from the source and must never be interpreted
+    isoInfo = subprocess.run(['isoinfo', '-d', '-i', iso],
+                             stdout=subprocess.PIPE, check=False,
+                             universal_newlines=True,
+                             errors='surrogateescape').stdout
     JolietRE = re.compile('Joliet.*found')
     RockRidgeRE = re.compile('Rock Ridge.*found')
     if JolietRE.search(isoInfo):
@@ -2895,7 +2900,10 @@ def _extractFilesFromISO(iso, directory):
                       %iso)
 
     log.info("extracting ISO %s into %s" % (iso, directory))
-    filenames = util.popen("isoinfo -i '%s' '%s' -f" %(iso, isoType)).readlines()
+    filenames = subprocess.run(['isoinfo', '-i', iso, isoType, '-f'],
+                               stdout=subprocess.PIPE, check=False,
+                               universal_newlines=True,
+                               errors='surrogateescape').stdout.splitlines()
     filenames = [ x.strip() for x in filenames ]
 
     for filename in filenames:
