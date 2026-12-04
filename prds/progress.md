@@ -1157,3 +1157,9 @@ PATTERN: testing - The dev container has a bare python; a test proving a script 
 
 PATTERN: tooling - os.popen close() reports only the last pipeline stage; run stages as a Popen chain and check each, tolerating SIGPIPE upstream.
 PATTERN: security - Expand recipe macros in a command template first, then interpolate shlex.quote'd values; quoting first breaks on a '%' in a value.
+
+## 2026-12-04 - task 3.95 DONE
+
+- Lookaside proxy auth registers the proxy URL's own credentials; ECONNRESET retry reads err.errno. 3c2d65bc4.
+
+PATTERN: py3-port - OSError is not unpackable on Python 3 ('num, msg = err' raises TypeError); read err.errno.
