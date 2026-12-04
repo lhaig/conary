@@ -138,8 +138,13 @@ def test_rehash_plain_collection():
     m.version.set(1)
     c.addStream(1, m)
     m.digest.set(b'x' * 32)
-    assert m not in c.getStreams(1)
     c.rehash()
+    # Without the rehash the stored hash is stale, so an equal member never
+    # reaches the equality check and is added twice, whatever the hash seed.
+    # (A stale 'in' miss is not asserted: a one-entry dict can still find
+    # the key by slot collision on some seeds.)
+    c.addStream(1, trove.VersionedDigitalSignatures(m.freeze()))
+    assert len(c.getStreams(1)) == 1
     assert m in c.getStreams(1)
     c.delStream(1, m)
     assert len(c.getStreams(1)) == 0
