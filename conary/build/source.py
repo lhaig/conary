@@ -717,7 +717,8 @@ class addArchive(_Source):
             if (self.preserveOwnership or self.preserveSetid or self.preserveDirectories):
                 raise SourceError('cannot preserveOwnership, preserveSetid, or preserveDirectories for xpi or zip archives')
 
-            util.execute("unzip -q -o -d '%s' '%s'" % (destDir, f))
+            util.execute("unzip -q -o -d %s %s" % (shlex.quote(destDir),
+                                                   shlex.quote(f)))
             self._addActionPathBuildRequires(['unzip'])
 
         elif f.endswith(".rpm"):
@@ -765,10 +766,14 @@ class addArchive(_Source):
                 actionPathBuildRequires.append('ar')
 
                 # Need to determine how data is compressed
-                cfile = util.popen('ar t %s' %f)
-                debData = [ x.strip() for x in cfile.readlines()
+                # no shell: the .deb path comes from the source
+                ar = subprocess.run(['ar', 't', f], stdout=subprocess.PIPE,
+                                    universal_newlines=True,
+                                    errors='surrogateescape')
+                if ar.returncode:
+                    raise SourceError('ar could not list %s', f)
+                debData = [ x.strip() for x in ar.stdout.splitlines()
                             if x.startswith(self.debArchive) ]
-                cfile.close()
                 if not debData:
                     raise SourceError('no %s found in %s' %(self.debArchive, f))
                 debData = debData[0]
@@ -817,12 +822,14 @@ class addArchive(_Source):
                 preserve = ''
                 if self.dir.startswith('/'):
                     preserve = 'p'
-                _unpack = ("%(tar)s -C '%%s' -xvvS%%sf -"
-                        % self.recipe.macros % (destDir, preserve))
+                _unpack = ("%(tar)s -C %%s -xvvS%%sf -"
+                        % self.recipe.macros % (shlex.quote(destDir),
+                                                preserve))
                 ownerParser = self._tarOwners
                 actionPathBuildRequires.append(self.recipe.macros.tar)
             elif True in [f.endswith(x) for x in _cpioSuffix]:
-                _unpack = "( cd '%s' && cpio -iumd --quiet )" % (destDir,)
+                _unpack = ("( cd %s && cpio -iumd --no-absolute-filenames"
+                           " --quiet )" % (shlex.quote(destDir),))
                 ownerListCmd = "cpio -tv --quiet"
                 ownerParser = self._cpioOwners
                 actionPathBuildRequires.append('cpio')
@@ -832,8 +839,8 @@ class addArchive(_Source):
                 # TODO: do something smarter about the contents of the
                 # archive
                 # Note: .deb handling currently depends on this default
-                _unpack = (("%(tar)s -C '%%s' -xvvSpf -" % self.recipe.macros)
-                        % (destDir,))
+                _unpack = (("%(tar)s -C %%s -xvvSpf -" % self.recipe.macros)
+                        % (shlex.quote(destDir),))
                 ownerParser = self._tarOwners
                 actionPathBuildRequires.append('tar')
             else:
@@ -843,10 +850,11 @@ class addArchive(_Source):
             if f.endswith('.deb'):
                 # special handling for .deb files - need to put
                 # the .deb file on the command line
-                cmd = "ar p '%s' %s | %s | %s" %(
-                             f, debData, _uncompress, _unpack)
+                cmd = "ar p %s %s | %s | %s" %(
+                             shlex.quote(f), shlex.quote(debData),
+                             _uncompress, _unpack)
             else:
-                cmd = "%s < '%s' | %s" % (_uncompress, f, _unpack)
+                cmd = "%s < %s | %s" % (_uncompress, shlex.quote(f), _unpack)
             fObj = os.popen(cmd)
             s = fObj.read()
             output = ""
@@ -857,7 +865,8 @@ class addArchive(_Source):
             fObj.close()
 
             if ownerListCmd:
-                cmd = "%s < '%s' | %s" % (_uncompress, f, ownerListCmd)
+                cmd = "%s < %s | %s" % (_uncompress, shlex.quote(f),
+                                        ownerListCmd)
                 fObj = os.popen(cmd)
                 s = fObj.read()
                 output = ""
@@ -2797,7 +2806,8 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
     if rpmhelper.FILEUSERNAME not in h:
         return []
 
-    cpioArgs = ['/bin/cpio', 'cpio', '-iumd', '--quiet']
+    cpioArgs = ['/bin/cpio', 'cpio', '-iumd', '--no-absolute-filenames',
+                '--quiet']
 
     # tell cpio to skip directories; we let cpio create those automatically
     # rather than based on the cpio to make sure they aren't made with funny
@@ -2810,7 +2820,8 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
         if (stat.S_ISDIR(mode) or stat.S_ISBLK(mode) or
                 stat.S_ISCHR(mode)):
             if stat.S_ISDIR(mode):
-                util.mkdirChain(directory + path)
+                util.mkdirChain(_checkInside(directory, path, rpm,
+                                             allowRoot=True))
             cpioSkipArgs.append(path)
             cpioSkipArgs.append('.' + path)
             cpioSkipArgs.append(path[1:])
@@ -2882,6 +2893,20 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
 
     return ownerList
 
+def _checkInside(root, name, archive, allowRoot=False):
+    """Return the real path of name below root, or raise SourceError.
+
+    Both are resolved with realpath, so a ".." in name and a symlink
+    that already exists below root are covered alike.
+    """
+    realRoot = os.path.realpath(root)
+    target = os.path.realpath(os.path.join(realRoot, name.lstrip('/')))
+    if (os.path.commonpath([realRoot, target]) != realRoot
+            or (target == realRoot and not allowRoot)):
+        raise SourceError('%s entry %r resolves outside %s',
+                          archive, name, root)
+    return target
+
 def _extractFilesFromISO(iso, directory):
     # isoinfo runs without a shell throughout: the ISO path and the entry
     # names it lists come from the source and must never be interpreted
@@ -2907,7 +2932,7 @@ def _extractFilesFromISO(iso, directory):
     filenames = [ x.strip() for x in filenames ]
 
     for filename in filenames:
-        fullpath = '/'.join((directory, filename))
+        fullpath = _checkInside(directory, filename, iso)
         dirName = os.path.dirname(fullpath)
         if not util.exists(dirName):
             os.makedirs(dirName)
