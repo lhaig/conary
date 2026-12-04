@@ -1171,3 +1171,7 @@ PATTERN: py3-port - OSError is not unpackable on Python 3 ('num, msg = err' rais
 PATTERN: tooling - The emulated amd64 devenv's GNU tar fails with ENOSYS; check plain tar before blaming conary for an amd64-only extraction failure.
 PATTERN: py3-port - rpm 6 runs lua scriptlets in-process; their io.write stays in the C stdio buffer when stdout is a pipe until fflush(NULL).
 PATTERN: testing - A test that returns early on the wrong arch passes vacuously; check durations (0.01s) before trusting a native pass.
+
+## 2026-12-04 - baseline after follow-ups 3.88-3.95
+
+- tmp/baseline-20261204-t395: 2759 pass / 2 fail / 71 skip (t384 2757 / 4). 2 fail -> pass (cooktest testCookPromotesMetadata, packagepolicytest testSetDescription: fixed by 1027726cf after t384), 0 pass -> fail. Remaining 2 are the known out-of-scope sqldbtest testVersion20Migration and netclienttest testUpdateUsesCache2.
