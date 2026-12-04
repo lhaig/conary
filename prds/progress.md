@@ -1232,3 +1232,15 @@ PATTERN: py3-port - Fedora filesystem rpm has %ghost regular files with children
 PATTERN: tooling - Capsule recipes need clearBuildReqs(); glibc postin needs a WarnScriptSharedLibrary exception.
 PATTERN: tooling - cvc progress uses \r; split logs on \r too before counting warnings.
 PATTERN: py3-port - rpm 6.1 ts.run reports NOKEY for Fedora-signed rpms even with _RPMVSF_NOSIGNATURES on the TransactionSet.
+
+## 2026-12-05 - 4.6 Conary as a source-built package
+
+- DONE (advisor MINOR). conary-distro b360704: recipes/conary/conary.recipe (@VERSION@/@CHANGESET@ rendered into work/conary), commit-conary.sh (version <Makefile VERSION>_git<12 hex>, gzip -n tarball byte-identical across runs, skip when cooked), check-conary.sh (requirement -> provider report, site-packages owned by python3-libs:rpm, ccs2tar smoke), conary_state.py, resolve_deps.py. 295 conary-distro tests.
+- Fixes in conary-distro: repo.sh copies config/components/{base,invariant} (else everything lands in :runtime); repo_cvc puts /usr/bin before /usr/sbin (python dep policy takes the interpreter from PATH; F45 lists /usr/sbin first -> file: /usr/sbin/python3); Config exceptions for binary keyrings.
+- Orchestrator fixes: dead loop in resolve_deps.resolve, recipe comment script name, README pyflakes list, dropped-deps test now matches each DROPPED dep against the recipe's exceptDeps regexes (mutation: dropping the perl exception fails it).
+- Logged: check-conary.sh has no automated test (manual run reproduces 144/144); resume keys on version only.
+
+PATTERN: tooling - F45 container PATH lists /usr/sbin before /usr/bin; Conary python dep policy takes the interpreter from PATH.
+PATTERN: tooling - Capsule troves provide soname:, python: and file: deps, so a source-built trove's automatic requirements resolve against them.
+PATTERN: tooling - cvc componentDirs needs config/components/base and invariant subdirectories.
+PATTERN: tooling - The scratchpad dir is not visible in the devenv container; put helper scripts under the bind-mounted work/ dir.
