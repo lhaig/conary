@@ -1099,3 +1099,7 @@ PATTERN: testing - rpm 6.1 rejects old fixture RPMs at ts.run() (arch, no digest
 PATTERN: py3-port - Python 3 dict comparison reuses stored key hashes; a stream mutated after being used as a dict key compares unequal to a thawed copy.
 PATTERN: testing - pytest drops duplicate path arguments; running a module twice in one process needs --keep-duplicates.
 PATTERN: bytes/str - Decode streamed bytes with an incremental decoder; fixed-size chunks split multibyte characters.
+
+## 2026-12-04 - task 3.85 DONE
+
+- Verify gap tests: update.py job order and re-raise, script binary stdout. 442f5d3cf. Found script bugs recorded in Later.
