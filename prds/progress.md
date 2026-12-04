@@ -1215,3 +1215,20 @@ PATTERN: tooling - Fedora kernel-core hard-requires dracut; any complete closure
 PATTERN: tooling - cvc cook has no --output-dir; the .ccs lands in the cwd, so cook from a scratch dir.
 PATTERN: tooling - py_compile leaves __pycache__ next to recipe files; compile in memory, since recipe dirs get committed.
 PATTERN: testing - A rejection test whose input also fails a later check (missing file) passes without the check under test; give it otherwise-valid input and match the specific message.
+
+## 2026-12-05 - 4.5 commit and cook every capsule
+
+- DONE (advisor MINOR). conary-distro c6d23d6; conary fix commit below. 220 capsules committed and cooked to localhost@bootstrap:fc45 (SQLite, /build/bootstrap, 196 MB), 558 s; rerun skips all in 1 s; kill/resume, broken recipe, port-in-use covered by slow e2e tests (243 conary-distro tests).
+- Conary fixes (py3tests first, mutation-checked): source._extractFilesFromRPM skip patterns via cpio -E pattern file, subprocess.Popen with errno in the error, newline names refused (test_source_rpm_cpio_argv.py, 7); addCapsule ghost regular file with children treated as a directory (test_source_rpm_ghost_parent.py, 3). sourcetest 54, cookrpmcapsuletest 26+1 skip, capsulepolicytest 21: same as t395. py3tests 2346.
+- capsules.py now emits clearBuildReqs() and a glibc postin WarnScriptSharedLibrary exception.
+- Dependency proof: conary update fedora-release into an empty root fails naming fedora-release-common:rpm and 7 more; --resolve resolves but rpm ts.run fails NOKEY (4.8).
+- Cook warnings: 44406 lines, 32414 of them kernel() hash-format dep warnings.
+- Orchestrator: README notes resume keys on name=version only (recipe change at same version needs a reset).
+- Logged, not fixed: ghost-parent path recorded as S_IFDIR in Conary while rpm says regular ghost (watch verify in 4.8); cpio pattern matching is O(members x patterns) (filesystem 14 s); unchanged-set test lacks symlink and '[' cases; util.excepthook/formatTrace/BoundedStringIO TypeError hides tracebacks (py3 bug).
+
+PATTERN: tooling - set -e is ignored inside a function called from `if !`; chain steps with || return 1, and verify the end state against the manifest.
+PATTERN: py3-port - os.fork + print + os._exit loses the message; subprocess.Popen raises OSError with the real errno in the parent.
+PATTERN: py3-port - Fedora filesystem rpm has %ghost regular files with children; treat them as directories.
+PATTERN: tooling - Capsule recipes need clearBuildReqs(); glibc postin needs a WarnScriptSharedLibrary exception.
+PATTERN: tooling - cvc progress uses \r; split logs on \r too before counting warnings.
+PATTERN: py3-port - rpm 6.1 ts.run reports NOKEY for Fedora-signed rpms even with _RPMVSF_NOSIGNATURES on the TransactionSet.
