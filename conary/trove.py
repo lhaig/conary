@@ -463,9 +463,12 @@ class VersionedSignaturesSet(streams.StreamCollection):
             if version == vds.version():
                 digest = vds.digest()
                 vds.signatures.sign(digest, keyId)
-                return
+                break
+        else:
+            raise KeyError(version)
 
-        raise KeyError(version)
+        # the member's frozen form (its dict hash) changed
+        self.rehash()
 
     def getSignatures(self, version = 0):
         for vds in self.getStreams(1):
@@ -489,9 +492,11 @@ class VersionedSignaturesSet(streams.StreamCollection):
         for vds in self.getStreams(1):
             if version == vds.version():
                 vds.addPrecomputed(sig)
-                return
+                break
+        else:
+            raise KeyNotFound
 
-        raise KeyNotFound
+        self.rehash()
 
     def clear(self):
         self.getStreams(1).clear()
@@ -556,13 +561,15 @@ class TroveSignatures(streams.StreamSet):
             raise NotImplementedError
 
         for versionedBlock in self.vSigs:
-            if versionedBlock.version() != sigVersion:
-                continue
-
-            versionedBlock.digest.set(digest())
+            if versionedBlock.version() == sigVersion:
+                break
+        else:
+            self.vSigs.addDigest(digest(), version = sigVersion)
             return
 
-        self.vSigs.addDigest(digest(), version = sigVersion)
+        versionedBlock.digest.set(digest())
+        # rehash after leaving the loop: the member's dict hash changed
+        self.vSigs.rehash()
 
     def sign(self, keyId):
         """

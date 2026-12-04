@@ -568,6 +568,22 @@ class StreamCollection(InfoStream):
 
         return self._rehashed() == other._rehashed()
 
+    def rehash(self):
+        """Rebuild the member dicts after a member changed in place.
+
+        Members are keyed by their frozen form's hash, which goes stale when
+        a member is modified after addStream. The dicts are rebuilt in place
+        so callers holding getStreams() keep a live reference; members that
+        became equal collapse to one. Nothing is thawed: a collection that
+        still holds its frozen data builds fresh keys on _thaw."""
+        if self._data is not None:
+            return
+        for itemDict in self._thawedItems.values():
+            if isinstance(itemDict, dict):
+                items = list(itemDict)
+                itemDict.clear()
+                itemDict.update(dict.fromkeys(items, True))
+
     def _rehashed(self):
         # The dict keys are streams hashed by their frozen form, and a
         # member may have changed since it was added. Python 3 compares two

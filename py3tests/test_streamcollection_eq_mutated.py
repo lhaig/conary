@@ -3,7 +3,11 @@
 The members are dict keys hashed by their frozen form. Python 3's dict
 comparison reuses the stored (stale) hash of its own keys, so a signature
 block whose digest was recomputed no longer matched its thawed copy although
-the frozen forms were identical."""
+the frozen forms were identical.
+
+StreamCollection.rehash() fixes the dicts for the library's own mutation
+points; __eq__ still compares freshly built sets because callers can change a
+member directly through getSignatures() or iteration (as here)."""
 from conary import trove, versions
 from conary.deps import deps
 
