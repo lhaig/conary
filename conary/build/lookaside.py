@@ -54,9 +54,15 @@ class laUrl(object):
 
     def __init__(self, urlString, parent=None, extension=None,
                  isHostname=False):
-        urlString = urllib.parse.unquote(urlString)
+        # Split the raw string first: urlSplit unquotes user and password
+        # exactly once. Only the path, query and fragment are decoded here.
         (self.scheme, self.user, self.passwd, self.host, self.port,
          self.path, self.params, self.fragment) = util.urlSplit(urlString)
+        self.path = urllib.parse.unquote(self.path)
+        if self.params is not None:
+            self.params = urllib.parse.unquote(self.params)
+        if self.fragment is not None:
+            self.fragment = urllib.parse.unquote(self.fragment)
 
         if parent:
             self.path = os.sep.join((self.path, parent.path))
