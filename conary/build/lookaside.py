@@ -388,13 +388,14 @@ class FileFinder(object):
                 if self.cfg.proxy and \
                         not self.noproxyFilter.bypassProxy(url.host):
                     proxyPasswdMgr = urllib.request.HTTPPasswordMgr()
+                    # cfg.proxy maps a scheme to a proxy URL string; only
+                    # the proxy URL's own credentials go to the proxy
                     for v in list(self.cfg.proxy.values()):
-                        pUrl = laUrl(v[1])
+                        pUrl = laUrl(v)
                         if pUrl.user:
-                            pUrl.passwd = pUrl.passwd or ''
                             proxyPasswdMgr.add_password(
                                 None, pUrl.asStr(noAuth=True, quoted=True),
-                                url.user, url.passwd)
+                                pUrl.user, pUrl.passwd or '')
 
                     opener.add_handler(
                         urllib.request.ProxyBasicAuthHandler(proxyPasswdMgr))
@@ -424,11 +425,9 @@ class FileFinder(object):
             except urllib.error.URLError:
                 return None
             except socket.error as err:
-                num, msg = err
-                if num == errno.ECONNRESET:
-                    log.info('Connection Reset by server'
-                             'while retrieving %s.'
-                             '  Retrying in 10 seconds.', urlStr, msg)
+                if err.errno == errno.ECONNRESET:
+                    log.info('Connection reset by server while retrieving'
+                             ' %s.  Retrying in 10 seconds.', urlStr)
                     time.sleep(10)
                     retries += 1
                 else:
