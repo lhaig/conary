@@ -121,13 +121,14 @@ EOF
         done
         # This python invocation fixes ownership in the archive,
         # which prevents "conary repair" from breaking (CNY-3618)
-        (cd $T; find . -type f | python -c 'import tarfile, sys
+        (cd $T; find . -type f | python3 -c 'import tarfile, sys
 t = tarfile.open(fileobj=sys.stdout.buffer, mode="w:gz")
 for fn in [x.strip() for x in sys.stdin.readlines()]:
     ti = t.gettarinfo(fn)
     ti.uid = ti.gid = 0
     ti.uname = ti.gname = "root"
-    t.addfile(ti, fileobj=file(fn))
+    with open(fn, "rb") as f:
+        t.addfile(ti, fileobj=f)
 t.close()
 ') > $namespace-${flavorNameMap[$flavor]}-conaryBootstrap.tar.gz
         rm -rf $T
