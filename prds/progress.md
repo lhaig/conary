@@ -1050,3 +1050,13 @@ PATTERN: tooling - Twice now a baseline was started with `&` in a foreground Bas
 
 PATTERN: security - Test credential handling at the header that goes on the wire (basicAuth(URL.parse(url).userpass)), not only the parser.
 PATTERN: py3-port - In a forked child under pytest capture, sys.stderr is not fd 2; write diagnostics to os.fdopen(2, closefd=False) and flush before os._exit.
+
+## 2026-12-04 - task 3.79 DONE
+
+- Local DB: read-only probe, legacy id migrations, GC-cycle release of UpdateJob, bytes link-group marker. be80a59c7.
+  Run tmp/baseline-20261204-t379: 2697 pass / 64 fail / 71 skip (t378 2691), 1 known flake.
+- User decision: no old Python 2 deployments exist; skip Py2-era upgrade paths.
+
+PATTERN: py3-port - A frame holding its own traceback (or a saved exception wrapping it) is a reference cycle freed only by the cyclic GC on Py3; objects with __del__ that close shared resources then run at arbitrary points. Test with gc disabled and weakref.
+PATTERN: sqlite - BEGIN IMMEDIATE succeeds on a read-only file; probe writability with a no-op write (PRAGMA user_version=<read value>) and roll back.
+PATTERN: sqlite - Columns declared BINARY have NUMERIC affinity, so legacy TEXT-class ids stay TEXT; read with CAST(col AS BLOB) and key updates on the rowid.
