@@ -824,6 +824,15 @@ def UncompressedRpmPayload(fileIn):
         uncompressed = util.BZ2File(fileIn)
     elif compression in ['lzma', 'xz']:
         uncompressed = util.LZMAFile(fileIn)
+    elif compression == 'zstd':
+        # Bind under another name: 'compression' is the tag value above.
+        try:
+            import compression.zstd as _zstd
+        except ImportError:
+            raise UnknownCompressionType(
+                'zstd (zstd RPM payloads need Python 3.14+ for '
+                'compression.zstd)')
+        uncompressed = _zstd.ZstdFile(fileIn, mode='rb')
     elif compression == 'uncompressed':
         uncompressed = fileIn
     else:
