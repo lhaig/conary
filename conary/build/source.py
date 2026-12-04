@@ -1775,10 +1775,22 @@ class addCapsule(_Source):
         Config = []
         MissingOkay = []
 
+        # Some rpms (Fedora's filesystem) list a %ghost entry as a regular
+        # file and then entries beneath it; such a ghost is a directory
+        parentPaths = set()
+        for entry in ownerList:
+            parent = os.path.dirname(entry[0])
+            while parent not in parentPaths and parent not in ('', '/'):
+                parentPaths.add(parent)
+                parent = os.path.dirname(parent)
+
         for (path, user, group, mode, size,
              rdev, flags, vflags, digest, filelinktos, mtime) in ownerList:
 
             fullpath = util.joinPaths(destDir,path)
+            if (flags & rpmhelper.RPMFILE_GHOST and stat.S_ISREG(mode)
+                    and path in parentPaths):
+                mode = stat.S_IFDIR | stat.S_IMODE(mode)
 
             totalPathList.append(path)
             # CNY-3304: some RPM versions allow impossible modes on symlinks
@@ -2791,6 +2803,8 @@ _forbiddenRPMTags = (
     ('FLINKNEVRA', rpmhelper.BLINKNEVRA),
 )
 
+_CPIO = '/bin/cpio'
+
 def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
     assert targetfile or directory
     if not directory:
@@ -2812,28 +2826,48 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
     if rpmhelper.FILEUSERNAME not in h:
         return []
 
-    cpioArgs = ['/bin/cpio', 'cpio', '-iumd', '--no-absolute-filenames',
-                '--quiet']
+    cpioArgs = [_CPIO, '-iumd', '--no-absolute-filenames', '--quiet']
 
     # tell cpio to skip directories; we let cpio create those automatically
     # rather than based on the cpio to make sure they aren't made with funny
     # permissions. worst bit is that we have to use DIR, ./DIR, and /DIR
-    # because RPM is inconsistent with how it names things in the cpio ball
+    # because RPM is inconsistent with how it names things in the cpio ball.
+    # The patterns go in a file (-E), one per line: a big RPM such as
+    # Fedora's filesystem has ~21000 directories and the same patterns on
+    # argv exceeded ARG_MAX (E2BIG).
 
-    cpioSkipArgs = ['-f']
+    skipPatterns = []
     for (path, mode) in zip(h[rpmhelper.OLDFILENAMES],
                                        h[rpmhelper.FILEMODES]):
         if (stat.S_ISDIR(mode) or stat.S_ISBLK(mode) or
                 stat.S_ISCHR(mode)):
+            if '\n' in path:
+                raise SourceError('RPM %s has a path with a newline, which '
+                                  'cannot be skipped by name: %r' %
+                                  (os.path.basename(rpm), path))
             if stat.S_ISDIR(mode):
                 util.mkdirChain(_checkInside(directory, path, rpm,
                                              allowRoot=True))
-            cpioSkipArgs.append(path)
-            cpioSkipArgs.append('.' + path)
-            cpioSkipArgs.append(path[1:])
-    if len(cpioSkipArgs) > 1:
-        cpioArgs.extend(cpioSkipArgs)
+            skipPatterns.append(path)
+            skipPatterns.append('.' + path)
+            skipPatterns.append(path[1:])
+    patternFile = None
+    if skipPatterns:
+        # outside the extraction directory, so it is never packaged
+        patternFile = tempfile.NamedTemporaryFile(
+            'wb', prefix='cpio-skip-', suffix='.pat')
+        patternFile.write(b''.join(
+            os.fsencode(x) + b'\n' for x in skipPatterns))
+        patternFile.flush()
+        cpioArgs.extend(['-f', '-E', patternFile.name])
+    try:
+        return _runCpio(cpioArgs, r, h, rpm, targetfile, directory, action)
+    finally:
+        if patternFile is not None:
+            patternFile.close()
 
+
+def _runCpio(cpioArgs, r, h, rpm, targetfile, directory, action):
     if targetfile:
         if os.path.exists(targetfile):
             os.remove(targetfile)
@@ -2862,37 +2896,30 @@ def _extractFilesFromRPM(rpm, targetfile=None, directory=None, action=None):
     if isinstance(uncompressed, util.LZMAFile):
         if action is not None:
             action._addActionPathBuildRequires([uncompressed.executable])
-    (rpipe, wpipe) = os.pipe()
-    pid = os.fork()
-    if not pid:
-        try:
-            try:
-                os.close(wpipe)
-                os.dup2(rpipe, 0)
-                os.chdir(directory)
-                util.massCloseFileDescriptors(3, 252)
-                os.execl(*cpioArgs)
-            except Exception as e:
-                print('Could not execute %s: %s' % (cpioArgs[0], e))
-                os.close(rpipe)
-        finally:
-            os._exit(1)
-    os.close(rpipe)
+    try:
+        proc = subprocess.Popen(cpioArgs, stdin=subprocess.PIPE,
+                                cwd=directory, close_fds=True)
+    except OSError as e:
+        # the real errno text, not a bare 'cpio returned failure 1'
+        raise IOError('could not run %s: %s %s' % (cpioArgs[0], e,
+                                                  errorMessage))
     while 1:
         buf = uncompressed.read(16384)
         if not buf:
             break
         try:
-            os.write(wpipe, buf)
+            proc.stdin.write(buf)
         except OSError:
             break
-    os.close(wpipe)
-    (pid, status) = os.waitpid(pid, 0)
-    if not os.WIFEXITED(status):
+    try:
+        proc.stdin.close()
+    except OSError:
+        pass
+    status = proc.wait()
+    if status < 0:
         raise IOError('cpio died %s' %errorMessage)
-    if os.WEXITSTATUS(status):
-        raise IOError('cpio returned failure %d %s' %(
-                os.WEXITSTATUS(status), errorMessage))
+    if status:
+        raise IOError('cpio returned failure %d %s' %(status, errorMessage))
     if targetfile and not os.path.exists(targetfile):
         raise IOError('failed to extract source %s from RPM %s' \
                        %(filename, os.path.basename(rpm)))
