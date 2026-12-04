@@ -1175,3 +1175,7 @@ PATTERN: testing - A test that returns early on the wrong arch passes vacuously;
 ## 2026-12-04 - baseline after follow-ups 3.88-3.95
 
 - tmp/baseline-20261204-t395: 2759 pass / 2 fail / 71 skip (t384 2757 / 4). 2 fail -> pass (cooktest testCookPromotesMetadata, packagepolicytest testSetDescription: fixed by 1027726cf after t384), 0 pass -> fail. Remaining 2 are the known out-of-scope sqldbtest testVersion20Migration and netclienttest testUpdateUsesCache2.
+
+## 2026-12-04 - norman import: RPM capsule boot proof
+
+- PRD prds/backlog/prd-rpm-capsule-boot-proof.md imported as Phase 4, tasks 4.1-4.11 (user split capsule commit and group install into two tasks each). Decisions recorded in the PRD header.
