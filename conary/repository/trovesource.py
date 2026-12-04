@@ -658,11 +658,12 @@ class SearchableTroveSource(AbstractTroveSource):
         flavorFilter = filterOptions.flavorFilter
         latestFilter = filterOptions.latestFilter
         flavorCheck  = filterOptions.flavorCheck
-        if latestFilter == _GET_TROVE_VERY_LATEST:
-            versionFlavorList = sorted(iter(versionFlavorDict.items()),
-                                       reverse=True)
-        else:
-            versionFlavorList = list(versionFlavorDict.items())
+        # Dict order is not a version order, so sort.  Newest first is what
+        # the very latest search needs; for all versions the order is set
+        # below once the flavors have been scored.
+        versionFlavorList = sorted(iter(versionFlavorDict.items()),
+                                   reverse=(latestFilter
+                                            == _GET_TROVE_VERY_LATEST))
         if flavorFilter == _GET_TROVE_ALL_FLAVORS and flavorQuery is not None:
             flavorFilter = _GET_TROVE_ALLOWED_FLAVOR
 
@@ -712,6 +713,7 @@ class SearchableTroveSource(AbstractTroveSource):
 
         currentPreferenceScore = len(flavorPreferenceList) + 1
 
+        allowedList = []
         for version, flavorList in versionFlavorList:
             if primaryFlavorQuery is not None:
                 self._calculateFlavorScores(_CHECK_TROVE_STRONG_FLAVOR,
@@ -728,7 +730,19 @@ class SearchableTroveSource(AbstractTroveSource):
 
             if not flavorList:
                 continue
+            allowedList.append((version, flavorList))
 
+        if latestFilter != _GET_TROVE_VERY_LATEST:
+            # The loop below only drops an older version's worse match when
+            # it meets a better preference after it, so the versions that
+            # match the earliest preference come last.  Equal preferences
+            # stay oldest first.  Py2 got some order from its dict hashing;
+            # this order is chosen, not reproduced.  (sorted is stable.)
+            worstScore = len(flavorPreferenceList) + 1
+            allowedList.sort(key = lambda x: -self._filterByPreferences(
+                                    x[1], worstScore, flavorPreferenceList)[0])
+
+        for version, flavorList in allowedList:
             preferenceScore, flavorList, emptyMatches = \
                                             self._filterByPreferences(
                                                     flavorList,

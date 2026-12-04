@@ -947,7 +947,8 @@ class TestPackage(CapsuleRecipe):
             self.cfg.localRollbacks = False
 
     def checkMd5(self, path, md5):
-        d = md5String(open(self.rootDir + path).read())
+        with open(self.rootDir + path, 'rb') as f:
+            d = md5String(f.read())
         self.assertEqual(md5ToString(d), md5)
 
     def owners(self, path):

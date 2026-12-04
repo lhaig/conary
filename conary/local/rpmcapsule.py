@@ -15,7 +15,7 @@
 #
 
 
-import inspect, itertools, rpm, os, pwd, stat, tempfile
+import ctypes, inspect, itertools, rpm, os, pwd, stat, tempfile
 
 from conary import files, trove
 from conary import rpmhelper
@@ -35,6 +35,14 @@ from conary.repository import filecontents
 # harness turns it off because rpm 6 rejects its 2008-era fixture RPMs as
 # having no digest (user decision 2026-11-29: tests only).
 SKIP_RPM_VERIFY = False
+
+
+def _flushCStdio():
+    # rpm 6 runs lua scriptlets inside this process and their io.write goes
+    # through the C stdio buffer, which is only flushed at exit when stdout
+    # is a pipe or file. Flush it so scriptlet output appears where the
+    # transaction ran, not after whatever captured our stdout has finished.
+    ctypes.CDLL(None).fflush(None)
 
 
 def rpmProbFilter():
@@ -304,7 +312,10 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
         rpm.setLogFile(writeFile)
 
         cb = Callback(self.callback, self.fsJob.getRestoreSize(), readFile)
-        probs = ts.run(cb, '')
+        try:
+            probs = ts.run(cb, '')
+        finally:
+            _flushCStdio()
         unpackFailures = set((h['name'], h['version'], h['release'], h['arch'])
                              for h in cb.unpackFailures)
 
