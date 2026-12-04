@@ -51,7 +51,24 @@ with this checkout bind-mounted at `/src` (also the working directory).
   `py3tests/test_devenv_policy_src.py` tests the helper through bash and
   `py3tests/test_conary_policy_load.py` loads every policy module (it fails, not
   skips, when `CONARY_POLICY_PATH` is unset).
-- The image also has cpio, rpm-build, patch, unzip, lzma (xz-lzma-compat) and `python`
+- conary-distro: `devenv/run` mounts the conary-distro checkout read-write at `/distro`
+  (its `work/` directory holds generated RPMs, repo and logs):
+  - default `$ROOT/../conary-distro`; override with `CONARY_DISTRO_SRC=<dir>`;
+  - a missing default is silently not mounted; an explicit `CONARY_DISTRO_SRC` that
+    is not a directory, or any path with characters outside `A-Za-z0-9._/-`, exits 2.
+- `devenv/run --root <command>` runs as root, the same as `DEVENV_ROOT=1`. It is only
+  recognised as the first argument (`devenv/run foo --root` passes it to `foo`); the
+  default stays the host uid.
+- `/build`: the named Docker volume `conary-distro-build`, created on first use,
+  holds the installed root and image. It is ext4 inside the Docker VM, so unlike
+  `/src` it is case-sensitive. A root one-shot container chowns it to the invoking
+  uid:gid when it is created (if that fails the volume is removed again), so the
+  default user can write to it; files made in `--root` mode stay root-owned.
+  Reset it with `docker volume rm conary-distro-build`.
+- `devenv/test_run.sh` is a host-side script that checks `/distro`, `--root`, `/build`
+  and the image tools (PASS/FAIL per case, non-zero exit on failure).
+- The image also has dosfstools, mtools, e2fsprogs, util-linux, dracut and
+  dnf5-plugins (for building a boot image), plus cpio, rpm-build, patch, unzip, lzma (xz-lzma-compat) and `python`
   (python-unversioned-command), which conary_test uses.
 - Add packages to the Dockerfile, not ad hoc; keep this directory outside
   `scripts/` so 2to3 does not touch it.

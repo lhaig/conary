@@ -3,8 +3,17 @@
 # Usage: devenv/run <command> [args...]   (no args: interactive bash)
 #   DEVENV_PLATFORM=linux/amd64  run the x86_64 image (emulated on arm64 hosts)
 #   DEVENV_ROOT=1                run as root instead of the invoking user
+#   --root                       same as DEVENV_ROOT=1; must be the first argument
 #   CONARY_POLICY_SRC=<dir>      conary-policy checkout to mount at /policy (default ../conary-policy)
+#   CONARY_DISTRO_SRC=<dir>      conary-distro checkout to mount read-write at /distro (default ../conary-distro)
+# The named volume conary-distro-build is mounted at /build (case-sensitive Linux fs).
 set -euo pipefail
+
+# Only the first argument is the flag; later --root belongs to the command.
+if [ "${1:-}" = --root ]; then
+    DEVENV_ROOT=1
+    shift
+fi
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HASH=$(shasum -a 256 "$ROOT/devenv/Dockerfile" | cut -c1-12)
@@ -28,13 +37,52 @@ fi
 
 [ $# -gt 0 ] || set -- bash
 
+# Named volume for the installed root and image: ext4 in the Docker VM, so
+# case-sensitive (the /src bind mount is not). A fresh volume is root:root 755;
+# a root one-shot hands it to the invoking uid:gid once. Root-mode runs can
+# still write to it. If the chown fails the volume is removed, so a root-owned
+# volume never persists.
+VOL=conary-distro-build
+if ! docker volume inspect "$VOL" >/dev/null 2>&1; then
+    docker volume create "$VOL" >/dev/null
+    if ! docker run --rm --user 0 ${platform_args[@]+"${platform_args[@]}"} -v "$VOL":/build \
+            "$TAG" chown "$DEV_UID:$DEV_GID" /build >&2; then
+        docker volume rm "$VOL" >/dev/null 2>&1 || true
+        echo "devenv: could not initialise volume $VOL" >&2
+        exit 1
+    fi
+fi
+
+# conary-distro checkout (read-write at /distro). The default is optional; an
+# explicit CONARY_DISTRO_SRC that is missing or unsafe is an error (exit 2).
+distro_args=()
+distro_src=${CONARY_DISTRO_SRC:-$ROOT/../conary-distro}
+case "$distro_src" in
+    *[!A-Za-z0-9._/-]*)
+        echo "devenv: unsafe conary-distro path (allowed: A-Za-z0-9._/-): $distro_src" >&2
+        exit 2;;
+esac
+if [ -d "$distro_src" ]; then
+    distro_src=$(cd "$distro_src" && pwd -P)
+    case "$distro_src" in
+        *[!A-Za-z0-9._/-]*)
+            echo "devenv: unsafe conary-distro path (allowed: A-Za-z0-9._/-): $distro_src" >&2
+            exit 2;;
+    esac
+    distro_args=(-v "$distro_src":/distro)
+elif [ -n "${CONARY_DISTRO_SRC:-}" ]; then
+    echo "devenv: CONARY_DISTRO_SRC is not a directory: $distro_src" >&2
+    exit 2
+fi
+
 # conary-policy checkout (read-only at /policy, CONARY_POLICY_PATH set); see policy_src.sh.
 . "$ROOT/devenv/policy_src.sh"
 
-args=(--rm -i -v "$ROOT":/src -w /src)
+args=(--rm -i -v "$ROOT":/src -v "$VOL":/build -w /src)
 [ -t 0 ] && args+=(-t)
 args+=(${platform_args[@]+"${platform_args[@]}"})
 args+=(${policy_args[@]+"${policy_args[@]}"})
+args+=(${distro_args[@]+"${distro_args[@]}"})
 # Run as the invoking user so files written to the bind mount are not root-owned
 # (and permission tests do not silently skip as root).
 if [ "${DEVENV_ROOT:-}" != 1 ]; then
