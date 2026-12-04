@@ -1089,3 +1089,13 @@ PATTERN: py3-port - A list built through set() and back (buildRequires merges) c
 PATTERN: py3-port - Py2 `print x,` added no space after a trailing newline (softspace); a mechanical print(x, end=' ') always adds one.
 PATTERN: py3-port - Forked children must write diagnostics to fd 2 (os.write), not sys.stderr, which may not be fd 2.
 PATTERN: testing - rpm 6.1 rejects old fixture RPMs at ts.run() (arch, no digest) though ts.check() passes; filter IGNOREARCH|VERIFY as the capsule code does.
+
+## 2026-12-04 - task 3.84 DONE
+
+- Bytes/str and ordering leftovers: metadata text, showfile output, StreamCollection equality, exploder and VersionSequence order, utiltest fd isolation. 579cdd759, 1027726cf.
+  Run tmp/baseline-20261204-t384: 2757 pass / 4 fail / 71 skip (t383 2735 / 26). After 1027726cf: 2 known out-of-scope failures left (sqldbtest testVersion20Migration: Py2 db; netclienttest testUpdateUsesCache2: harness 127.0.0.1).
+- Planned queue 3.67 to 3.84 complete (start of batch t369: 2507 pass / 237 fail).
+
+PATTERN: py3-port - Python 3 dict comparison reuses stored key hashes; a stream mutated after being used as a dict key compares unequal to a thawed copy.
+PATTERN: testing - pytest drops duplicate path arguments; running a module twice in one process needs --keep-duplicates.
+PATTERN: bytes/str - Decode streamed bytes with an incremental decoder; fixed-size chunks split multibyte characters.
