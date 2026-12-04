@@ -180,6 +180,52 @@ def test_capture_output_stdout_and_fd(tc):
     assert 'via print' in s and 'via fd' in s
 
 
+# A progress line ('Running policy: X\r') is overwritten by the next one on a
+# terminal. captureOutput gives back what a person would be left reading, so
+# a test can assert on the line that follows it.
+
+@pytest.mark.parametrize('text,expected', [
+    ('plain\nlines\n', 'plain\nlines\n'),
+    ('', ''),
+    ('Running policy: A\rRunning policy: B\r+ x\n', '+ x\n'),
+    ('Running policy: A\r+ x\n+ y\n', '+ x\n+ y\n'),
+    ('a\r\nb\r\n', 'a\r\nb\r\n'),
+    ('old\rnew\r\n', 'new\r\n'),
+    ('keep\nRunning policy: A\r', 'keep\n'),
+    ('keep\nRunning policy: A\rlast', 'keep\nlast'),
+    ('\r\r\n', '\r\n'),
+])
+def test_collapse_carriage_returns(text, expected):
+    assert testhelp._collapseCarriageReturns(text) == expected
+
+
+def test_capture_output_collapses_progress_lines(tc):
+    def fn():
+        sys.stdout.write('Running policy: A\rRunning policy: B\r')
+        os.write(1, b'Running policy: C\r')
+        print('+ real line')
+        print('done')
+    rc, s = tc.captureOutput(fn)
+    assert s == '+ real line\ndone\n'
+
+
+def test_capture_output_keeps_crlf_and_plain_text(tc):
+    def fn():
+        os.write(1, b'crlf\r\n')
+        print('plain')
+    rc, s = tc.captureOutput(fn)
+    assert s == 'crlf\r\nplain\n'
+
+
+def test_capture_output_collapses_trailing_progress_on_error(tc):
+    def boom():
+        sys.stdout.write('before\nRunning policy: A\r')
+        raise ValueError('bad')
+    ret, s = tc.captureOutput(boom, _returnException=True)
+    assert isinstance(ret, ValueError)
+    assert s == 'before\n'
+
+
 def test_capture_output_restores_on_error(tc):
     before = sys.stdout
 

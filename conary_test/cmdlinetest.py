@@ -1368,20 +1368,27 @@ class CmdLineTest(rephelp.RepositoryHelper):
                                'manually) does not exist')
         self.logFilter.remove()
 
-        # test bad CONARY state file
-        f = open('CONARY', 'w')
-        f.write('context doesnotexist\n')
-        f.close()
-        argv = shlex.split(self._prepCmd('conary config'))
-        self.logFilter.add()
+        # test bad CONARY state file. Write it in the work directory: in the
+        # repository root 'CONARY' is the same name as the conary/ package on
+        # a case-insensitive file system (the macOS bind mount).
+        oldCwd = os.getcwd()
+        os.chdir(self.workDir)
         try:
-            self.conaryMod.main(argv)
-        except SystemExit as e:
-            assert(e.code == 1)
-        self.logFilter.compare('error: context "doesnotexist" (specified '
-                               'in the CONARY state file) does not exist')
-        self.logFilter.remove()
-        os.unlink('CONARY')
+            f = open('CONARY', 'w')
+            f.write('context doesnotexist\n')
+            f.close()
+            argv = shlex.split(self._prepCmd('conary config'))
+            self.logFilter.add()
+            try:
+                self.conaryMod.main(argv)
+            except SystemExit as e:
+                assert(e.code == 1)
+            self.logFilter.compare('error: context "doesnotexist" (specified '
+                                   'in the CONARY state file) does not exist')
+            self.logFilter.remove()
+            os.unlink('CONARY')
+        finally:
+            os.chdir(oldCwd)
 
         # test bad conaryrc
         f = open(self.rootDir + '/conaryrc', 'w')

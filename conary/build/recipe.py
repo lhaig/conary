@@ -950,12 +950,15 @@ class Recipe(object):
             override this currently only by calling
             <superclass>.buildRequires.remove()
         """
-        buildReqs = set()
+        # An ordered set (dict keys): the class's own items in declaration
+        # order, then those of its superclasses; the first occurrence wins.
+        # Hash order would change from one run to the next.
+        buildReqs = {}
         superBuildReqs = set()
         immediateSuper = True
         for base in inspect.getmro(self.__class__):
             thisClassReqs = getattr(base, attr, [])
-            buildReqs.update(thisClassReqs)
+            buildReqs.update(dict.fromkeys(thisClassReqs))
             if base != self.__class__:
                 if immediateSuper:
                     if (set(self._recipeRequirements[attr]) ==

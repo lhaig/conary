@@ -72,19 +72,28 @@ class OuterGroup(GroupRecipe):
         self.add("test:doc")
 """
 
+# The fixture key 7CCD34B5 originally expired on 2025-12-02. Its self-signature
+# was re-issued with an expiry 60 years after the key was created (2065), so
+# the "key that has not expired" case keeps meaning that. Same key material and
+# fingerprint; regenerate with, in a throwaway GNUPGHOME:
+#   gpg --import conary_test/archive/secring.gpg
+#   gpg --batch --pinentry-mode loopback --passphrase 111111 \
+#       --quick-set-expire 7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D 60y
+#   gpg --armor --export 7CCD34B5C5D9CD1F637F6743D4F8F127C267B79D
+# (gpg stores the expiry as a 32-bit offset from key creation, so keep it
+# under about 68 years.)
 unexpiredKey = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
-Version: GnuPG v1.4.2 (GNU/Linux)
 
 mIsEQ5ZfhQEEANzow8IUOLx1tWzENLeMCJHgYeDy8lW6h5q2Okuq/rpVEQ+PyjwX
 BXTYr/AKlDXyOvxBhWR6UCTN0o7p8rMjPGEGveU5TXSVBNOOCAwZupQpNLlSnCct
 ei3g7QayQEtYVs13W5Ma/xZkbS6rR/7mflI4L/VOd85p7DEyzM2+Zu99AAYptBlS
-U0EgMTAyNCBleHBpcmVzIERlYyAyMDI1iLwEEwECACYFAkOWX4UCGwMFCSWYBgAG
-CwkIBwMCBBUCCAMEFgIDAQIeAQIXgAAKCRDU+PEnwme3nX+hBAC/ey7yEEdH+cer
-G7NXclREVCuTETP5JzURgOEcuwLE+maTXE6GoPZ2CWiepKt2oxgKkF6DUuk3RlNX
-VHU3l8zAfqG5TBhG0VGBfJTc4cyK7Y2SIhYlqJJFUZO8HGhGcGwSbQNOvACoAZg8
-xUfoauqTQCYj7+RMrWkzJyHgyYIblg==
-=riRT
+U0EgMTAyNCBleHBpcmVzIERlYyAyMDI1iNMEEwEKAD0CGwMGCwkIBwMCBBUCCAME
+FgIDAQIeAQIXgBYhBHzNNLXF2c0fY39nQ9T48SfCZ7edBQJrEmU7BQmYRBe2AAoJ
+ENT48SfCZ7edC/gD/ikqsOcq8TPna+qAHJ5+fqvGsrFAO0vV/+GikZyc3uC34fpN
+Wp74KsAYGQOOpJOtMcxTO0Qz79esHaR9LsGudiGuiK3C6wXLtOcwwHIwLU9pT6J4
+YWQ5Ibag6IZFA23LM7YpC+Vxiw19QDp6LauhD7nFYStrJ2DpIal6WrW05oyD
+=WcFX
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
@@ -199,8 +208,20 @@ class SigTest(rephelp.RepositoryHelper):
         fingerprint = "69E3912FA8DDD94EDF172D4BF7C542A9DA44E4BD"
         repos.addNewAsciiPGPKey(self.cfg.buildLabel, 'test', unexpiredKey)
         self.cfg.signatureKey = fingerprint
+        # (as written this fails because the repository has no such key)
         self.assertRaises(errors.DigitalSignatureError,
                           signtrove.signTroves, self.cfg, [ "test:doc" ])
+
+        # once the repository has the key, the signature is rejected because
+        # the key (valid until 2006) has expired
+        with open(resources.get_path('conary_test', 'archive', 'pubring.gpg'),
+                  'rb') as keyRing:
+            keyData = openpgpfile.exportKey(fingerprint, keyRing)
+        keyData.seek(0)
+        repos.addNewPGPKey(self.cfg.buildLabel, 'test', keyData.read())
+        err = self.assertRaises(openpgpfile.IncompatibleKey,
+                                signtrove.signTroves, self.cfg, [ "test:doc" ])
+        self.assertIn('has expired', str(err))
 
     def testSignedUpdate(self):
         fingerprint = '95B457D16843B21EA3FC73BBC7C32FC1F94E405E'

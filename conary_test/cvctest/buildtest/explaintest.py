@@ -65,6 +65,13 @@ class ExplainTest(rephelp.RepositoryHelper):
             """
             isatty = lambda x: False
             write = lambda x, y: None
+        # Python 3.13+ strips the docstring indentation at compile time, which
+        # would hide the reindent being tested. Set the indented docstring
+        # explicitly so the Py2 expectation below holds on every version.
+        MockStdout.__doc__ = (
+            '\n            NAME\n            ====\n'
+            '            B{Dummy} {doc} I{string} B{with B{nested} text}\n'
+            '            ')
         def mockPager(text):
             refText = (
               'Conary API Documentation: \x1b[1mStdout.MockStdout\x1b[21m\n\n'

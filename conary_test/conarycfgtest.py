@@ -815,7 +815,8 @@ class EntitlementTest(testhelp.TestCase):
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             conarycfg.loadEntitlementFromString(withoutClass, 'localhost', '<foo>')
-            self.assertIn('The serverName argument to loadEntitlementFromString has been deprecated', w[-1].message)
+            self.assertIn('The serverName argument to loadEntitlementFromString has been deprecated',
+                          str(w[-1].message))
 
     @testhelp.context('entitlements')
     def testFailedEntitlements(self):

@@ -48,6 +48,29 @@ def findPorts(num=1):
             s.close()
 
 
+def _collapseCarriageReturns(text):
+    """Apply progress-line overwrite semantics to captured output.
+
+    cvc prints 'Running policy: X\\r' as a progress indicator, each one
+    overwriting the last on a terminal. Captured raw they glue onto the next
+    real line. Within each '\\n'-terminated line only the text after the last
+    bare '\\r' is kept; a '\\r' that is part of '\\r\\n' stays. A segment at
+    the end of the text that is only a '\\r'-terminated overwrite is dropped.
+
+    This is not literal terminal behaviour (a terminal leaves the tail of a
+    longer earlier line showing); it is what a progress line means.
+    """
+    out = []
+    lines = text.split('\n')
+    for i, line in enumerate(lines):
+        # only a '\r' before a '\n' is a line ending; at EOF it overwrites
+        crlf = line.endswith('\r') and i < len(lines) - 1
+        body = line[:-1] if crlf else line
+        body = body.rsplit('\r', 1)[-1]
+        out.append(body + '\r' if crlf else body)
+    return '\n'.join(out)
+
+
 def _acceptsLogLevel(fn):
     """True if calling fn(logLevel=...) is accepted."""
     try:
@@ -261,6 +284,7 @@ class TestCase(unittest.TestCase):
                     os.close(saved_fd2)
             tmp.seek(0)
             text = tmp.read().decode('utf-8', 'replace')
+        text = _collapseCarriageReturns(text)
         if removeBrokenPipe:
             text = ''.join(
                 line for line in text.splitlines(True)

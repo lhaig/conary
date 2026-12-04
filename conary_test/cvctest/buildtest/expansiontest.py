@@ -74,13 +74,15 @@ class PackageRecipeTest(rephelp.RepositoryHelper):
         self.assertEqual(glob(), '^foo\\.[^/]*$')
 
         glob = self.getGlob('%(datadir)s/foo', {'datadir': '/usr/share'})
-        self.assertEqual(glob(), '^\\/usr\\/share\\/foo$')
+        # re.escape() stopped escaping '/' in Python 3.7; '/' is not special
+        # in a regexp, so the unescaped form matches the same paths.
+        self.assertEqual(glob(), '^/usr/share/foo$')
         self.assertEqual(repr(glob), "Glob('%(datadir)s/foo')")
         self.assertEqual(str(glob), "Glob('%%(datadir)s/foo')")
 
         glob = self.getGlob('%(datadir)s/?[!foo|bar][^baz][]', {'datadir': '/usr/share'})
         self.assertEqual(glob(), \
-                '^\\/usr\\/share\\/[^/][^foo|bar][\\^baz]\\[\\]$')
+                '^/usr/share/[^/][^foo|bar][\\^baz]\\[\\]$')
 
     def testRegexpBasics(self):
         exp = '^foo$'

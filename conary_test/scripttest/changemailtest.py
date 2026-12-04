@@ -15,6 +15,7 @@
 #
 
 
+import email
 import smtplib
 
 from testutils import mock
@@ -52,19 +53,24 @@ class ChangemailTest(rephelp.RepositoryHelper):
         f = open(self.workDir+'/changemailtmp', 'w+')
         # Unfortunately, literal UTF-8 characters confuse our
         # changemail.
-        f.write('Th\xc3\xads \xc3\xacs a te\xc5\x9ft of \xc3\x9fome'
+        text = ('Th\xc3\xads \xc3\xacs a te\xc5\x9ft of \xc3\x9fome'
                 ' r\xc3\xa4th\xc3\xaar\xc3\xbf unlikely bytes\n')
+        f.write(text)
         f.flush()
         changemail.sendMail(f, 'subject', 'from', 2048, ['to'])
-        SMTP().sendmail._mock.assertCalled(
-            'from',
-            ['to'],
-            'Content-Type: text/plain; charset="us-ascii"\n'
-            'MIME-Version: 1.0\n'
-            'Content-Transfer-Encoding: 8bit\n'
-            'Subject: subject\n'
-            'From: from\n'
-            'To: to\n\n'
-            'Th\xc3\xads \xc3\xacs a te\xc5\x9ft of \xc3\x9fome'
-            ' r\xc3\xa4th\xc3\xaar\xc3\xbf unlikely bytes\n')
+        # Python 2 sent these bytes as-is ('us-ascii', 8bit). Python 3
+        # writes them as text (code points U+00C3 ... U+00FF), and
+        # email.mime.text.MIMEText falls back from us-ascii to utf-8 for
+        # non-ASCII text, which it encodes as base64. Check the headers
+        # MIMEText chose and that the body decodes back to the input.
+        (sender, rcpts, msg), kw = SMTP().sendmail._mock.calls.pop()
+        self.assertEqual((sender, rcpts, kw), ('from', ['to'], ()))
+        parsed = email.message_from_string(msg)
+        self.assertEqual(parsed.get_content_charset(), 'utf-8')
+        self.assertEqual(parsed['Content-Transfer-Encoding'], 'base64')
+        self.assertEqual(parsed['Subject'], 'subject')
+        self.assertEqual(parsed['From'], 'from')
+        self.assertEqual(parsed['To'], 'to')
+        self.assertEqual(
+            parsed.get_payload(decode=True).decode('utf-8'), text)
         SMTP().connect._mock.assertCalled('localhost')

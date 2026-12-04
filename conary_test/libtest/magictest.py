@@ -65,12 +65,12 @@ class MagicTest(rephelp.RepositoryHelper):
             self.assertEqual(m.contents['license'], license)
 
     def testCarArchive(self):
-        # for now, just make sure we don't treat them as zip
+        # Transmitter.car is a valid zip archive (unzip -l lists it), so a
+        # zipfile that can open it is identified as ZIP. The old
+        # 'not a zip' answer came from the zipfile of Python < 2.6 refusing
+        # it; Python 2.6/2.7 already identified it, and so does Python 3.
         m = magic.magic(os.path.join(resources.get_archive(), 'Transmitter.car'))
-        if sys.version_info[:2] in ((2, 6), (2, 7)):
-            self.assertFalse(m is None)
-        else:
-            self.assertEqual(m, None)
+        self.assertTrue(isinstance(m, magic.ZIP))
 
     def testDeb(self):
         m = magic.magic(os.path.join(resources.get_archive(), 'bash.deb'))

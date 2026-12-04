@@ -67,7 +67,7 @@ class GroupConflict(GroupRecipe):
         try:
             self.build(groupRecipe, 'GroupConflict')
         except policy.PolicyError as e:
-            self.assertEqual(str(e), '\n'.join((
+            expected = '\n'.join((
                 "Group Policy errors found:",
                 "Multiple versions of foo from localhost@rpl:linux were found:",
                 "",
@@ -82,7 +82,18 @@ class GroupConflict(GroupRecipe):
                 "    foo:data=/localhost@rpl:linux/1-1-1[]",
                 "",
                 "Multiple versions of these troves were found:",
-                "foo:data")))
+                "foo:data"))
+            # The policy lists the conflicting trove paths in the order of
+            # the group's trove set, which is dict/set order: Python 2 gave
+            # the 2-1-1 block first, Python 3 gives the 1-1-1 block first.
+            # Same blocks, so compare the header and footer exactly and the
+            # per-version blocks (blank-line separated) sorted.
+            got = str(e).split('\n\n')
+            want = expected.split('\n\n')
+            self.assertEqual(len(got), len(want))
+            self.assertEqual(got[0], want[0])
+            self.assertEqual(got[-1], want[-1])
+            self.assertEqual(sorted(got[1:-1]), sorted(want[1:-1]))
         else:
             self.fail("build should have raised PolicyError")
 
@@ -755,7 +766,7 @@ class ValidateFilters(policy.GroupEnforcementPolicy):
         # returning False indicates test failed
         return False
     def do(self):
-        raise RuntimeError, "self.test() should have aborted doProcess"
+        raise RuntimeError("self.test() should have aborted doProcess")
 """
         tmpDir = tempfile.mkdtemp()
         try:
@@ -776,7 +787,7 @@ class ValidateFilters(policy.GroupEnforcementPolicy):
 from conary.build import policy
 class AlwaysFails(policy.ImageGroupEnforcementPolicy):
     def doTroveSet(self, troveSet):
-        raise RuntimeError, "doTroveSet should not have been called"
+        raise RuntimeError("doTroveSet should not have been called")
 """
         recipeStr = """
 class ImageGroup(GroupRecipe):

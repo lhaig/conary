@@ -15,6 +15,7 @@
 #
 
 
+import re
 import sys
 import os
 
@@ -29,6 +30,20 @@ from conary import rpmhelper
 from conary_test import resources
 
 pythonVer = "%s.%s" % sys.version_info[:2]
+
+_depRe = re.compile(r"Dependency\('[^']*'(?:, flags=\{[^}]*\})?\)")
+
+
+def _depStrings(depList):
+    """Return the repr() of each dependency, sorted. The dependency classes
+    hand their members back in dict order: Python 2 gave hash order and the
+    expectations below were written in that order, Python 3 gives another
+    order. The set of dependencies is what the tests check, so compare it
+    sorted."""
+    if isinstance(depList, str):
+        return sorted(_depRe.findall(depList))
+    return sorted(repr(x) for x in depList)
+
 
 
 class RpmCapsuleTest(rephelp.RepositoryHelper):
@@ -238,8 +253,8 @@ class TestRecipe(CapsuleRecipe):
             trv = repos.getTrove(*nvf)
             reqGot = list(trv.requires().iterDepsByClass(deps.RpmDependencies))
             provGot = list(trv.provides().iterDepsByClass(deps.RpmDependencies))
-            self.assertEqual(str(reqGot), reqExpected)
-            self.assertEqual(str(provGot), provExpected)
+            self.assertEqual(_depStrings(reqGot), _depStrings(reqExpected))
+            self.assertEqual(_depStrings(provGot), _depStrings(provExpected))
 
         recipestr1 = r"""
 class TestKernel(CapsuleRecipe):
@@ -316,7 +331,7 @@ class TestDepCulling(CapsuleRecipe):
         trv = repos.getTrove(*nvf)
         reqGot = list(trv.requires().iterDepsByClass(deps.RpmDependencies))
         reqExpected = "[Dependency('hal'), Dependency('gnome-main-menu-lang'), Dependency('gnome-panel'), Dependency('tango-icon-theme'), Dependency('coreutils'), Dependency('dbus-1-glib'), Dependency('libssui'), Dependency('eel'), Dependency('wireless-tools')]"
-        self.assertEqual(str(reqGot), reqExpected)
+        self.assertEqual(_depStrings(reqGot), _depStrings(reqExpected))
 
         self.cfg.enableRPMVersionDeps = True
         built, d = self.buildRecipe(recipestr1, "TestDepCulling")
@@ -328,7 +343,7 @@ class TestDepCulling(CapsuleRecipe):
         trv = repos.getTrove(*nvf)
         reqGot = list(trv.requires().iterDepsByClass(deps.RpmDependencies))
         reqExpected = "[Dependency('hal'), Dependency('gnome-main-menu-lang'), Dependency('gnome-main-menu-lang-0.9.10'), Dependency('gnome-panel'), Dependency('tango-icon-theme'), Dependency('coreutils'), Dependency('dbus-1-glib'), Dependency('libssui'), Dependency('eel'), Dependency('wireless-tools')]"
-        self.assertEqual(str(reqGot), reqExpected)
+        self.assertEqual(_depStrings(reqGot), _depStrings(reqExpected))
 
     @conary_test.rpm
     def testRPMRequiresExceptions(self):

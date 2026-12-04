@@ -902,7 +902,14 @@ The following dependencies would not be met after this update:
         (rc, str) = self.captureOutput(self.updatePkg, 'bar:runtime=2.0',
                                        resolve = True, keepExisting = True,
                                        keepRequired = True)
+        # Real emission order: the warning is logged while the job is
+        # resolved (conaryclient/update.py), the 'Including extra troves'
+        # message is printed afterwards (cmds/updatecmd.py). The Py2
+        # expectation had stdout first and the warning last, probably because
+        # stdout and the log stream were not one ordered stream in the Py2
+        # harness (inferred, not proven); captureOutput now shares
+        # one stream, so the output arrives in the order it was written.
         assert(str == 
+            'warning: keeping foo:lib - required by at least bar:runtime\n'
             'Including extra troves to resolve dependencies:\n'
-            '    foo:lib=2.0-1-1\n'
-            'warning: keeping foo:lib - required by at least bar:runtime\n')
+            '    foo:lib=2.0-1-1\n')

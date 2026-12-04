@@ -107,11 +107,11 @@ def _clearReqs(attrName, reqs):
         if not pkgs:
             setattr(class_, attrName, [])
             return
-        # get the set of packages to remove
-        buildReqs = set(getattr(class_, attrName))
+        # drop the named packages, keeping the order of what remains
+        # (a set round trip would hand the list back in hash order)
         remove = set(pkgs)
-        buildReqs = buildReqs - remove
-        setattr(class_, attrName, list(buildReqs))
+        setattr(class_, attrName,
+                [x for x in getattr(class_, attrName) if x not in remove])
 
     for class_ in classes:
         _removePackages(class_, reqs)

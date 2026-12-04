@@ -31,20 +31,27 @@ class CrossCompileReqTest(rephelp.RepositoryHelper):
         crossRecipeObj = self.loadRecipe('cross',
                                          flavor='cross is: x86 target: x86_64',
                                          init=True)
-        assert(crossRecipeObj.buildRequires == 
-               ['gcc:devel', 'bar:runtime', 'binutils:devel', 'bar:python'])
-        assert(crossRecipeObj.crossRequires == 
-               ['oldcross:devel', 'foo:devellib', 'foo:devel'])
+        # Order chosen: declaration order. Python 2 returned these lists in
+        # set hash order (e.g. ['gcc:devel', 'bar:runtime', 'binutils:devel',
+        # 'bar:python']); Python 3 randomises str hashes per process (a sweep
+        # over PYTHONHASHSEED 0-4 gave a different order each time), so the
+        # lists are now kept in declaration order at the source
+        # (Recipe._includeSuperClassItemsForAttr, packagerecipe._clearReqs).
+        assert(crossRecipeObj.buildRequires ==
+               ['bar:runtime', 'bar:python', 'gcc:devel', 'binutils:devel'])
+        assert(crossRecipeObj.crossRequires ==
+               ['oldcross:devel', 'foo:devel', 'foo:devellib'])
 
         self.addComponent('clearcross:source', '1', [('clearcross.recipe', 
                                                        clearCrossRecipe)])
         crossRecipeObj = self.loadRecipe('clearcross',
                                          flavor='cross is: x86 target: x86_64',
                                          init=True)
+        # order chosen: declaration order, not Py2 hash order
         assert(crossRecipeObj.buildRequires
-                == ['gcc:devel', 'bar:runtime', 'binutils:devel', 'bar:python'])
+                == ['bar:runtime', 'bar:python', 'gcc:devel', 'binutils:devel'])
         assert(crossRecipeObj.crossRequires ==
-                ['bam:runtime', 'bar:devel', 'foo:devellib'])
+                ['bar:devel', 'bam:runtime', 'foo:devellib'])
 
         self.addComponent('keepreqs:source', '1', [('keepreqs.recipe',
                                                       keepBuildreqsRecipe)])
@@ -52,18 +59,20 @@ class CrossCompileReqTest(rephelp.RepositoryHelper):
                                          flavor='cross is: x86 target: x86_64',
                                          init=True)
         # foo:Devellib is kept
+        # order chosen: declaration order, not Py2 hash order
         assert(crossRecipeObj.buildRequires
-                == ['foo:devellib', 'gcc:devel', 'bar:runtime', 
-                    'binutils:devel', 'bar:python'])
+                == ['bar:runtime', 'bar:python', 'foo:devellib',
+                    'gcc:devel', 'binutils:devel'])
         assert(crossRecipeObj.crossRequires == ['oldcross:devel', 'foo:devel'])
         self.addComponent('keepreqs:source', '2', [('keepreqs.recipe',
                                                       keepBuildreqsRecipe2)])
         crossRecipeObj = self.loadRecipe('keepreqs',
                                          flavor='cross is: x86 target: x86_64',
                                          init=True)
+        # order chosen: declaration order, not Py2 hash order
         assert(crossRecipeObj.buildRequires
-                == ['foo:devellib', 'gcc:devel', 'bar:runtime', 
-                    'binutils:devel', 'bar:python', 'foo:devel'])
+                == ['foo:devel', 'bar:runtime', 'bar:python', 'foo:devellib',
+                    'gcc:devel', 'binutils:devel'])
         assert(crossRecipeObj.crossRequires == ['oldcross:devel'])
 
 

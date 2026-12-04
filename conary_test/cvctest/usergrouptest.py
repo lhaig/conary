@@ -516,8 +516,10 @@ class TestUserInfo(UserInfoRecipe):
         r.PackageSpec('manpage', '.*')
 """
         built, d = self.buildRecipe(recipestr1, "TestUserInfo")
-        self.assertEqual(built[0][0], 'info-foo:group')
-        self.assertEqual(built[1][0], 'info-foo:user')
+        # buildRecipe returns the built troves in set order: Python 2 gave
+        # (group, user), Python 3 gives (user, group). Compare sorted names.
+        self.assertEqual(sorted(x[0] for x in built),
+                         ['info-foo:group', 'info-foo:user'])
 
     def testUserPolicyInvocation2(self):
         recipestr1 = r"""
@@ -534,8 +536,10 @@ class TestUserInfo(UserInfoRecipe):
 """
 
         built, d = self.buildRecipe(recipestr1, "TestUserInfo")
-        self.assertEqual(built[0][0], 'info-foo:group')
-        self.assertEqual(built[1][0], 'info-foo:user')
+        # buildRecipe returns the built troves in set order: Python 2 gave
+        # (group, user), Python 3 gives (user, group). Compare sorted names.
+        self.assertEqual(sorted(x[0] for x in built),
+                         ['info-foo:group', 'info-foo:user'])
 
     def testUserMissingParams(self):
         recipestr1 = r"""

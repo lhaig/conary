@@ -62,7 +62,9 @@ class ConaryCfgTest(rephelp.RepositoryHelper):
                                                 self.usage, argv=argv)
             raise RuntimeError
         except options.OptionError as msg:
-            assert(msg.args[0] == '--one option requires an argument')
+            # optparse (Python 3.13+) words the missing-value error as
+            # 'requires 1 argument'; Python 2 said 'requires an argument'.
+            assert(msg.args[0] == '--one option requires 1 argument')
         argv = ['conary', '--no=optone']
         try: 
             options.processArgs(self.argDef, self.cfgMap, self.cfg, 

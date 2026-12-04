@@ -68,9 +68,12 @@ class CapsuleTest(rephelp.RepositoryHelper):
                     [ '/1', '/2'] )
         assert([ x[0:2] for x in t.iterFileList(capsules = True) ] ==
                     [ (trove.CAPSULE_PATHID, 'foo.rpm' ) ] )
-        assert([ x[1] for x in t.iterFileList(members = True,
-                                              capsules = True) ] ==
-                    [ '/1', 'foo.rpm', '/2' ])
+        # iterFileList walks idMap, a dict: Python 2 returned it in hash order
+        # ('/1', 'foo.rpm', '/2'); Python 3 returns insertion order. The
+        # sorted contents are identical, so compare as a sorted list.
+        assert(sorted([ x[1] for x in t.iterFileList(members = True,
+                                                     capsules = True) ]) ==
+                    [ '/1', '/2', 'foo.rpm' ])
         assert([ x[1] for x in t.iterFileList(members = False,
                                               capsules = False) ] == [])
 
