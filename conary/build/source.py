@@ -26,6 +26,7 @@ import os
 import re
 import shutil, subprocess
 import shlex
+import signal
 import sys
 import tempfile
 import stat
@@ -746,6 +747,7 @@ class addArchive(_Source):
         else:
             m = magic.magic(f)
             _uncompress = "cat"
+            isDeb = False
             # command to run to get ownership info; if this isn't set, use
             # stdout from the command
             ownerListCmd = None
@@ -796,6 +798,7 @@ class addArchive(_Source):
                     # support for
                     _uncompress = 'cat'
                     actionPathBuildRequires.append('cat')
+                isDeb = True
 
             if isinstance(m, magic.bzip) or f.endswith("bz2"):
                 _uncompress = "bzip2 -d -c"
@@ -833,12 +836,13 @@ class addArchive(_Source):
                 ownerListCmd = "cpio -tv --quiet"
                 ownerParser = self._cpioOwners
                 actionPathBuildRequires.append('cpio')
-            elif _uncompress != 'cat':
+            elif _uncompress != 'cat' or isDeb:
                 # if we know we've got an archive, we'll default to
                 # assuming it's an archive of a tar for now
                 # TODO: do something smarter about the contents of the
                 # archive
-                # Note: .deb handling currently depends on this default
+                # Note: .deb handling currently depends on this default,
+                # including a deb whose data member is a plain data.tar
                 _unpack = (("%(tar)s -C %%s -xvvSpf -" % self.recipe.macros)
                         % (shlex.quote(destDir),))
                 ownerParser = self._tarOwners
@@ -850,31 +854,15 @@ class addArchive(_Source):
             if f.endswith('.deb'):
                 # special handling for .deb files - need to put
                 # the .deb file on the command line
-                cmd = "ar p %s %s | %s | %s" %(
-                             shlex.quote(f), shlex.quote(debData),
-                             _uncompress, _unpack)
+                head = ["ar p %s %s" % (shlex.quote(f), shlex.quote(debData)),
+                        _uncompress]
             else:
-                cmd = "%s < %s | %s" % (_uncompress, shlex.quote(f), _unpack)
-            fObj = os.popen(cmd)
-            s = fObj.read()
-            output = ""
-            while s:
-                output += s
-                s = fObj.read()
-
-            fObj.close()
+                head = ["%s < %s" % (_uncompress, shlex.quote(f))]
+            output = _runPipeline(head + [_unpack])
 
             if ownerListCmd:
-                cmd = "%s < %s | %s" % (_uncompress, shlex.quote(f),
-                                        ownerListCmd)
-                fObj = os.popen(cmd)
-                s = fObj.read()
-                output = ""
-                while s:
-                    output += s
-                    s = fObj.read()
-
-                fObj.close()
+                output = _runPipeline(
+                    ["%s < %s" % (_uncompress, shlex.quote(f)), ownerListCmd])
 
             if ownerParser and self.preserveOwnership:
                 destdir = self.recipe.macros.destdir
@@ -1293,7 +1281,7 @@ class addPatch(_Source):
                         commandReported = True
 
         # A patch is payload: read it as bytes (os.popen is text only).
-        cmd = "%s '%s' %s" %(provides, patchPath, filterString)
+        cmd = "%s %s %s" %(provides, shlex.quote(patchPath), filterString)
         pin = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE)
         patch = pin.stdout.read()
         pin.stdout.close()
@@ -2128,18 +2116,20 @@ class addGitSnapshot(_RevisionControl):
 
     def createArchive(self, lookasideDir):
         os.makedirs(lookasideDir)
-        util.execute("cd '%s' && git init --bare -q" % (lookasideDir,))
+        util.execute("cd %s && git init --bare -q"
+                     % (shlex.quote(lookasideDir),))
         self.updateArchive(lookasideDir)
 
     def updateArchive(self, lookasideDir):
         log.info('Updating repository %s', self.url)
-        util.execute("cd '%s' && git fetch -q '%s' +%s:%s" % (lookasideDir,
-            self.url, self.branch, self.branch))
+        util.execute("cd %s && git fetch -q %s %s" % (
+            shlex.quote(lookasideDir), shlex.quote(self.url),
+            shlex.quote('+%s:%s' % (self.branch, self.branch))))
 
     def showInfo(self, lookasideDir):
         log.info('Most recent repository commit message:')
-        util.execute("cd '%s' && git --no-pager log -1 '%s'" % (lookasideDir,
-            self.branch))
+        util.execute("cd %s && git --no-pager log -1 %s" % (
+            shlex.quote(lookasideDir), shlex.quote(self.branch)))
 
     def createSnapshot(self, lookasideDir, target):
         if self.tag != 'HEAD':
@@ -2147,9 +2137,10 @@ class addGitSnapshot(_RevisionControl):
         else:
             tag = self.branch
         log.info('Creating repository snapshot for %s tag %s', self.url, tag)
-        util.execute("cd '%s' && git archive --prefix=%s-%s/ %s | "
-                        "bzip2 > '%s'" %
-                        (lookasideDir, self.recipe.name, tag, tag, target))
+        util.execute("cd %s && git archive %s %s | bzip2 > %s" % (
+            shlex.quote(lookasideDir),
+            shlex.quote('--prefix=%s-%s/' % (self.recipe.name, tag)),
+            shlex.quote(tag), shlex.quote(target)))
 
     def __init__(self, recipe, url, tag='HEAD', branch='master', **kwargs):
         self.url = url % recipe.macros
@@ -2218,21 +2209,24 @@ class addMercurialSnapshot(_RevisionControl):
 
     def createArchive(self, lookasideDir):
         log.info('Cloning repository from %s', self.url)
-        util.execute('hg -q clone -U %s \'%s\'' % (self.url, lookasideDir))
+        util.execute('hg -q clone -U %s %s' % (shlex.quote(self.url),
+                                               shlex.quote(lookasideDir)))
 
     def updateArchive(self, lookasideDir):
         log.info('Updating repository %s', self.url)
-        util.execute("cd '%s' && hg -q pull '%s'" % (lookasideDir, self.url))
+        util.execute("cd %s && hg -q pull %s" % (shlex.quote(lookasideDir),
+                                                 shlex.quote(self.url)))
 
     def showInfo(self, lookasideDir):
         log.info('Most recent repository commit message:')
-        util.execute("cd '%s' && hg log --limit 1" % lookasideDir)
+        util.execute("cd %s && hg log --limit 1" % shlex.quote(lookasideDir))
 
     def createSnapshot(self, lookasideDir, target):
         log.info('Creating repository snapshot for %s tag %s', self.url,
                  self.tag)
-        util.execute("cd '%s' && hg archive -r '%s' -t tbz2 '%s'" %
-                        (lookasideDir, self.tag, target))
+        util.execute("cd %s && hg archive -r %s -t tbz2 %s" % (
+            shlex.quote(lookasideDir), shlex.quote(self.tag),
+            shlex.quote(target)))
 
     def __init__(self, recipe, url, tag = 'tip', **kwargs):
         self.url = url % recipe.macros
@@ -2309,10 +2303,13 @@ class addCvsSnapshot(_RevisionControl):
         stagePath = tmpPath + os.path.sep + dirName
         # don't use cvs export -d <dir> as it is fragile
         util.mkdirChain(stagePath)
-        util.execute(("cd %%s && cvs -Q -d '%%s' export -r '%%s' '%%s' && cd '%%s/%%s' && "
-                  "%(tar)s cjf '%%s' '%%s'" % self.recipe.macros) % 
-                        (stagePath, self.root, self.tag, self.project,
-                         tmpPath, dirName, target, self.project))
+        # macros expand in the template first, then the quoted values go in
+        util.execute(("cd %%s && cvs -Q -d %%s export -r %%s %%s && cd %%s && "
+                  "%(tar)s cjf %%s %%s" % self.recipe.macros) %
+                        (shlex.quote(stagePath), shlex.quote(self.root),
+                         shlex.quote(self.tag), shlex.quote(self.project),
+                         shlex.quote(tmpPath + '/' + dirName),
+                         shlex.quote(target), shlex.quote(self.project)))
         shutil.rmtree(tmpPath)
 
     def __init__(self, recipe, root, project, tag = 'HEAD', **kwargs):
@@ -2385,18 +2382,20 @@ class addSvnSnapshot(_RevisionControl):
     def createArchive(self, lookasideDir):
         os.mkdir(lookasideDir)
         log.info('Checking out %s, revision %s' % (self.url, self.revision))
-        util.execute('svn --quiet checkout --revision \'%s\' \'%s\' \'%s\''
-                     % (self.revision, self.url, lookasideDir))
+        util.execute('svn --quiet checkout --revision %s %s %s'
+                     % (shlex.quote(self.revision), shlex.quote(self.url),
+                        shlex.quote(lookasideDir)))
 
     def updateArchive(self, lookasideDir):
         log.info('Updating repository %s to revision %s'
                   % (self.project,self.revision))
-        util.execute('cd \'%s\' && svn --quiet update --revision \'%s\''
-                      % ( lookasideDir, self.revision ))
+        util.execute('cd %s && svn --quiet update --revision %s'
+                      % (shlex.quote(lookasideDir),
+                         shlex.quote(self.revision)))
 
     def showInfo(self, lookasideDir):
         log.info('Most recent repository commit message:')
-        util.execute("svn log --limit 1 '%s'" % lookasideDir)
+        util.execute("svn log --limit 1 %s" % shlex.quote(lookasideDir))
 
     def createSnapshot(self, lookasideDir, target):
         log.info('Creating repository snapshot for %s, revision %s'
@@ -2404,10 +2403,13 @@ class addSvnSnapshot(_RevisionControl):
         tmpPath = tempfile.mkdtemp()
         stagePath = tmpPath + '/' + self.project + '--' + \
                             self.url.split('/')[-1]
-        util.execute(("svn --quiet export --revision '%%s' '%%s' '%%s' && cd "
-                  "'%%s' && %(tar)s cjf '%%s' '%%s'" % self.recipe.macros) %
-                        (self.revision, lookasideDir, stagePath,
-                         tmpPath, target, os.path.basename(stagePath)))
+        # macros expand in the template first, then the quoted values go in
+        util.execute(("svn --quiet export --revision %%s %%s %%s && cd "
+                  "%%s && %(tar)s cjf %%s %%s" % self.recipe.macros) %
+                        (shlex.quote(self.revision), shlex.quote(lookasideDir),
+                         shlex.quote(stagePath), shlex.quote(tmpPath),
+                         shlex.quote(target),
+                         shlex.quote(os.path.basename(stagePath))))
         shutil.rmtree(tmpPath)
 
     def __init__(self, recipe, url, project = None, revision = 'HEAD', **kwargs):
@@ -2467,12 +2469,14 @@ class addBzrSnapshot(_RevisionControl):
 
     def createArchive(self, lookasideDir):
         log.info('Cloning repository from %s', self.url)
-        util.execute('bzr branch \'%s\' \'%s\'' % (self.url, lookasideDir))
+        util.execute('bzr branch %s %s' % (shlex.quote(self.url),
+                                           shlex.quote(lookasideDir)))
 
     def updateArchive(self, lookasideDir):
         log.info('Updating repository %s', self.url)
-        util.execute("cd '%s' && bzr pull %s --overwrite %s && bzr update" % \
-                (lookasideDir, self.url, self.tagArg))
+        util.execute("cd %s && bzr pull %s --overwrite %s && bzr update" % \
+                (shlex.quote(lookasideDir), shlex.quote(self.url),
+                 self.tagArg))
 
     def showInfo(self, lookasideDir):
         log.info('Repository commit message:')
@@ -2480,19 +2484,21 @@ class addBzrSnapshot(_RevisionControl):
             self.revno=self.tag
         else:
             self.revno='-1'
-        util.execute("bzr log -r '%s' --long '%s'" % (self.revno, lookasideDir))
+        util.execute("bzr log -r %s --long %s" % (shlex.quote(self.revno),
+                                                  shlex.quote(lookasideDir)))
 
     def createSnapshot(self, lookasideDir, target):
         log.info('Creating repository snapshot for %s %s', self.url,
                  self.tag and 'tag %s' % self.tag or '')
-        util.execute("cd '%s' && bzr export %s '%s'" %
-                        (lookasideDir, self.tagArg, target))
+        util.execute("cd %s && bzr export %s %s" %
+                        (shlex.quote(lookasideDir), self.tagArg,
+                         shlex.quote(target)))
 
     def __init__(self, recipe, url, tag = None, **kwargs):
         self.url = url % recipe.macros
         if tag:
             self.tag = tag % recipe.macros
-            self.tagArg = '-r %s' % self.tag
+            self.tagArg = '-r ' + shlex.quote(self.tag)
         else:
             self.tag = tag
             self.tagArg = ''
@@ -2949,6 +2955,52 @@ def _extractFilesFromISO(iso, directory):
         p.stdout.close()
         p.wait()
 
+
+
+def _runPipeline(stages):
+    """
+    Run shell commands as a pipeline and return the last one's stdout as
+    text.  Every stage's status is checked, which os.popen cannot do: its
+    close() reports the last stage only, and tar accepts the empty or
+    truncated stream a failed uncompressor leaves behind.
+
+    A stage killed by SIGPIPE is ignored, because tar stops reading at the
+    end-of-archive blocks.  So is gzip exiting 2: that is its warning status
+    ("trailing garbage ignored"); Python 2 Conary ignored every status.
+    """
+    procs = []
+    prev = None
+    try:
+        for cmd in stages:
+            proc = subprocess.Popen(
+                cmd, shell=True, stdout=subprocess.PIPE,
+                stdin=prev.stdout if prev else None)
+            if prev:
+                # the parent's copy would keep the pipe open for the
+                # producer after the consumer exits
+                prev.stdout.close()
+            procs.append(proc)
+            prev = proc
+        data = prev.stdout.read()
+    finally:
+        if prev:
+            prev.stdout.close()
+        for proc in procs:
+            proc.wait()
+    for cmd, proc in zip(stages, procs):
+        rc = proc.returncode
+        if not rc:
+            continue
+        if proc is not prev:
+            if rc in (-signal.SIGPIPE, 128 + signal.SIGPIPE):
+                continue
+            if rc == 2 and cmd.lstrip().startswith('gzip '):
+                continue
+        raise SourceError('extraction failed: %s exited with status %s'
+                          ' (in: %s)', cmd, rc, ' | '.join(stages))
+    # os.popen's text mode: locale-independent here, and universal newlines
+    text = data.decode('utf-8', 'surrogateescape')
+    return text.replace('\r\n', '\n').replace('\r', '\n')
 
 
 class SourceError(errors.CookError):

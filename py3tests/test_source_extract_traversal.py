@@ -140,7 +140,10 @@ def test_tar_is_contained(world):
     tmp_path, dest, outside = world
     arc = tmp_path / 'a.tar'
     _buildTar(arc, tmp_path, outside)
-    _extract(tmp_path, dest, arc)
+    # GNU tar refuses the hostile members and exits 2; the cook now sees
+    # that failure instead of ignoring it
+    with pytest.raises(source.SourceError, match='exited with status 2'):
+        _extract(tmp_path, dest, arc)
     assert (dest / 'good.txt').read_bytes() == b'payload'
     _assertContained(tmp_path, dest, outside)
 
@@ -174,7 +177,10 @@ def test_deb_is_contained(world):
     arc = tmp_path / 'a.deb'
     subprocess.run(['ar', 'rc', str(arc), str(data)], check=True)
     data.unlink()
-    _extract(tmp_path, dest, arc)
+    # GNU tar refuses the hostile members and exits 2; the cook now sees
+    # that failure instead of ignoring it
+    with pytest.raises(source.SourceError, match='exited with status 2'):
+        _extract(tmp_path, dest, arc)
     assert (dest / 'good.txt').read_bytes() == b'payload'
     _assertContained(tmp_path, dest, outside)
 

@@ -154,3 +154,13 @@ def test_addsource_copies_non_utf8_file(tmp_path, expand):
     action.do()
     want = b'\xff\xfe new\n' if expand else b'\xff\xfe %(x\n'
     assert (tmp_path / 'main' / 'in.dat').read_bytes() == want
+
+
+@pytest.mark.parametrize('name', ["a b.patch", "it's.patch", "x$(touch MARKER).patch"])
+def test_patch_path_with_space_and_quote(tmp_path, name, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    action, main = _action(tmp_path, name)
+    (main / 'f.bin').write_bytes(BEFORE)
+    action.doFile(_write(tmp_path / name, PATCH))
+    assert (main / 'f.bin').read_bytes() == AFTER
+    assert not (tmp_path / 'MARKER').exists()
