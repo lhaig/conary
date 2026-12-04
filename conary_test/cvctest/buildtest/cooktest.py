@@ -2150,10 +2150,10 @@ class FooRecipe(PackageRecipe):
         md = self.findAndGetTrove('simple').getMetadata()
         self.assertEqual(md['shortDesc'], 'simple')
         md = self.findAndGetTrove('simple:runtime').getMetadata()
-        self.assertEqual(md['licenses'], [x.encode() for x in ['one', 'two']])
+        self.assertEqual(md['licenses'], ['one', 'two'])
         built, str = self.captureOutput(cook.cookItem, repos, self.cfg, 'simple')
         md = self.findAndGetTrove('simple:runtime').getMetadata()
-        self.assertEqual(md['licenses'], [x.encode() for x in ['one', 'two']])
+        self.assertEqual(md['licenses'], ['one', 'two'])
 
         # next test group promoting
         groupFoo = """
@@ -2174,7 +2174,7 @@ class GroupFoo(GroupRecipe):
         built = self.cookItem(repos, self.cfg, 'group-foo')
         assert(built[0][0])
         md = self.findAndGetTrove('group-foo').getMetadata()
-        self.assertEqual(md['licenses'], [x.encode() for x in ['five', 'six']])
+        self.assertEqual(md['licenses'], ['five', 'six'])
         md = self.findAndGetTrove('group-bar').getMetadata()
         assert(set(md.values()) == set([None]))
 

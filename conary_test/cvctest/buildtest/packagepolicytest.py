@@ -6685,7 +6685,7 @@ class TestRecipe(PackageRecipe):
             self.assertEqual(mi['shortDesc'], shortDesc)
             self.assertEqual(mi['longDesc'], longDesc)
             self.assertEqual(mi['licenses'],
-                        [x.encode('utf-8') for x in licenses])
+                        licenses)
 
         # Similar deal, but only set the description on some troves
         longDesc2= "Oh hai, this is the second description, with %(name)s in it."
@@ -6713,7 +6713,7 @@ class TestRecipe(PackageRecipe):
                     self.assertEqual(mi['shortDesc'], shortDesc)
                     self.assertEqual(mi['longDesc'], longDesc2)
                     self.assertEqual(mi['licenses'],
-                        [x.encode('utf-8') for x in licenses2])
+                        licenses2)
                 else:
                     self.assertEqual(list(metadata.getItems().values())[0], [])
             metadata = mainTrv.troveInfo.metadata
@@ -6725,11 +6725,11 @@ class TestRecipe(PackageRecipe):
             if mainTrv.name() == 'subtest1':
                 self.assertEqual(mi['longDesc'], longDesc2)
                 self.assertEqual(mi['licenses'],
-                        [x.encode('utf-8') for x in licenses2])
+                        licenses2)
             else:
                 self.assertEqual(mi['longDesc'], longDesc)
                 self.assertEqual(mi['licenses'],
-                        [x.encode('utf-8') for x in licenses])
+                        licenses)
 
     def testKeyValueMetadata(self):
         mi = trove.MetadataItem()
