@@ -101,12 +101,12 @@ class LinkGroupStream(streams.StringStream):
 
     def diff(self, other):
         if self != other:
-            # return the special value of '\0' for when the difference
+            # return the special value of b'\0' for when the difference
             # is a change between having a link group set and not having
             # one set.  This is used in twm to clear out a link group
             # upon merge.
             if not self():
-                return "\0"
+                return b"\0"
             else:
                 return self()
 
@@ -120,14 +120,14 @@ class LinkGroupStream(streams.StringStream):
 
     def freeze(self, skipSet = None):
         if self() is None:
-            return ""
+            return b""
         return streams.StringStream.freeze(self)
 
     def twm(self, diff, base):
-        # if the diff is the special value of "\0", that means that
+        # if the diff is the special value of b"\0", that means that
         # the link group is no longer set.  Clear the link group value
         # on merge.
-        if diff == "\0":
+        if diff == b"\0":
             diff = None
 
         if self() == base():

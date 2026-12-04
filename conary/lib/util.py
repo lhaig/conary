@@ -2045,7 +2045,12 @@ class SavedException(object):
             value = self.type(value)
         # re-raise the saved instance; rebuilding it from its message fails
         # for exceptions with a multi-argument constructor
-        raise value.with_traceback(self.tb)
+        try:
+            raise value.with_traceback(self.tb)
+        finally:
+            # the new traceback entry holds this frame; drop the local so
+            # the frame and the exception do not form a reference cycle
+            del value
 
     def clear(self):
         """Free the exception and traceback to avoid reference loops."""

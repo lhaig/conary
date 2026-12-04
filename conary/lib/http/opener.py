@@ -229,7 +229,12 @@ class URLOpener(object):
 
         if not response:
             if lastError:
-                lastError.throw()
+                try:
+                    lastError.throw()
+                finally:
+                    # the saved traceback holds this frame; drop it so the
+                    # frame is freed by reference counting
+                    lastError.clear()
             else:
                 # There wasn't anything to connect to, for some reason.
                 raise http_error.TransportError("Unable to connect to host %s"
@@ -246,6 +251,9 @@ class URLOpener(object):
         for proxySpec in failedProxies:
             self.proxyMap.blacklistUrl(proxySpec)
 
+        if lastError:
+            # an earlier attempt failed; its traceback references this frame
+            lastError.clear()
         return response
 
     def _shouldBypass(self, url, proxy):

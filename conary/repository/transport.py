@@ -23,7 +23,6 @@ import base64
 import email.message
 import socket
 import io
-import sys
 import xmlrpc.client
 import zlib
 
@@ -198,22 +197,25 @@ class Transport(xmlrpc.client.Transport):
                     # Already has adequate URL information, so just rethrow it
                     # without modifying the message.
                     util.rethrow(errors.OpenError, False)
-            except (socket.error, EnvironmentError, http_error.TransportError):
-                e_type, e_value, e_tb = sys.exc_info()
-                if isinstance(e_value, socket.error):
-                    errmsg = http_error.splitSocketError(e_value)[1]
-                elif isinstance(e_value, EnvironmentError):
-                    errmsg = e_value.strerror
+            except (socket.error, EnvironmentError,
+                    http_error.TransportError) as err:
+                # Do not bind the traceback to a local: the traceback holds
+                # this frame, and a frame that references its own traceback
+                # is only freed by the cyclic collector.
+                if isinstance(err, socket.error):
+                    errmsg = http_error.splitSocketError(err)[1]
+                elif isinstance(err, EnvironmentError):
+                    errmsg = err.strerror
                     # sometimes there is a socket error hiding inside an
                     # IOError!
                     if isinstance(errmsg, socket.error):
                         errmsg = http_error.splitSocketError(errmsg)[1]
                 else:
-                    e_name = getattr(e_type, '__name__', 'Unknown Error')
-                    errmsg = '%s: %s' % (e_name, e_value)
+                    e_name = getattr(type(err), '__name__', 'Unknown Error')
+                    errmsg = '%s: %s' % (e_name, err)
                 raise errors.OpenError(
                         "Error occurred opening repository %s: %s" %
-                        (url, errmsg)).with_traceback(e_tb)
+                        (url, errmsg)).with_traceback(err.__traceback__)
 
             else:
                 self.responseHeaders = response.headers

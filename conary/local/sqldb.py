@@ -391,8 +391,15 @@ class Database:
             # dbstore? what's dbstore
             cu = self.db.cursor()
             cu.execute("BEGIN IMMEDIATE")
+            # BEGIN IMMEDIATE succeeds on a file we cannot write to; only
+            # a real write fails. Rewrite user_version with the value it
+            # already has (a no-op that works on an empty database too)
+            # and roll it back.
+            userVersion = cu.execute("PRAGMA user_version").fetchone()[0]
+            cu.execute("PRAGMA user_version=%d" % int(userVersion))
         except sqlerrors.ReadOnlyDatabase:
             readOnly = True
+            self.db.rollback()
         else:
             readOnly = False
             self.db.rollback()

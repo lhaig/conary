@@ -547,10 +547,15 @@ class MigrateTo_10(SchemaMigration):
         self.cu.execute("SELECT COUNT(*) FROM DBTroveFiles")
         total = self.cu.fetchone()[0]
 
-        self.cu.execute("SELECT instanceId, fileId, stream FROM DBTroveFiles")
+        # Databases written by the Python 2 driver hold many fileIds with
+        # the TEXT storage class; CAST reads the raw bytes instead of
+        # decoding them as UTF-8. The row is keyed by streamId because a
+        # bytes bind never equals a TEXT value.
+        self.cu.execute("SELECT streamId, instanceId, "
+                        "CAST(fileId AS BLOB), stream FROM DBTroveFiles")
         changes = []
         changedTroves = set()
-        for i, (instanceId, fileId, stream) in enumerate(self.cu):
+        for i, (streamId, instanceId, fileId, stream) in enumerate(self.cu):
             i += 1
             if i % 1000 == 0 or (i == total):
                 self.message("Reordering streams and recalculating "
@@ -564,14 +569,14 @@ class MigrateTo_10(SchemaMigration):
             if newStream == stream and newFileId == fileId:
                 # if the stream didn't change, skip
                 continue
-            changes.append((newFileId, newStream, fileId))
+            changes.append((newFileId, newStream, streamId))
             changedTroves.add(instanceId)
 
         # make the changes
-        for newFileId, newStream, fileId in changes:
+        for newFileId, newStream, streamId in changes:
             self.cu.execute(
-                "UPDATE DBTroveFiles SET fileId=?, stream=? WHERE fileId=?",
-                (newFileId, newStream, fileId))
+                "UPDATE DBTroveFiles SET fileId=?, stream=? WHERE streamId=?",
+                (newFileId, newStream, streamId))
 
         # delete signatures for the instances we changed
         for instanceId in changedTroves:
@@ -851,6 +856,19 @@ class MigrateTo_20(SchemaMigration):
         for t in list(newdb.tables.keys()):
             self.message('Converting database schema to version 20 '
                          '- current table: %s' %t)
+            if t.lower() == 'dbtrovefiles':
+                # The Python 2 driver stored many pathIds and fileIds
+                # with the TEXT storage class. Store them as BLOB, with
+                # the same bytes, so they match bytes binds and decode
+                # without UTF-8.
+                cu.execute('INSERT OR REPLACE INTO newdb.DBTroveFiles '
+                           '(streamId, pathId, versionId, path, fileId, '
+                           'instanceId, isPresent, stream) '
+                           'SELECT streamId, CAST(pathId AS BLOB), '
+                           'versionId, path, CAST(fileId AS BLOB), '
+                           'instanceId, isPresent, stream '
+                           'FROM DBTroveFiles')
+                continue
             cu.execute('INSERT OR REPLACE INTO newdb.%s '
                        'SELECT * FROM %s' % (t, t))
 

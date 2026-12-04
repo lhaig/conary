@@ -381,8 +381,8 @@ class FilesTest(testhelp.TestCase):
         # s4 is an unset linkgroup
         s4 = files.LinkGroupStream()
         diff = s4.diff(s)
-        # the diff has a special value in this case, "\0"
-        assert(diff == "\0")
+        # the diff has a special value in this case, b"\0"
+        assert(diff == b"\0")
         assert(not s.twm(diff, s))
         # s should now be unset
         assert(s == s4)
