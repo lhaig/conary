@@ -1194,3 +1194,15 @@ PATTERN: py3-port - Inside a function, `import pkg.sub` binds local `pkg`; use `
 PATTERN: testing - A negative-path test given a nonexistent path cannot tell an early check from a later one; create the path so only the check under test fires.
 PATTERN: tooling - Hand cooking with cvc needs a cfg with policyDirs, defaultMacros, buildFlavor is: aarch64, an archDirs dir without config/arch/Makefile, and --unknown-flags.
 PATTERN: tooling - macOS sed -i takes the next arg as a backup suffix; use python or perl in scripts.
+
+## 2026-12-04 - 4.3 conary-distro repo and pinned RPM set
+
+- DONE (advisor MINOR). conary-distro 17a4767: roots.txt (PRD roots, Conary runtime needs derived by ldd and import grep, boot extras), fetch-rpms.sh, closure.py (offline requires/conflicts check incl. rich deps, rpmlib from rpm --showrc, rpm ts.check oracle), manifest.py, 128 tests. 220 RPMs, 182 MB (PRD guessed 250-400 / 400-800 MB). Largest: kernel-modules-core 57 MB, kernel-core 25 MB, python3-libs 11 MB.
+- Orchestrator fixes: cleanup trap also removes manifest.tsv.new/.pending; new test that the reported NEVRA carries the epoch (mutation hard-coding epoch 0 now fails).
+- Logged, not fixed: oracle comparison is bool-only (both report problems but different ones goes unflagged); rich Conflicts not evaluated by closure.py (ts.check covers them).
+
+PATTERN: tooling - dnf5 download --resolve --alldeps on an empty installroot downloads every provider of a capability (conflicting pairs); use --installroot ... install --downloadonly -y --setopt=destdir for a single-provider closure.
+PATTERN: tooling - dnf5 --arch takes one value; an installroot gets an empty rpmdb once dnf runs, so assert rpm --root R -qa is empty instead.
+PATTERN: py3-port - rpm.ds((name, flags, evr), tag).Compare(other) gives rpm's own range semantics in the python bindings.
+PATTERN: tooling - /tmp in a devenv/run container is per run; keep state on /build or /distro/work.
+PATTERN: tooling - Fedora kernel-core hard-requires dracut; any complete closure contains it.
