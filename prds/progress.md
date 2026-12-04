@@ -1071,3 +1071,12 @@ PATTERN: sqlite - Columns declared BINARY have NUMERIC affinity, so legacy TEXT-
   Run tmp/baseline-20261204-t381: 2705 pass / 56 fail / 71 skip (t379 2697); sigtest testSignTrove hash-order crash surfaced.
 
 PATTERN: testing - cap_sys_chroot on the container's python makes real chroot succeed; tests written for a faked chroot (host-absolute script paths under mimicRoot) need fakeChroot.
+
+## 2026-12-04 - task 3.82 DONE
+
+- Stable build requirement order (user accepted); harness CR collapse; Py3 stdlib drift and order expectations; fixture key re-issued. 47d6bddb7.
+  Run tmp/baseline-20261204-t382: 2727 pass / 34 fail / 71 skip (t381 2705), 0 regressions.
+
+PATTERN: py3-port - Python 3.13 strips docstring indentation at compile time; code that re-indents __doc__ (cvc explain) changes output.
+PATTERN: testing - Re-issue an expired fixture key's self-signature (gpg --quick-set-expire <fpr> 60y in a throwaway GNUPGHOME) keeps the fingerprint; 80y overflows gpg's 32-bit offset.
+PATTERN: py3-port - A list built through set() and back (buildRequires merges) changes order run to run; use dict.fromkeys for an ordered union.
