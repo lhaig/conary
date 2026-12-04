@@ -15,6 +15,12 @@ User decisions (2026-12-04):
 - rMake will be ported in another sibling repo, `../rmake`, under a later PRD.
 - zstd capsules require Python 3.14+.
 - `devenv/run` gets a /distro mount and an opt-in root mode.
+- Container packages approved: dosfstools, mtools, e2fsprogs, util-linux
+  (sfdisk), dracut and dnf5-plugins. Anything beyond that set is still asked
+  first.
+- The installed root and the image are built on a named Docker volume
+  (case-sensitive), not on the macOS bind mount.
+- The user downloads the rMake source into `../rmake`.
 
 ## 1. Introduction / Overview
 
@@ -87,9 +93,13 @@ stages can run in the container. Both changes are user-approved.
 - [ ] `devenv/run --root id -u` prints `0`. `devenv/run id -u` still prints the
   host uid (unchanged default).
 - [ ] devenv/README.md documents both.
-- [ ] Any new container package (see Technical Considerations) is listed and
-  asked for before the Dockerfile is edited. Packages are not covered by this
-  approval.
+- [ ] A named Docker volume (for example `conary-distro-build`) is mounted at
+  `/build` in the container. It is case-sensitive ext4 and holds the installed
+  root and the image while they are built.
+- [ ] The approved packages are added to devenv/Dockerfile: dosfstools, mtools,
+  e2fsprogs, util-linux, dracut and dnf5-plugins. `devenv/run sh -c 'command
+  -v mkfs.vfat mcopy mkfs.ext4 sfdisk dracut'` finds all five. Any further
+  package is asked for first.
 
 ### US-002: Zstd RPM payloads
 **Description:** As a packager, I want Conary to read Fedora RPMs so that they can
@@ -184,17 +194,17 @@ is produced entirely by Conary.
 - [ ] `conary-distro/recipes/group-bootstrap/group-bootstrap.recipe` (a
   GroupRecipe) is generated from the manifest plus `conary`. It is committed and
   cooked to the label.
-- [ ] `conary update group-bootstrap=localhost@bootstrap:fc45 --root work/root`
-  into an empty `work/root` exits 0 with dependency checks enabled (no
+- [ ] `conary update group-bootstrap=localhost@bootstrap:fc45 --root /build/root`
+  into an empty `/build/root` exits 0 with dependency checks enabled (no
   `--no-deps`).
-- [ ] `conary query --root work/root` lists N+2 troves: N capsule troves, conary
+- [ ] `conary query --root /build/root` lists N+2 troves: N capsule troves, conary
   and the group.
-- [ ] `rpm --root work/root -qa` lists exactly the manifest's NEVRAs.
-- [ ] `conary verify --all --root work/root` exits 0. If it reports changes made
+- [ ] `rpm --root /build/root -qa` lists exactly the manifest's NEVRAs.
+- [ ] `conary verify --all --root /build/root` exits 0. If it reports changes made
   by RPM scriptlets, such as generated config files, each one is either fixed or
   listed in the stage output as an accepted difference with a reason.
 - [ ] The RPM scriptlets that create users and groups have run:
-  `work/root/etc/passwd` contains `root`, `sshd` and the `systemd-*` system
+  `/build/root/etc/passwd` contains `root`, `sshd` and the `systemd-*` system
   users.
 
 ### US-007: Bootable GPT disk image with systemd-boot
@@ -203,15 +213,16 @@ disk image with an EFI system partition and systemd-boot, so that it boots like 
 real install.
 
 **Acceptance Criteria:**
-- [ ] `conary-distro/make-image.sh work/root work/image.raw` creates a raw image
+- [ ] `conary-distro/make-image.sh /build/root /build/image.raw` creates a raw image
   (default 6 GiB) with two partitions:
   - partition 1: EFI system partition, vfat, 512 MiB
   - partition 2: Linux root, ext4, the rest
-  `sfdisk --dump work/image.raw` shows them with the GPT type GUIDs for ESP
+  `sfdisk --dump /build/image.raw` shows them with the GPT type GUIDs for ESP
   (C12A7328-F81F-11D2-BA4B-00A0C93EC93B) and Linux root aarch64
   (B921B045-1DF0-41C3-AF44-4C6F280D3FAE).
-- [ ] The root partition is populated from `work/root` without loop mounts, using
-  `mkfs.ext4 -d`.
+- [ ] The root partition is populated from `/build/root` without loop mounts, using
+  `mkfs.ext4 -d`. The finished image is then copied to
+  `conary-distro/work/image.raw` on the host, for the boot stages.
 - [ ] The ESP is populated without loop mounts, using `mkfs.vfat` plus `mcopy`.
   It holds:
   - systemd-boot's `systemd-bootaa64.efi`, taken from the installed root, at
@@ -222,7 +233,7 @@ real install.
     the root partition by PARTUUID and sets `console=ttyAMA0` and `selinux=0`.
 - [ ] An initramfs exists for the installed kernel version, built by dracut
   against the installed root through `devenv/run --root`.
-- [ ] `work/root/etc/fstab` mounts the root partition by UUID, and the ESP at
+- [ ] `/build/root/etc/fstab` mounts the root partition by UUID, and the ESP at
   /boot.
 - [ ] The image contains `/etc/cloud/cloud.cfg.d/90-datasource.cfg` with
   `datasource_list: [ NoCloud, None ]`. Under QEMU, where there is no data
@@ -321,9 +332,8 @@ change.
 - Building anything from source except Conary itself, and any toolchain
   bootstrap.
 - rMake. It will be ported from the archived SAS Apache-2.0 source into
-  /Users/stokvis/dev/lhaig/rmake under a separate PRD (user decision). Fetching
-  that source needs either an operator to allow the sassoftware owner in qm, or
-  a manual download by the user.
+  /Users/stokvis/dev/lhaig/rmake under a separate PRD (user decision). The user
+  downloads the source.
 - Enforcing RPM Conflicts/Obsoletes, and updates or rollback between two RPM
   sets.
 - Package updates from inside the VM, users other than root and Lima's default
@@ -348,12 +358,9 @@ change.
   that covers a full group install. If it does not, use `devenv/run --root` for
   the install stage too. dracut and the `chroot ... conary --version` check use
   `--root`.
-- **Container packages:** the image stage needs packages not in
-  devenv/Dockerfile: dosfstools, mtools, e2fsprogs (for `mkfs.ext4 -d`),
-  util-linux (sfdisk) and dracut. The fetch stage needs `dnf download` with
-  `--forcearch`/`--resolve` (dnf5 and dnf5-plugins). The user approved the
-  /distro mount and root mode, not new packages. The task that needs them lists
-  the exact set and asks before editing the Dockerfile.
+- **Container packages (approved):** dosfstools, mtools, e2fsprogs (for
+  `mkfs.ext4 -d`), util-linux (sfdisk), dracut and dnf5-plugins (`dnf download`
+  with `--forcearch`/`--resolve`). Anything else is asked for first.
 - **Host side:** the host has QEMU (Homebrew, with edk2-aarch64-code.fd) and Lima
   2.3.0 (`limactl`, vz). The boot stages run on the macOS host, not in the
   container.
@@ -366,13 +373,14 @@ change.
   devenv has 3.15, and Fedora 45's python3 inside the image is 3.14 or newer.
 - **Disk and time:** expect 400-800 MB of RPMs and one cook per RPM. The commit
   and cook stage must be resumable (US-004, US-009).
-- **Case-insensitive host filesystem:** `work/` sits on the macOS bind mount,
-  which is case-insensitive. RPM payloads never touch it as files: capsules keep
-  the RPM whole, and the root is extracted only by rpm inside the container.
-  `work/root`, however, does land on the bind mount. If case-colliding paths in
-  the root (for example in the kernel or perl trees) break the install, move
-  `work/root` to a container-local path such as /var/tmp, or to a named Docker
-  volume. That would be a devenv change, so ask first.
+- **Case-insensitive host filesystem:** the macOS bind mount ignores case, so
+  the installed root and the image are built on a named Docker volume at
+  `/build` (user decision). Only the RPMs, manifest, generated recipes,
+  repository and logs live in `conary-distro/work/`. RPMs stay whole inside
+  capsules, so case never matters there. The finished image is copied to
+  `work/` for the host-side boot stages.
+- **rMake source:** the user downloads it into `../rmake`, because the qm broker
+  refuses git access to the sassoftware owner.
 - **Existing harness:** reuse the server and repository setup from
   devenv/pkg_smoke.sh rather than writing a new one.
 
@@ -391,10 +399,10 @@ change.
 None. All were resolved with the user on 2026-12-04:
 - bootloader: systemd-boot
 - Lima: cloud-init, openssh-server and sudo are included
-- work directory: `../conary-distro/work`, mounted at /distro
+- OS build files: `../conary-distro`, mounted at /distro
+- installed root and image: a named Docker volume at /build
 - zstd: requires Python 3.14+, with no fallback
 - root steps: `devenv/run --root`
-- rMake: port the SAS code under a separate PRD in `../rmake`
-
-One risk is noted rather than left open: the case-insensitive bind mount for
-`work/root` (see Technical Considerations).
+- container packages: the six listed in US-001 are approved
+- rMake: port the SAS code under a separate PRD; the user downloads the source
+  into `../rmake`
