@@ -609,6 +609,8 @@ class HardLinks(CapsuleRecipe):
     def testScriptFailures(self):
         'test what happens when RPM scripts fail'
         # CNY-3454
+        # rpm 6.1 reports the missing /bin/sh (empty root) before each
+        # scriptlet failure line and words the %pre failure differently
         f = self.addRPMComponent('aaa_first:rpm=1.0-1-1',
                                  'aaa_first-1.0-1.noarch.rpm')
         f = self.addRPMComponent('failpost:rpm=1.0-1-1',
@@ -629,7 +631,8 @@ class HardLinks(CapsuleRecipe):
         util.mkdirChain(self.rootDir+'/var/tmp')
         rc, str = self.captureOutput(self.updatePkg, 'failpost:rpm=1.0-1-1')
         self.assertEqual(str,
-            'warning: %post(failpost-1.0-1.noarch) scriptlet failed, exit status 127\n')
+            'error: failed to exec scriptlet interpreter /bin/sh: No such file or directory\n'
+            + 'warning: %post(failpost-1.0-1.noarch) scriptlet failed, exit status 127\n')
         self.checkOrdering('failpost-1.0-1.noarch')
         self.assertEqual(rc, None)
         self.verifyFile(self.rootDir + '/dummy/file')
@@ -644,7 +647,8 @@ class HardLinks(CapsuleRecipe):
                         'failpost:rpm=1.0-1-1',
                         'zzz_last:rpm=1.0-1-1'])
         self.assertEqual(str,
-            'warning: %post(failpost-1.0-1.noarch) scriptlet failed, exit status 127\n')
+            'error: failed to exec scriptlet interpreter /bin/sh: No such file or directory\n'
+            + 'warning: %post(failpost-1.0-1.noarch) scriptlet failed, exit status 127\n')
         self.assertEqual(rc, None)
         self.checkOrdering('aaa_first-1.0-1.noarch'
                            ' failpost-1.0-1.noarch'
@@ -665,7 +669,8 @@ class HardLinks(CapsuleRecipe):
         rc, str = self.captureOutput(self.erasePkg, self.rootDir,
             'failpostun:rpm=1.0-1-1')
         self.assertEqual(str,
-            'warning: %postun(failpostun-1.0-1.noarch) scriptlet failed, exit status 127\n')
+            'error: failed to exec scriptlet interpreter /bin/sh: No such file or directory\n'
+            + 'warning: %postun(failpostun-1.0-1.noarch) scriptlet failed, exit status 127\n')
         self.verifyNoFile(self.rootDir + '/dummy/file')
         self.verifyFile(self.rootDir + '/dummy/zzz_last')
         self.resetRoot(); util.mkdirChain(self.rootDir+'/var/tmp')
@@ -675,8 +680,9 @@ class HardLinks(CapsuleRecipe):
                         'failpre:rpm=1.0-1-1',
                         'zzz_last:rpm=1.0-1-1'])
         self.assertEqual(str, '\n'.join((
-          'error: %pre(failpre-1.0-1.noarch) scriptlet failed, exit status 127',
-          'error: install: %pre scriptlet failed (2), skipping failpre-1.0-1',
+          'error: failed to exec scriptlet interpreter /bin/sh: No such file or directory',
+          'error: %prein(failpre-1.0-1.noarch) scriptlet failed, exit status 127',
+          'error: failpre-1.0-1.noarch: install failed',
           'error: RPM failed to install requested packages: failpre-1.0-1.noarch',
           '')))
         self.assertEqual(rc, None)
@@ -703,7 +709,9 @@ class HardLinks(CapsuleRecipe):
         rc, str = self.captureOutput(self.erasePkg,
             self.rootDir, 'failpreun:rpm=1.0-1-1')
         self.assertEqual(str,
-            'error: %preun(failpreun-1.0-1.noarch) scriptlet failed, exit status 127\n')
+            'error: failed to exec scriptlet interpreter /bin/sh: No such file or directory\n'
+            + 'error: %preun(failpreun-1.0-1.noarch) scriptlet failed, exit status 127\n'
+            + 'error: failpreun-1.0-1.noarch: erase failed\n')
         self.verifyNoFile(self.rootDir + '/dummy/file')
 
     @conary_test.rpm

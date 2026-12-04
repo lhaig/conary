@@ -3105,9 +3105,11 @@ class PreScriptError(errors.ConaryError):
 
     def __init__(self, script, errorCode, errorMessage=''):
         """
-        @param script: string representing the path of the failed script
+        @param script: contents of the failed script (bytes or str)
         @param errorCode: the return code of the script
         """
+        if isinstance(script, bytes):
+            script = script.decode('utf-8', 'replace')
         self.name = script
         self.errorCode = errorCode
         self.error = errorMessage

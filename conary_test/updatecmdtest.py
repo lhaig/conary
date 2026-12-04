@@ -1187,6 +1187,7 @@ Job 4 of 4:
 ''')
         try:
             self.mimicRoot()
+            self.fakeChroot()
             try:
                 self.discardOutput(self.updatePkg, 'group-dist=2', 
                                    raiseError=True)
@@ -1390,6 +1391,7 @@ Job 6 of 6:
 
         try:
             self.mimicRoot()
+            self.fakeChroot()
             try:
                 self.discardOutput(self.updatePkg, groups1, raiseError=True)
             except errors.ReexecRequired as e:

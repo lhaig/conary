@@ -1078,6 +1078,7 @@ touch %(root)s/tmp/succeeded
 exit 0
 """% dict(root=self.rootDir)
         self.mimicRoot()
+        self.fakeChroot()
 
         try:
             util.mkdirChain(self.rootDir + '/tmp')

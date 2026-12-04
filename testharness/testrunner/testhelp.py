@@ -374,8 +374,38 @@ class TestCase(unittest.TestCase):
             self._rootUndo.append((name, getattr(os, name)))
             setattr(os, name, value)
 
+    def fakeChroot(self):
+        """Fake chroot() and exec into the chroot (opt-in, call after
+        mimicRoot()).  The Py2 rPath harness did this for the trove-script
+        tests: their scripts use host-absolute paths and host tools, and
+        the roots are empty, so a real chroot would leave no /bin/sh.
+        os.chroot records the target ('.' and '/' reset it); os.execve and
+        os.execl run the real call with the recorded root prefixed.
+        Undone by realRoot()."""
+        self._fakeChrootRoot = ''
+        real_execve = os.execve
+
+        def chroot(path):
+            path = os.fsdecode(path)
+            self._fakeChrootRoot = '' if path in ('.', '/') \
+                else path.rstrip('/')
+
+        def inRoot(path):
+            return self._fakeChrootRoot + os.fsdecode(path)
+
+        def execve(path, args, env):
+            return real_execve(inRoot(path), args, env)
+
+        def execl(path, *args):
+            return real_execve(inRoot(path), list(args), os.environ)
+
+        for name, value in (('chroot', chroot), ('execve', execve),
+                            ('execl', execl)):
+            self._rootUndo.append((name, getattr(os, name)))
+            setattr(os, name, value)
+
     def realRoot(self):
-        """Undo mimicRoot(); harmless if not mimicking."""
+        """Undo mimicRoot() and fakeChroot(); harmless if neither."""
         while self._rootUndo:
             name, original = self._rootUndo.pop()
             setattr(os, name, original)
