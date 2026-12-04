@@ -1109,3 +1109,9 @@ PATTERN: bytes/str - Decode streamed bytes with an incremental decoder; fixed-si
 - Emulated amd64 run of the 3.77 modules: 832 pass / 18 skip / 5 fail; 3.77 conversions hold on x86_64; 5 x86_64-only findings recorded. Native rebuilt.
 
 PATTERN: tooling - For an emulated amd64 check, clean and rebuild conary/lib, conary/lib/ext and conary_test inside DEVENV_PLATFORM=linux/amd64 devenv/run, run, then clean and rebuild natively (tmp/t386-run.sh).
+
+## 2026-12-04 - task 3.87 DONE
+
+- isoinfo runs without a shell for ISO sources (sweep finding). 3ddd77284.
+
+PATTERN: security - Pass archive/ISO paths and member names to external tools as argv lists; a quoted shell string breaks on a quote in the name.
