@@ -1115,3 +1115,12 @@ PATTERN: tooling - For an emulated amd64 check, clean and rebuild conary/lib, co
 - isoinfo runs without a shell for ISO sources (sweep finding). 3ddd77284.
 
 PATTERN: security - Pass archive/ISO paths and member names to external tools as argv lists; a quoted shell string breaks on a quote in the name.
+
+## 2026-12-04 - task 3.88 DONE
+
+- Archive extraction contained: ISO entries and rpm header dirs checked with _checkInside, cpio gets --no-absolute-filenames, archive paths and the deb member name shell-quoted. tar, deb and zip shown safe by tests. e24e8da41.
+
+PATTERN: security - Containment checks compare realpath(root) to realpath(root/name), never the raw root, so symlinked parents do not break normal archives.
+PATTERN: security - SourceError does msg % args: pass archive or entry names as arguments, never concatenate them into the message.
+PATTERN: tooling - GNU cpio 2.15 refuses '..' members by default but keeps absolute paths under -iumd; --no-absolute-filenames closes that.
+PATTERN: testing - A shell-injection marker must be the exact file the injected command creates, or the assertion can never fail.
