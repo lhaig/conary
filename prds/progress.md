@@ -1143,3 +1143,10 @@ PATTERN: py3-port - A dict keyed by a mutable stream needs rehash after the memb
 
 PATTERN: py3-port - Python 3.13+ dedents docstrings at compile time; normalise docstrings at the source before formatting so output does not depend on the interpreter.
 PATTERN: py3-port - Py2 'print x,' left no space after text ending in \r or \n and dropped a pending space at the newline; print(..., end=' ') does neither.
+
+## 2026-12-04 - task 3.92 DONE
+
+- Archive scripts and dumpcontainer work on Py3. 97e3f29bd. 3.90 rehash test made seed-independent: ed0639b63.
+
+PATTERN: testing - A stale-hash 'in' miss on a small dict is seed-dependent (slot collision); assert dedupe of an equal member instead, which compares stored hashes first and fails on every seed.
+PATTERN: testing - The dev container has a bare python; a test proving a script does not call it needs a failing python stub first on PATH.
