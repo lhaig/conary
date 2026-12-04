@@ -37,6 +37,7 @@ from conary.build import source
 from conary.build import errors as builderrors
 from conary.build.policy import PolicyError
 from conary.lib import sha1helper
+from conary.lib import util
 from conary.repository import changeset
 from testrunner import testhelp
 
@@ -940,7 +941,10 @@ class GroupShare(GroupRecipe):
         self._installPkgs(['group-dist'], output = '')
         self.resetRoot()
         self._installPkgs(['ghost-conflict=1.0'], output = '^$')
-        open(self.rootDir+'/etc/fake', 'w')
+        # rpm 6 creates no parent directory for a package holding only a
+        # %ghost file, so /etc does not exist after the install
+        util.mkdirChain(self.rootDir + '/etc')
+        open(self.rootDir+'/etc/fake', 'w').close()
         self._installPkgs(['ghost-conflict=1.1'], output = '^$',
                           keepExisting=True)
         self.resetRoot()

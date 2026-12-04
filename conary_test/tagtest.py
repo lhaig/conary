@@ -459,7 +459,8 @@ EOF
         rc, txt = self.captureOutput(self.updatePkg, 'foo:runtime',
                                      _removeBokenPipeErrors=True)
 
-        self.assertEqual(txt.lstrip(), '[foo] [Errno 2] No such file or directory\nerror: /usr/libexec/conary/tags/foo failed\n')
+        # Python 3's execve error names the file
+        self.assertEqual(txt.lstrip(), "[foo] [Errno 2] No such file or directory: '/usr/libexec/conary/tags/foo'\nerror: /usr/libexec/conary/tags/foo failed\n")
 
     def testTagHandlerEnvironment(self):
         # prevent the callback from catching (and discarding) the exception

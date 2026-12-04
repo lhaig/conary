@@ -686,3 +686,30 @@ def test_assert_raises_no_raise_fails(tc, excClass, text):
 def test_assert_raises_other_exception_propagates(tc):
     with pytest.raises(KeyError):
         tc.assertRaises(_Boom, _raiser, KeyError, 'k')
+
+
+class _Payload:
+    pass
+
+
+def test_assert_raises_callable_does_not_keep_raising_frame_alive(tc):
+    # The returned exception must not pin the frames it passed through
+    # (and so their locals, such as open files) until the cyclic GC runs.
+    import gc
+    import weakref
+    refs = []
+
+    def raising():
+        local = _Payload()
+        refs.append(weakref.ref(local))
+        raise _Boom('x')
+
+    gc.collect()
+    gc.disable()
+    try:
+        got = tc.assertRaises(_Boom, raising)
+        assert isinstance(got, _Boom)
+        assert got.__traceback__ is None
+        assert refs[0]() is None
+    finally:
+        gc.enable()

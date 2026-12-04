@@ -196,6 +196,11 @@ class RpmTest(unittest.TestCase):
         def go(root):
             ts = rpm.TransactionSet(root)
             ts.setVSFlags(~(rpm.RPMVSF_NORSA|rpm.RPMVSF_NODSA))
+            # the i386 fixture is for another arch, and rpm 6 rejects the
+            # 2008-era fixture as having no digest (as rephelp does for
+            # the capsule code)
+            ts.setProbFilter(rpm.RPMPROB_FILTER_IGNOREARCH |
+                             rpm.RPMPROB_FILTER_VERIFY)
             ts.initDB()
             rpmloc = resources.get_archive() + '/epoch-1.0-1.i386.rpm'
             fdno = os.open(rpmloc, os.O_RDONLY)

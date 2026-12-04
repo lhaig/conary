@@ -175,6 +175,9 @@ class TestCase(unittest.TestCase):
         try:
             func(*args, **kw)
         except excClass as e:
+            # The traceback would tie this frame and the raising frames
+            # (and their open files) into a cycle only the cyclic GC frees.
+            e.__traceback__ = None
             return e
         if isinstance(excClass, tuple):
             name = ', '.join(c.__name__ for c in excClass)

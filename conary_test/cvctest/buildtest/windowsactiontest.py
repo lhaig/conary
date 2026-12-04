@@ -231,7 +231,7 @@ class WindowsAppTest(CapsuleRecipe):
         os.chdir(self.workDir)
 
         mockBuildMSI('1.2.3.4',
-            components=[('uuid1', 'path1'), ('uuid2', 'path2')])
+            components=[(b'uuid1', b'path1'), (b'uuid2', b'path2')])
 
         built = self.cookItem(repos, self.cfg, 'WindowsAppTest')
 
@@ -242,8 +242,8 @@ class WindowsAppTest(CapsuleRecipe):
         components = [ (x.uuid(), x.path())
             for _, x in trv.troveInfo.capsule.msi.components.iterAll() ]
 
-        self.assertTrue(('uuid1', 'path1') in components)
-        self.assertTrue(('uuid2', 'path2') in components)
+        self.assertTrue((b'uuid1', b'path1') in components)
+        self.assertTrue((b'uuid2', b'path2') in components)
 
         self.checkout('WindowsAppTest')
         os.chdir('WindowsAppTest')
@@ -254,7 +254,7 @@ class WindowsAppTest(CapsuleRecipe):
         self.resetWork()
         os.chdir(origDir)
 
-        mockBuildMSI('1.2.3.5', components=[('uuid3', 'path3'), ])
+        mockBuildMSI('1.2.3.5', components=[(b'uuid3', b'path3'), ])
         built = self.cookItem(repos, self.cfg, 'WindowsAppTest')
 
         spec = repos.findTrove(self.cfg.buildLabel,
@@ -264,9 +264,9 @@ class WindowsAppTest(CapsuleRecipe):
         components = [ (x.uuid(), x.path())
             for _, x in trv.troveInfo.capsule.msi.components.iterAll() ]
 
-        self.assertTrue(('uuid1', 'path1') in components)
-        self.assertTrue(('uuid2', 'path2') in components)
-        self.assertTrue(('uuid3', 'path3') in components)
+        self.assertTrue((b'uuid1', b'path1') in components)
+        self.assertTrue((b'uuid2', b'path2') in components)
+        self.assertTrue((b'uuid3', b'path3') in components)
 
     def testMsiArgs(self):
         def mockBuildMSI(version, msiArgs=None):

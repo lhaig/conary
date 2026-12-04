@@ -43,6 +43,14 @@ class PwClass:
 
 class UserGroupInfoRecipeTest(rephelp.RepositoryHelper):
 
+    @staticmethod
+    def _groupsFirst(built):
+        # info-foo:user requires info-bar:group, so the group component has
+        # to be installed first.  The order of the built list follows the
+        # recipe's component dict, which Python 2 ordered by string hash and
+        # Python 3 orders by insertion, so do not depend on it.
+        return sorted(built, key=lambda p: not p[0].endswith(':group'))
+
     def testUserInfoRecipe(self):
         recipestr1 = """
 class TestUser(UserInfoRecipe):
@@ -62,7 +70,7 @@ class TestUser(UserInfoRecipe):
         (built, d) = self.buildRecipe(recipestr1, "TestUser", logBuild=True)
         self.assertEqual(len(built), 2)
 
-        for p in built:
+        for p in self._groupsFirst(built):
             self.updatePkg(self.workDir, p[0], p[1])
         f = open(self.workDir + '/etc/conary/userinfo/foo')
         assert (f.readlines() == [
@@ -126,6 +134,9 @@ class FooRecipe(PackageRecipe):
         self.resetRoot()
         c = PwClass(self.rootDir)
         self.mimicRoot()
+        # PwClass reads the passwd file by its host path; a real chroot
+        # into rootDir (the container python may chroot) would hide it
+        self.fakeChroot()
         self.updatePkg(self.rootDir, 'foo', resolve=True)
         c.restore()
         self.realRoot()
@@ -358,7 +369,7 @@ class TestSupplementalGroup(GroupInfoRecipe):
         self.reset()
         # satisfy dependency
         builtb, d = self.buildRecipe(recipestr0, "TestSupplementalGroupUser")
-        for p in builtb:
+        for p in self._groupsFirst(builtb):
             self.updatePkg(self.workDir, p[0], p[1])
         # now the group we are testing
         (built, d) = self.buildRecipe(recipestr1, "TestSupplementalGroup")
@@ -378,7 +389,7 @@ class TestSupplementalGroup(GroupInfoRecipe):
         f.close()
         # now test if a group already exists
         self.resetWork()
-        for p in builtb:
+        for p in self._groupsFirst(builtb):
             self.updatePkg(self.workDir, p[0], p[1])
         f = open(self.workDir + '/etc/group', 'a')
         f.write('asdf:*:1000:\n')

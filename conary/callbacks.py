@@ -362,7 +362,9 @@ class UpdateCallback(ChangesetCallback):
         @type stderr: boolean
         @return: None
         """
-        print("[%s] %s" % (tag, msg), end=' ')
+        # msg already ends in a newline; Python 2's "print x," added no
+        # trailing space after one, so write the line as is
+        sys.stdout.write("[%s] %s" % (tag, msg))
 
     def troveScriptOutput(self, typ, msg):
         """

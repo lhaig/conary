@@ -25,7 +25,6 @@ import itertools
 import os
 import select
 import stat
-import sys
 import tempfile
 import weakref
 
@@ -2693,6 +2692,7 @@ class TagCommand:
                     if self._badMultiTag(handler, tagInfoList):
                         break
                     datasource = 'multitag'
+                    tagInfo = None
                 else:
                     tagInfo = tagInfoList.pop()
                     datasource = tagInfo.datasource
@@ -2725,7 +2725,7 @@ class TagCommand:
                             os._exit(0)
                         except Exception as err:
                             try:
-                                sys.stderr.write('%s\n' %err)
+                                os.write(2, sha1helper.toBytes('%s\n' % err))
                             finally:
                                 os._exit(1)
                 os.close(inputPipe[1])
@@ -2758,7 +2758,9 @@ class TagCommand:
                         os.execve(command[0], command, env)
                     except Exception as e:
                         try:
-                            sys.stderr.write('%s\n' %e)
+                            # fd 2 is the pipe to the parent; sys.stderr
+                            # need not be fd 2 (captured output)
+                            os.write(2, sha1helper.toBytes('%s\n' % e))
                         finally:
                             os._exit(1)
 
