@@ -1136,3 +1136,10 @@ PATTERN: testing - Pin unchanged behaviour with literal values captured from HEA
 - StreamCollection.rehash after signature blocks change in place. 7ed9d1bad.
 
 PATTERN: py3-port - A dict keyed by a mutable stream needs rehash after the member changes; rebuild in place and outside any loop over the dict.
+
+## 2026-12-04 - task 3.91 DONE
+
+- CHANGESET computed in conary/Makefile, explain docstrings normalised, softspace leftovers fixed. 525f24f63.
+
+PATTERN: py3-port - Python 3.13+ dedents docstrings at compile time; normalise docstrings at the source before formatting so output does not depend on the interpreter.
+PATTERN: py3-port - Py2 'print x,' left no space after text ending in \r or \n and dropped a pending space at the newline; print(..., end=' ') does neither.
