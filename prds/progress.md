@@ -1150,3 +1150,10 @@ PATTERN: py3-port - Py2 'print x,' left no space after text ending in \r or \n a
 
 PATTERN: testing - A stale-hash 'in' miss on a small dict is seed-dependent (slot collision); assert dedupe of an equal member instead, which compares stored hashes first and fails on every seed.
 PATTERN: testing - The dev container has a bare python; a test proving a script does not call it needs a failing python stub first on PATH.
+
+## 2026-12-04 - task 3.94 DONE
+
+- VCS and patch commands quoted; extraction pipelines checked per stage; plain data.tar deb. be77a1bb5.
+
+PATTERN: tooling - os.popen close() reports only the last pipeline stage; run stages as a Popen chain and check each, tolerating SIGPIPE upstream.
+PATTERN: security - Expand recipe macros in a command template first, then interpolate shlex.quote'd values; quoting first breaks on a '%' in a value.
