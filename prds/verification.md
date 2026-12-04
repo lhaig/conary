@@ -71,3 +71,14 @@ Invariant sweep (sweep_mode offer): not run in this pass; offered to the user.
 - 3.61 and 3.78 gaps: task 3.85 (442f5d3cf) added the missing py3tests, mutation-checked. 3.61 now PASS.
 - 3.77 gap: task 3.86 ran the touched modules on emulated amd64; the converted assertions pass on x86_64. 3.77 now PASS. Five x86_64-only failures outside 3.77's changes are recorded in TASKS Later.
 - 3.62 and 3.67 test counts corrected in TASKS.md. 3.67 now PASS.
+
+## 2026-12-04: Invariant sweep of the 3.60-3.85 production changes
+
+Mode: sweep invariants (mutation), each break applied in an isolated rsync copy under tmp/sweep (real tree verified clean after every command), tests run in the devenv container against the copy, one module at a time. Hand check first: breaking urlSplit's unquote in a copy turned test_util_urlsplit_creds red (13 failed).
+
+Swept 28 (filtered from 32 enumerated over 4 domains): 27 guarded, 1 confirmed unguarded, 0 refuted, 0 could-not-break/stale.
+
+Confirmed unguarded:
+- iso-extract-argv-not-shell (conary/build/source.py:2912, severity medium): isoinfo -x runs with an argv list so ISO entry names are never shell-interpreted. Replacing it with a shell=True format string leaves py3tests/test_iso_extract_bytes.py and sourcetest -k ISO green; the verifier showed an entry named /a'$(touch X)'.bin then runs the command on the build host. No test uses a hostile entry name. Suggested test: fake isoinfo listing such a name; assert the marker is never created and the file is extracted under its literal name.
+
+Guarded (break caught): urlsplit-unquotes-credentials-once, urlunsplit-quotes-all-credential-chars, urlunsplit-password-never-in-repr, lookaside-basic-auth-keeps-existing-header, entitlement-keys-listed-as-stored-text, failed-entitlement-generator-never-loads, chunked-sender-hex-length, rethrow-raises-given-instance, migrate10-updates-every-legacy-row-by-streamid, readonly-probe-detects-unwritable-db, replace-files-reassert-yields-to-new-owner, linkgroup-clear-marker-is-bytes, installed-group-path-conflicts-not-honored, redirect-loops-still-detected, multitag-handler-runs-and-errors-reach-fd2, source-gpg-bad-signature-rejected, pyinit-provides-py3-only-prefix, python-abi-tag-stripped-only-at-stem-end, aarch64-linux-abi-loader-dep, multiurl-digest-stable, obss-set-sorted-unique, streamcollection-eq-rehashes-members, versioned-signatures-deterministic-order, metadata-list-fields-text-stored-bytes, showfile-raw-bytes-in-order, gitdiff-removed-file-order, exploder-restore-order-stable.
