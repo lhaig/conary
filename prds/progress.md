@@ -1060,3 +1060,7 @@ PATTERN: py3-port - In a forked child under pytest capture, sys.stderr is not fd
 PATTERN: py3-port - A frame holding its own traceback (or a saved exception wrapping it) is a reference cycle freed only by the cyclic GC on Py3; objects with __del__ that close shared resources then run at arbitrary points. Test with gc disabled and weakref.
 PATTERN: sqlite - BEGIN IMMEDIATE succeeds on a read-only file; probe writability with a no-op write (PRAGMA user_version=<read value>) and roll back.
 PATTERN: sqlite - Columns declared BINARY have NUMERIC affinity, so legacy TEXT-class ids stay TEXT; read with CAST(col AS BLOB) and key updates on the rowid.
+
+## 2026-12-04 - task 3.80 DONE
+
+- devenv installs cvs, mercurial, subversion and perl-CGI; vercontroltest and the perl requires tests pass. c7fefecc6.
