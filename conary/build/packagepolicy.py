@@ -1924,6 +1924,25 @@ _pythonModuleTagRE = re.compile(
     r'\.(?:[a-z]+-\d+[a-z]*(?:-[A-Za-z0-9_]+)*|abi3)(?:\.opt-\d+)?$')
 
 
+# The dynamic loader's soname for each (ELF class, instruction set).  A
+# requirer with OSABI GNU/Linux depends on the loader's Linux ABI flag; the
+# loader's own provide carries it (see _createELFDepSet).
+_LOADER_SONAMES = {
+    ('ELF32', 'x86'): 'ld-linux.so.2',
+    ('ELF64', 'x86_64'): 'ld-linux-x86-64.so.2',
+    ('ELF64', 'aarch64'): 'ld-linux-aarch64.so.1',
+    ('ELF64', 'riscv64'): 'ld-linux-riscv64-lp64d.so.1',
+}
+
+
+def _binDirs(macros):
+    return frozenset(
+        x % macros for x in [
+        '%(bindir)s', '%(sbindir)s',
+        '%(essentialbindir)s', '%(essentialsbindir)s',
+        '%(libexecdir)s', ])
+
+
 class _dependency(policy.Policy):
     """
     Internal class for shared code between Provides and Requires
@@ -2194,6 +2213,25 @@ class _dependency(policy.Policy):
             and '/bin/perl' in m.contents['interpreter'])
 
 
+    def _pythonModuleName(self, depPath):
+        """Module name of a path without its extension, as it is both
+        provided and required.
+
+        The python3 __pycache__ directory and the PEP 3147 interpreter and
+        version tag of the pyc file are dropped, a package's __init__ is the
+        package.  The requirements must use the same rule as the provides,
+        or a .pyc found by the module finder becomes "__pycache__.X".
+        """
+        if '__pycache__/' in depPath:
+            depPath = depPath.replace('__pycache__/', '')
+
+        depPath = self.pythonInterpRE.sub('', depPath)
+
+        if depPath.endswith('/__init__'):
+            depPath = depPath.replace('/__init__', '')
+
+        return depPath.replace('/', '.')
+
     def _createELFDepSet(self, m, elfinfo, recipe=None, basedir=None,
                          soname=None, soflags=None,
                          libPathMap={}, getRPATH=None, path=None,
@@ -2213,6 +2251,7 @@ class _dependency(policy.Policy):
         elfClass = abi[0]
         nameMap = {}
         usesLinuxAbi = False
+        loader = _LOADER_SONAMES.get((elfClass, m.contents.get('isnset')))
 
         depSet = deps.DependencySet()
         for depClass, main, flags in elfinfo:
@@ -2266,6 +2305,20 @@ class _dependency(policy.Policy):
                     else:
                         flags.append((flag, deps.FLAG_SENSE_REQUIRED))
 
+                if (isProvides and loader and
+                        main == '%s/%s' % (elfClass, loader) and
+                        ('Linux', deps.FLAG_SENSE_REQUIRED) not in flags):
+                    # The loader is a SysV-OSABI object, but requirers with
+                    # OSABI GNU/Linux depend on its Linux flag (see below).
+                    # Nothing else provides it, and a capsule cannot add it
+                    # by hand the way a glibc recipe does with
+                    # r.Provides('soname: ld-linux-x86-64.so.2(Linux)').
+                    # Only the loader's own soname for its own instruction
+                    # set gets it, so no other ABI mismatch is hidden.
+                    # Python 2 Conary had the same gap on every
+                    # architecture.
+                    flags.append(('Linux', deps.FLAG_SENSE_REQUIRED))
+
                 dep = deps.Dependency(main, flags)
 
             elif depClass == 'abi':
@@ -2287,18 +2340,11 @@ class _dependency(policy.Policy):
 
         if usesLinuxAbi and not isProvides:
             isnset = m.contents.get('isnset', None)
-            if elfClass == 'ELF32' and isnset == 'x86':
-                main = 'ELF32/ld-linux.so.2'
-            elif elfClass == 'ELF64' and isnset == 'x86_64':
-                main = 'ELF64/ld-linux-x86-64.so.2'
-            elif elfClass == 'ELF64' and isnset == 'aarch64':
-                main = 'ELF64/ld-linux-aarch64.so.1'
-            elif elfClass == 'ELF64' and isnset == 'riscv64':
-                main = 'ELF64/ld-linux-riscv64-lp64d.so.1'
-            else:
+            if loader is None:
                 self.error('%s: unknown ELF class %s or instruction set %s',
                            path, elfClass, isnset)
                 return depSet
+            main = '%s/%s' % (elfClass, loader)
             flags = [('Linux', deps.FLAG_SENSE_REQUIRED),
                      ('SysV', deps.FLAG_SENSE_REQUIRED),
                      (isnset, deps.FLAG_SENSE_REQUIRED)]
@@ -2733,16 +2779,16 @@ class Provides(_dependency):
             self.bootstrapPerlIncPath = [x % macros for x in self.bootstrapPerlIncPath]
         self.rootdir = self.rootdir % macros
         self.fileFilters = []
-        self.binDirs = frozenset(
-            x % macros for x in [
-            '%(bindir)s', '%(sbindir)s',
-            '%(essentialbindir)s', '%(essentialsbindir)s',
-            '%(libexecdir)s', ])
-        self.noProvDirs = frozenset(
+        self.binDirs = _binDirs(macros)
+        # no provides at all from these; a shared library with a soname is
+        # still not provided from them, see _isELFProvider
+        self.sysconfDirs = frozenset(['%(sysconfdir)s' % macros])
+        self.noLibProvDirs = frozenset(
             x % macros for x in [
             '%(testdir)s',
             '%(debuglibdir)s',
-            ]).union(self.binDirs)
+            ])
+        self.noProvDirs = self.noLibProvDirs.union(self.binDirs)
         exceptDeps = []
         for fE, rE in self.exceptDeps:
             try:
@@ -2778,11 +2824,10 @@ class Provides(_dependency):
 
         # Next, discover all automatically-discoverable provisions
         if os.path.exists(fullpath):
-            if (self._isELF(m, 'abi')
-                and m.contents['Type'] != elf.ET_EXEC
-                and not [ x for x in self.noProvDirs if path.startswith(x) ]):
+            if self._isELFProvider(path, m):
                 # we do not add elf provides for programs that won't be linked to
                 self._ELFAddProvide(path, m, pkgFiles, basedir=dirpath)
+                self._ELFAddCapsuleProvide(path, m, pkgFiles, dirpath)
             if dirpath in self.sonameSubtrees:
                 # only export filename as soname if is shlib
                 sm, finalpath = self._symlinkMagic(path, fullpath, macros, m)
@@ -2834,6 +2879,26 @@ class Provides(_dependency):
                         depSet.addDep(depClass, dep)
                 pkg.providesMap[path] = depSet
 
+    def _isELFProvider(self, path, m):
+        """Whether the ELF file at path provides its soname.
+
+        Programs are not linked to, so nothing in a binary or test or debug
+        directory provides.  But a shared library with a DT_SONAME in a
+        binary directory is linked to: sudo keeps libsudo_util.so.0 in
+        /usr/libexec/sudo and its plugins require the path-qualified
+        soname through their RUNPATH.  A PIE program is ET_DYN as well but
+        has no DT_SONAME, so the soname is what separates them.  The test
+        and debug directories stay excluded either way.  Python 2 Conary
+        did not provide these libraries.
+        """
+        if not self._isELF(m, 'abi') or m.contents['Type'] == elf.ET_EXEC:
+            return False
+        if m.contents.get('soname'):
+            dirs = self.noLibProvDirs
+        else:
+            dirs = self.noProvDirs
+        return not [x for x in dirs if path.startswith(x)]
+
     def addExplicitProvides(self, path, fullpath, pkgFiles, macros, m):
         for (filter, provision) in self.fileFilters:
             if filter.match(path):
@@ -2848,6 +2913,20 @@ class Provides(_dependency):
             if dirpath in self.binDirs and not isinstance(f, files.Directory):
                 # CNY-930: automatically export paths in bindirs
                 # CNY-1721: but not directories in bindirs
+                f.flags.isPathDependencyTarget(True)
+
+            elif (not isinstance(f, files.Directory) and
+                    self.recipe._getCapsulePathsForFile(path) and
+                    [x for x in self.sysconfDirs
+                     if path.startswith(x + '/')]):
+                # rpm satisfies a file requirement from any file of any
+                # package, and capsules require paths such as
+                # /etc/crypto-policies/back-ends/krb5.config.  The
+                # distribution's filelists (createrepo's primary filelist)
+                # carry /etc/* and the bin directories, and its packaging
+                # guidelines allow file requirements on those paths only, so
+                # a capsule's files under sysconfdir are exported like those
+                # in bindirs.  Python 2 Conary had no such rule.
                 f.flags.isPathDependencyTarget(True)
 
             if f.flags.isPathDependencyTarget():
@@ -2868,10 +2947,38 @@ class Provides(_dependency):
             # we need to synthesize some provides information
             return [('soname', soname, ())]
 
-    def _ELFAddProvide(self, path, m, pkgFiles, soname=None, soflags=None, basedir=None):
+    def _ELFAddCapsuleProvide(self, path, m, pkgFiles, dirpath):
+        """Also provide the bare soname of a capsule's private library.
+
+        A library with a DT_SONAME in a directory that is not a system
+        library directory provides its soname with the directory in it
+        (ELF64/usr/lib64/systemd/libsystemd-shared-262.so), so that it does
+        not satisfy requirements of programs that cannot load it.  rpm has
+        no such directories: it provides "libsystemd-shared-262.so()(64bit)"
+        wherever the file is, and a file in the same private directory (the
+        capsule's libsystemd-core, which has no RUNPATH because the program
+        that loads it has loaded libsystemd-shared already) requires the
+        bare soname.  Each capsule is cooked alone, so the requirer cannot
+        find the library to qualify the requirement, and nothing provided
+        the bare name.  For a capsule file the bare provide is added as
+        well, which is the namespace rpm itself uses, and the qualified one
+        stays for requirers that found the library through an RPATH.  Only
+        files with a real DT_SONAME qualify (python extension modules and
+        PIE programs have none), and files built from source are not
+        affected.  Python 2 Conary did not provide it.
+        """
+        if (m.contents.get('soname') and
+                dirpath not in self.sonameSubtrees and
+                self.recipe._getCapsulePathsForFile(path)):
+            self._ELFAddProvide(path, m, pkgFiles, bare=True)
+
+    def _ELFAddProvide(self, path, m, pkgFiles, soname=None, soflags=None,
+                       basedir=None, bare=False):
         if basedir is None:
             basedir = os.path.dirname(path)
-        if basedir in self.sonameSubtrees:
+        if bare:
+            basedir = None
+        elif basedir in self.sonameSubtrees:
             # do not record the basedir
             basedir = None
         else:
@@ -2999,17 +3106,7 @@ class Provides(_dependency):
         if depPath == '__future__':
             return
 
-        # remove python3 __pycache__ directory from dep
-        if '__pycache__/' in depPath:
-            depPath = depPath.replace('__pycache__/', '')
-
-        # PEP 3147 adds the interperter and version to the pyc file
-        depPath = self.pythonInterpRE.sub('', depPath)
-
-        if depPath.endswith('/__init__'):
-            depPath = depPath.replace('/__init__', '')
-
-        depPath = depPath.replace('/', '.')
+        depPath = self._pythonModuleName(depPath)
 
         depPaths = [ depPath ]
 
@@ -3670,17 +3767,31 @@ class Requires(_addInfo, _dependency):
                 self._addRequirement(path, interp, [], pkgFiles,
                                      deps.FileDependencies)
 
-        if (f.inode.perms() & 0o111 and m and m.name == 'script' and
-            os.path.basename(m.contents['interpreter']).startswith('python')):
-            self._addPythonRequirements(path, fullpath, pkgFiles)
-        elif self._isPython(path):
-            self._addPythonRequirements(path, fullpath, pkgFiles)
+        # Files that came from a capsule are not scanned for python or ruby
+        # imports.  The rpm header carries the requirements the distribution's
+        # own generators wrote (python3.15dist(NAME), python(abi), ...) and
+        # Conary checks them as rpm: dependencies, so scanning only repeats
+        # them as python: requirements and adds imports that are not package
+        # requirements (python3-referencing's tests import pytest, python3-libs's
+        # __pycache__ files became "python: __pycache__.X").  The python:
+        # provides are kept, and the interpreter's file: requirement above is
+        # unaffected.  Python 2 Conary scanned capsule files too.
+        if not self.recipe._getCapsulePathsForFile(path):
+            if (f.inode.perms() & 0o111 and m and m.name == 'script' and
+                os.path.basename(m.contents['interpreter']).startswith(
+                    'python')):
+                self._addPythonRequirements(path, fullpath, pkgFiles)
+            elif self._isPython(path):
+                self._addPythonRequirements(path, fullpath, pkgFiles)
 
-        if (f.inode.perms() & 0o111 and m and m.name == 'script' and
-            os.path.basename(m.contents['interpreter']).startswith('ruby')):
-            self._addRubyRequirements(path, fullpath, pkgFiles, script=True)
-        elif '/ruby/' in path and path.endswith('.rb'):
-            self._addRubyRequirements(path, fullpath, pkgFiles, script=False)
+            if (f.inode.perms() & 0o111 and m and m.name == 'script' and
+                os.path.basename(m.contents['interpreter']).startswith(
+                    'ruby')):
+                self._addRubyRequirements(path, fullpath, pkgFiles,
+                                          script=True)
+            elif '/ruby/' in path and path.endswith('.rb'):
+                self._addRubyRequirements(path, fullpath, pkgFiles,
+                                          script=False)
 
         if self._isCIL(m):
             if not self.monodisPath:
@@ -4011,11 +4122,7 @@ class Requires(_addInfo, _dependency):
 
     def _normalizePythonDep(self, depName):
         # remove extension
-        depName = depName.rsplit('.', 1)[0]
-        depName = depName.replace('/', '.')
-        depName = depName.replace('.__init__', '')
-        depName = self.pythonInterpRE.sub('', depName)
-        return depName
+        return self._pythonModuleName(depName.rsplit('.', 1)[0])
 
     def _addRubyRequirements(self, path, fullpath, pkgFiles, script=False):
         macros = self.recipe.macros
