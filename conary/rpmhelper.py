@@ -249,8 +249,30 @@ class _RpmHeader(object):
             rpmflags = itertools.repeat(None, len(rpmdeps))
             rpmvers = itertools.repeat(None, len(rpmdeps))
 
+        # rich (boolean) requirements, see below
+        skipRich = isinstance(tags, tuple) and tags[0] == REQUIRENAME
+
         depset = deps.DependencySet()
         for dep, flags, ver in zip(rpmdeps, rpmflags, rpmvers):
+            if skipRich and dep.lstrip().startswith('('):
+                # An rpm rich dependency (rpm 4.13+, 2016) such as
+                # "(libcrypto.so.4()(64bit) or libcrypto.so.3()(64bit))" or
+                # "(grubby > 8.40-72 if grubby)".  rpm's own test for one is
+                # a leading "(" (rpmdsIsRich); the header sets no flag bit
+                # for it.  Conary's rpm: class has no disjunction and no
+                # condition, so the string would become a dependency name
+                # that no trove can provide and every cook of the package
+                # would fail the group's dependency check.  Skipping it is
+                # safe: the capsule keeps its complete header, rpm evaluates
+                # rich dependencies itself in the capsule transaction, and
+                # rpm 6.1 aborts ts.run() when a requirement is unmet, so an
+                # unsatisfied one still stops the install.  The package's
+                # rpmlib(RichDependencies) requirement is not rich (it is
+                # handled by the rpmlib branch below), so Conary still
+                # checks that the installing rpm understands them.  Provides
+                # are not filtered.  Python 2 Conary predates rpm 4.13 and
+                # never saw such a name.
+                continue
             if dep.startswith('/'):
                 depset.addDep(deps.FileDependencies, deps.Dependency(dep))
             elif dep.startswith('rpmlib'):
