@@ -206,7 +206,8 @@ def genExcepthook(debug=True,
         if not _debugAll and (typ == KeyboardInterrupt and not debugCtrlC):
             sys.exit(1)
 
-        out = BoundedStringIO()
+        # formatTrace writes text; the stack file below is bytes
+        out = io.StringIO()
         formatTrace(typ, value, tb, stream = out, withLocals = False)
         out.write("\nFull stack:\n")
         formatTrace(typ, value, tb, stream = out, withLocals = True)
@@ -239,7 +240,7 @@ def genExcepthook(debug=True,
             lineno = tb.tb_frame.f_lineno
             filename = tb.tb_frame.f_code.co_filename
             tmpfd, stackfile = tempfile.mkstemp('.txt', prefix)
-            os.write(tmpfd, tbString)
+            os.write(tmpfd, tbString.encode('utf-8', 'replace'))
             os.close(tmpfd)
 
             sys.stderr.write(error % dict(command=' '.join(sys.argv),
