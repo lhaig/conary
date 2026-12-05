@@ -1269,3 +1269,15 @@ PATTERN: py3-port - rpm reads %_install_langs and %_excludedocs when the Transac
 PATTERN: tooling - The Fedora container image sets %_install_langs en_US; rpm transactions there drop locale and man files.
 PATTERN: testing - conary verify on rpm capsules reports every %ghost as Del/Mod; classify against the rpmdb FILEFLAGS, not globs.
 PATTERN: tooling - A stage run as root on a shared volume must hand re-created files back to the volume owner, or the non-root stages break.
+
+## 2026-12-05 - 4.9 GPT disk image
+
+- DONE (advisor MINOR). conary-distro ca2a337. make-image.sh ROOT IMAGE [SIZE]: staging copy, root's dracut in chroot (--no-hostonly, virtio_net and vfat added; virtio_blk/pci and ext4 built in), sfdisk GPT (ESP 512 MiB + root aarch64), mkfs.vfat -i + mmd/mcopy, mkfs.ext4 -U -d, dd into the image, copy to work/image.raw owned by /build's owner. 9 checks; rebuild after orchestrator changes: 79 s, all pass.
+- Orchestrator fixes: 4 surviving mutations now covered (partition overlap, entry console/selinux, vfat id lowercase, size headroom; each mutant fails a test); root-unchanged manifest includes mtime; caps.before vs caps.after compared. Reviewer's OUT_DIR owner suggestion not taken: under devenv/run --root, stat on the /distro bind mount reports 0:0, so /build's owner is the right source.
+- Exploratory boot: edk2 -> systemd-boot -> kernel -> initramfs -> root -> login prompt in ~6 s; systemd-logind failing (for 4.10); cloud-init cannot restart networkd or set hostname without a datasource; sshd keygen ran on first boot.
+
+PATTERN: tooling - The dev container's zstd binary does not match its libzstd; its lsinitrd and dracut --sysroot fail; use the root's dracut/lsinitrd in a chroot.
+PATTERN: tooling - Under devenv/run --root, stat on a /distro bind-mounted path reports 0:0; take ownership from /build.
+PATTERN: tooling - sfdisk rounds an unsized last partition down to a MiB; allow up to 2047 sectors before the backup GPT.
+PATTERN: tooling - The macOS bind mount does not keep sparse copies sparse.
+PATTERN: tooling - /build/root/dev/null is a regular file (capsule payload); chroot work needs a real /dev/null in a staging copy.
