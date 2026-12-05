@@ -1281,3 +1281,15 @@ PATTERN: tooling - Under devenv/run --root, stat on a /distro bind-mounted path 
 PATTERN: tooling - sfdisk rounds an unsized last partition down to a MiB; allow up to 2047 sectors before the backup GPT.
 PATTERN: tooling - The macOS bind mount does not keep sparse copies sparse.
 PATTERN: tooling - /build/root/dev/null is a regular file (capsule payload); chroot work needs a real /dev/null in a staging copy.
+
+## 2026-12-05 - 4.10 boot checks in QEMU and Lima
+
+- DONE (advisor MINOR). conary-distro ad95bc0. Diagnosed logind: "Failed to connect to system bus" (no D-Bus: systemd only Recommends it). Added roots dbus-broker and systemd-pam; full pipeline rerun twice; 225 troves. QEMU 14 s to OK then poweroff; Lima vz ~10 s with limactl shell conary query = 225; user's Lima instances untouched; FAIL, wrong-count and timeout paths demonstrated (exit 1, 1, 124).
+- Orchestrator fix: the selftest captured conary stderr into the count (a warning would hide a missing trove); now stdout only, with stub-driven tests of count, FAIL paths and poweroff-only-with-credential (5 mutants all caught); image rebuilt and both runners re-passed.
+
+PATTERN: tooling - A no-weak-deps closure of systemd needs dbus-broker and systemd-pam as explicit roots for logind and user sessions.
+PATTERN: tooling - Fedora's 90-default.preset disables systemd-networkd; enable it in the image staging tree.
+PATTERN: tooling - Lima vz's serial log is hvc0: use console=hvc0 console=ttyAMA0 so /dev/console works under vz and QEMU virt.
+PATTERN: tooling - SMBIOS type 11 io.systemd.credential strings become system credentials; ImportCredential= gives a QEMU-only switch vz never sets.
+PATTERN: tooling - An EXIT trap runs after a function's locals are gone; with set -u keep trap state in globals.
+PATTERN: testing - A generated shell script needs behaviour tests with stub commands, not substring checks.
