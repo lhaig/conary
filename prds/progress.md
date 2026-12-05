@@ -1257,3 +1257,15 @@ PATTERN: testing - Run the affected conary_test modules after every redesign of 
 PATTERN: tooling - grep -q at the end of a pipe under pipefail can make the producer die of SIGPIPE and the if treat a match as a miss; capture first or grep >/dev/null.
 PATTERN: py3-port - GroupRecipe is an imageGroup, so autoResolve defaults True and skips the depCheck closure; set autoResolve = False and depCheck = True for a real check.
 PATTERN: tooling - commit-conary.sh archives HEAD; uncommitted Conary fixes reach capsule/group cooks (live tree) but not the conary package.
+
+## 2026-12-05 - 4.8 group install into an empty root
+
+- DONE (advisor MINOR). conary-distro a12290d + 7c5e90b; Conary 507a86bdf, 2971c7a4d. install-root.sh installs group-bootstrap into /build/root with dependency checks on (no --no-deps/--resolve) in 17 s; 664 MB; checks: 222 troves, rpm -qa equals the manifest, conary verify only accepted differences (25261 %ghost from rpmdb FILEFLAGS, passwd/group/shadow/gshadow, gconv-modules.cache, /var/lib/dhcpcd host-gid lookup), root/sshd/systemd-* users, chroot conary --version 2.5.9 and query 222.
+- Conary fixes: util.genExcepthook traced into bytes BoundedStringIO (TypeError hid every traceback); rpm 6 verifies signatures against the target root's keyring, so --root installs now use the host keyring (verification stays on; trust change: the signing key must be in the host rpmdb); capsule transactions set _install_langs=all and _excludedocs=0 before creating the TransactionSet (the container image's en_US setting dropped ~29000 files).
+- Orchestrator: README count 222; re-cook showed install-root.sh (root) re-created repo config dirs as root and broke the uid-501 stages: repo_render_config now chowns etc/ and home/ back to $BOOT's owner (test + mutation), volume repaired, conary 2.5.9_git2971c7a4d5a1 and group fc45_fc74b9d75d9d re-cooked, root reinstalled: all checks pass, nothing root-owned outside logs.
+
+PATTERN: py3-port - rpm 6 verifies signatures against the transaction root's keyring (%_pkgverify_level=all); vsflags do not change it.
+PATTERN: py3-port - rpm reads %_install_langs and %_excludedocs when the TransactionSet is created; set macros before it, delMacro restores.
+PATTERN: tooling - The Fedora container image sets %_install_langs en_US; rpm transactions there drop locale and man files.
+PATTERN: testing - conary verify on rpm capsules reports every %ghost as Del/Mod; classify against the rpmdb FILEFLAGS, not globs.
+PATTERN: tooling - A stage run as root on a shared volume must hand re-created files back to the volume owner, or the non-root stages break.
