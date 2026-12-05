@@ -205,7 +205,30 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
                                   for nvra in missingNvras])
             raise errors.UpdateError(errStr + ' '.join(missingSpecs))
 
+    _installMacros = (('_install_langs', 'all'), ('_excludedocs', '0'))
+
+    def _setInstallMacros(self):
+        # rpm macros are a stack: delMacro pops what addMacro pushed and
+        # brings the host's definition back
+        for name, value in self._installMacros:
+            rpm.addMacro(name, value)
+
+    def _restoreMacros(self):
+        for name, value in self._installMacros:
+            rpm.delMacro(name)
+
     def doApply(self, fileDict, justDatabase = False, noScripts = False):
+        # The capsule's trove records every file of the rpm, so the host's
+        # install filters must not drop any (a container image sets
+        # %_install_langs en_US, which skips most locale and man files).  rpm
+        # reads them when the transaction is created, so set them before.
+        self._setInstallMacros()
+        try:
+            return self._doApply(fileDict, justDatabase, noScripts)
+        finally:
+            self._restoreMacros()
+
+    def _doApply(self, fileDict, justDatabase, noScripts):
         # force the nss modules to be loaded from outside of any chroot
         pwd.getpwall()
 
@@ -213,6 +236,12 @@ class RpmCapsuleOperation(SingleCapsuleOperation):
         util.mkdirChain(os.path.join(self.root, 'var/lock/rpm'))
 
         ts = rpm.TransactionSet(self.root, rpm._RPMVSF_NOSIGNATURES)
+        if os.path.realpath(self.root) != '/':
+            # rpm 6 verifies package signatures against the keyring of the
+            # transaction's root, which is empty for a new root and fails
+            # every signed package with NOKEY.  Keep verification on and take
+            # the keys from the host's rpmdb.
+            ts.setKeyring(rpm.TransactionSet('/').getKeyring())
 
         installNvras = set()
         removeNvras = set([(trv.troveInfo.capsule.rpm.name(),

@@ -53,6 +53,12 @@ class FakeTransactionSet:
     def setProbFilter(self, flags):
         pass
 
+    def getKeyring(self):
+        return None
+
+    def setKeyring(self, keyring):
+        pass
+
     def check(self):
         self.checkCalled = True
         return [('x', (rpm.RPMPROB_REQUIRES, 'x', 0))]
