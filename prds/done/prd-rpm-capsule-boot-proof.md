@@ -1,6 +1,6 @@
 # PRD: RPM capsule boot proof (aarch64)
 
-Status: active. Created 2026-12-04.
+Status: done 2026-12-05. Created 2026-12-04.
 
 User decisions (2026-12-04):
 - Mixed route: encapsulate existing RPMs first, replace them with source-built
@@ -406,3 +406,27 @@ None. All were resolved with the user on 2026-12-04:
 - container packages: the six listed in US-001 are approved
 - rMake: port the SAS code under a separate PRD; the user downloads the source
   into `../rmake`
+
+## 9. Outcome (2026-12-05)
+
+`conary-distro/run-proof.sh` passes all nine stages from an empty work/ in
+618 s: 223 Fedora 45 aarch64 RPMs as capsules, conary built from this
+checkout, group-bootstrap (225 troves) installed into an empty root, a GPT
+image with systemd-boot, and the selftest OK under QEMU (hvf) and Lima (vz).
+The conary_test baseline is unchanged against t395.
+
+Deviations and decisions:
+- Trust change (Conary 2971c7a4d): rpm 6 verifies signatures against the
+  target root's keyring, so `--root` installs of signed capsules use the host
+  rpm keyring. Verification stays on; the signing key must be on the host.
+- Capsule transactions set `_install_langs=all` and `_excludedocs=0`, so host
+  rpm macros do not drop files from the root.
+- Bare-soname provides for capsule libraries in private directories
+  (user-approved); rich rpm dependencies are left to rpm.
+- rpm2cpio removed from the conary package (path conflict with rpm).
+- fstab, the cloud-init config, an empty machine-id, the selftest unit and
+  networkd setup go into a staging copy of /build/root, not /build/root
+  itself (US-007 named /build/root/etc/fstab).
+- Roots added beyond the PRD list: dbus-broker and systemd-pam (systemd only
+  Recommends them; logind and user sessions need them).
+- conary verify reports every rpm %ghost file; check 3 accepts them (Later).

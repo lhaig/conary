@@ -1293,3 +1293,13 @@ PATTERN: tooling - Lima vz's serial log is hvc0: use console=hvc0 console=ttyAMA
 PATTERN: tooling - SMBIOS type 11 io.systemd.credential strings become system credentials; ImportCredential= gives a QEMU-only switch vz never sets.
 PATTERN: tooling - An EXIT trap runs after a function's locals are gone; with set -u keep trap state in globals.
 PATTERN: testing - A generated shell script needs behaviour tests with stub commands, not substring checks.
+
+## 2026-12-05 - 4.11 one-command proof; Phase 4 complete
+
+- DONE (advisor MINOR). conary-distro a1e73ba. run-proof.sh: 9 stages, PASS/FAIL with 40-line tail, --from/--only/--clean, ALL STAGES PASSED only for a full run. Audit fixes: commit-conary recipe via .part; /build/root.ok written after install-root's checks, make-image refuses the default root without it. Clean run from an empty work/: 618 s (repo 515 s).
+- Orchestrator fixes: root_ok_needed helper with a table test for the default-root rule (mutation caught); run-proof creates a missing work/ (mutation caught); 597 tests; `run-proof.sh --from image` passed for real.
+- Baseline tmp/baseline-20261205-p4: per-test outcomes identical to t395 (2759 passed, 71 skipped, 2 known failures).
+- Phase 4 closed; PRD moved to done/ with an Outcome section (trust change, staging deviation, added roots).
+
+PATTERN: testing - subprocess.communicate() closes stdin; to prove a script redirects stdin from /dev/null, hold an os.pipe write end open.
+PATTERN: tooling - A tree built in place needs a completion marker outside it, cleared first and written last; consumers refuse without it.
