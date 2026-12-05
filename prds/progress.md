@@ -1244,3 +1244,16 @@ PATTERN: tooling - F45 container PATH lists /usr/sbin before /usr/bin; Conary py
 PATTERN: tooling - Capsule troves provide soname:, python: and file: deps, so a source-built trove's automatic requirements resolve against them.
 PATTERN: tooling - cvc componentDirs needs config/components/base and invariant subdirectories.
 PATTERN: tooling - The scratchpad dir is not visible in the devenv container; put helper scripts under the bind-mounted work/ dir.
+
+## 2026-12-05 - 4.7 group recipe (blocked) and 4.7a Conary capsule dependency fixes
+
+- 4.7 first run BLOCKED (conary-distro 6552486 committed: group_state.py, commit-group.sh; GroupRecipe autoResolve=False, depCheck=True, checkPathConflicts=True; recipe generated into work/). 26 unresolved deps on 12 capsules plus a /usr/bin/rpm2cpio path conflict. User chose: fix in Conary; remove rpm2cpio from conary.
+- 4.7a DONE (advisor MINOR). Conary c98f9881e, 6bab315bd; conary-distro 8878785. Causes: rich deps emitted as literal rpm: names (rpm 6.1 sets no RICH flag bit; detect leading '('); loader never provided the synthesized Linux flag; noProvDirs blocked soname provides under libexec; capsule bare soname vs dir-qualified provide (user accepted bare-soname provide for private capsule libraries); python requires kept __pycache__ (py3 gap); capsule import scanning added pytest etc.; file: provides only for bindirs (krb5 crypto-policies /etc symlink). Requirer-side soname drop was tried and discarded (broke capsulepolicytest.testRPMCapsuleDepCulling).
+- Orchestrator fixes: soname tests use m.contents['soname'] not the provides list; check-conary.sh rpm2cpio check captures the listing (grep -q + pipefail SIGPIPE could hide a match). Re-cooked conary at 6bab315bd: check 144/144, group 221 members.
+- Logged: test_provides_libexec_soname and test_capsule_etc_file_provides build binDirs/sysconfDirs by hand instead of through preProcess.
+
+PATTERN: py3-port - rpm 6.1 sets no RICH flag bit on rich deps; detect them by the leading '(' (rpmdsIsRich).
+PATTERN: testing - Run the affected conary_test modules after every redesign of a policy change; per-test junit diff caught a broken x86_64 fixture.
+PATTERN: tooling - grep -q at the end of a pipe under pipefail can make the producer die of SIGPIPE and the if treat a match as a miss; capture first or grep >/dev/null.
+PATTERN: py3-port - GroupRecipe is an imageGroup, so autoResolve defaults True and skips the depCheck closure; set autoResolve = False and depCheck = True for a real check.
+PATTERN: tooling - commit-conary.sh archives HEAD; uncommitted Conary fixes reach capsule/group cooks (live tree) but not the conary package.
