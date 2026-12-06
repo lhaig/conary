@@ -46,8 +46,8 @@ def application(environ, start_response):
                 "an existing directory")
         start_response('500 Internal Server Error',
                 [('Content-Type', 'text/plain')])
-        return ["ERROR: The server is not configured correctly. Check the "
-            "server's error logs.\r\n"]
+        return [b"ERROR: The server is not configured correctly. Check the "
+            b"server's error logs.\r\n"]
 
     pathhost = httphost = repohost = None
     if environ.get('HTTP_X_CONARY_VHOST'):
@@ -64,14 +64,14 @@ def application(environ, start_response):
         httphost = environ.get('HTTP_HOST', '').split(':')[0]
         if not httphost:
             start_response('400 Bad Request', [('Content-Type', 'text/plain')])
-            return ["ERROR: No server name was supplied\r\n"]
+            return [b"ERROR: No server name was supplied\r\n"]
         # repositoryMap repo.hostname http://big.server/conary/
         repohost = environ.get('HTTP_X_CONARY_SERVERNAME', '')
     names = [x for x in [pathhost, httphost, repohost] if x]
     for var in names:
         if '..' in var or '/' in var or os.path.sep in var:
             start_response('400 Bad Request', [('Content-Type', 'text/plain')])
-            return ["ERROR: Illegal header value\r\n"]
+            return [b"ERROR: Illegal header value\r\n"]
         if var:
             path = os.path.join(vhostDir, var)
             if os.path.isfile(path):
@@ -80,6 +80,7 @@ def application(environ, start_response):
         log.error("vhost path %s not found", path)
         start_response('404 Not Found', [('Content-Type', 'text/plain')])
         names = ' or '.join(names)
-        return ["ERROR: No server named %s exists here\r\n" % names]
+        return [("ERROR: No server named %s exists here\r\n" % names
+                ).encode('utf-8', 'surrogateescape')]
     environ['conary.netrepos.config_file'] = path
     return wsgi_hooks.makeApp({})(environ, start_response)

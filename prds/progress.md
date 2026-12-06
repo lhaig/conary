@@ -1342,3 +1342,10 @@ PATTERN: testing - A server test in a harness-selected backend must assert the b
 23 modules (acltest, dbstoretest, entitlementtest, repositorytest/ incl. netrepostest/) on sqlite and PostgreSQL from the same tree: no PostgreSQL-only failures; only changelogtest testChangeLogTable skips on PG by design. No production change. dbstoretest testUTF8 moved off the stale CONARY_REPOS_DB selector. Review MINOR.
 PATTERN: testing - Matching sqlite/PostgreSQL tables can mean PG was never used; prove the backend with a sentinel (harness type and each server's reposDB.driver) before trusting the comparison.
 PATTERN: testing - conary_test branches on os.environ CONARY_REPOS_DB are stale; the selector is CONARY_TEST_DB, so branch on db.driver.
+
+## 2026-12-06: 5.5 WSGI under real gunicorn
+
+conary/server/wsgi_dispatcher.py bytes bodies; py3tests/test_wsgi_dispatcher_bytes.py (12), test_wsgi_gunicorn.py (5, both backends). Finding: concurrent commits on PostgreSQL race on Dirnames/Basenames (dirnames_uq) unless serializeCommits True; decision needed from the user before the hosted config (5.7). Review MINOR.
+PATTERN: testing - A str WSGI body only shows as an AssertionError in gunicorn's error log; assert the log is non-empty and has no Traceback.
+PATTERN: testing - wsgi_hooks repos-error-*.txt files land in the system temp dir under gunicorn; scan /tmp by mtime, not the configured tmpDir.
+PATTERN: testing - The dispatcher looks up the vhost file by Host; name it after the URL host (127.0.0.1), not the serverName.
