@@ -1,3 +1,14 @@
+Python 3 port
+-------------
+
+This is a fork of Conary ported to Python 3 (branch `main`; the original
+Python 2 code is kept unchanged on `garnet`). It is modified from the original
+work of SAS Institute Inc. (formerly rPath, Inc.); every change is recorded in
+this repository's git history. The original copyright notices are kept, and the
+code remains under the Apache License, Version 2.0 (see `LICENSE`).
+
+This fork is not affiliated with or endorsed by SAS Institute Inc. or rPath.
+
 Overview
 --------
 
