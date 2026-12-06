@@ -140,6 +140,7 @@ message (from 2.7 review).
 
 ## Later (not yet planned)
 
+- User decision 2026-12-06: build the working set first (repository server on Python 3 and hosted, then rMake from lhaig/rmake [compare master and garnet], conary-policy as needed). Then rewrite client-first in Rust or Go (language open), with conary_test and run-proof.sh as the compatibility check and the Python port as reference. Publishing would mean a new name.
 - From 4.10/4.11: the selftest script and commit-conary .part/root.ok wiring are partly tested by source structure only; a behaviour test of install-root leaving no root.ok after a failed check needs a root container fixture. boot-vm.sh copy_serial joins every serial*.log (fine under vz).
 - From Phase 4: commit-capsules resume keys on name=version only; the repository commit stage is 515 of 618 s of the proof (one cook per capsule).
 - From 4.8: conary verify reports every rpm %ghost file of a capsule as Del/Mod (ghosts are recorded as initial contents), so check 3 accepts all ghost differences; make verify treat capsule %ghost files as rpm -V does. conary verify --root resolves owners with the host's group database (files.FileFromFilesystem lookupId('/', ...)), so root-only groups show as +gid (/var/lib/dhcpcd accepted). root_checks.py tests were not mutation-checked. rpmcapsule has no fallback for rpm bindings without setKeyring.
