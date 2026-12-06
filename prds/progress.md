@@ -1364,3 +1364,11 @@ PATTERN: testing - pytest.mark.parametrize does not work on unittest-style rephe
 PATTERN: testing - Subclassing an imported test class re-collects its tests; borrow helpers by class-attribute assignment.
 PATTERN: testing - Mutation-check a multi-line db.createIndex call by replacing it with a no-op; commenting out one line gives a syntax error, not a result.
 PATTERN: py3-port - NULLs are distinct in UNIQUE indexes on sqlite and PostgreSQL; a unique key with a nullable column does not cover NULL rows.
+
+## 2026-12-06: 5.6 TLS and auth behind nginx
+
+Real nginx + gunicorn, admin-only repository, https URLs from forwarded headers, spoof-proof headers, loopback binds. Security fix in conary/repository/netclient.py: trustedCerts now reaches changeset upload, changeset download and file-contents fetches (were unverified). Open redirect in the new port-80 template fixed in review. User decisions: verify TLS by default (5.6a) and fix proxy upstream TLS (5.6b), both before the VM.
+PATTERN: security - A trust setting passed to one transport may not reach the others; assert no 'trustedCerts' warning across a full commit/readback and mutation-check every call site.
+PATTERN: tooling - nginx as non-root: set every *_temp_path, pid, -e and `access_log off` at http level (the compiled default path is opened otherwise).
+PATTERN: testing - The Conary client tries only the first getaddrinfo address; loopback TLS tests use 127.0.0.1 with an IP SAN.
+PATTERN: security - An nginx redirect built from $host echoes the client's Host header (open redirect); use a configured name.

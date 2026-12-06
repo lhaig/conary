@@ -11,3 +11,10 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-Host $http_host;
 proxy_set_header X-Conary-Vhost "";
+# conary/server/wsgi_hooks.py honours X-Forwarded-Scheme before
+# X-Forwarded-Proto and X-Forwarded-Server after X-Forwarded-Host.  nginx
+# does not set either, so a client-supplied value would pass straight through
+# and let a client downgrade or redirect the URLs the server hands back.  An
+# empty value makes nginx drop the header.
+proxy_set_header X-Forwarded-Scheme "";
+proxy_set_header X-Forwarded-Server "";

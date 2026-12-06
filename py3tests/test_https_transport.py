@@ -19,69 +19,15 @@ from conary.lib.http import connection
 from conary.repository import netclient
 from conary.server import server
 
+import tlshelp
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_PY = os.path.join(ROOT, 'conary', 'server', 'server.py')
 
 
-def openssl(*args, **kw):
-    # a missing openssl is a failure, not a skip
-    res = subprocess.run(('openssl',) + args, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=120, **kw)
-    assert res.returncode == 0, res.stdout
-    return res.stdout
-
-
-def makeCA(d, name, cn):
-    key, crt = str(d / (name + '.key')), str(d / (name + '.pem'))
-    openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256',
-            '-days', '30', '-keyout', key, '-out', crt,
-            '-subj', '/O=%s' % cn,
-            '-addext', 'basicConstraints=critical,CA:TRUE',
-            '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
-            '-addext', 'subjectKeyIdentifier=hash',
-            '-addext', 'authorityKeyIdentifier=keyid:always')
-    return crt, key
-
-
-def makeCert(d, name, host, caCrt, caKey):
-    key, csr, crt = [str(d / (name + x)) for x in ('.key', '.csr', '.crt')]
-    ext = str(d / (name + '.ext'))
-    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', key,
-            '-out', csr, '-subj', '/O=Test/CN=%s' % host)
-    with open(ext, 'w') as f:
-        f.write('basicConstraints=CA:FALSE\nsubjectAltName=DNS:%s\n'
-                'subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n'
-                % host)
-    openssl('x509', '-req', '-in', csr, '-CA', caCrt, '-CAkey', caKey,
-            '-CAcreateserial', '-sha256', '-days', '30', '-extfile', ext,
-            '-out', crt)
-    return crt, key
-
-
-class Certs:
-    pass
-
-
 @pytest.fixture(scope='module')
 def certs(tmp_path_factory):
-    d = tmp_path_factory.mktemp('certs')
-    c = Certs()
-    c.dir = d
-    c.ca, caKey = makeCA(d, 'ca1', 'Test CA One')
-    c.otherCa, _ = makeCA(d, 'ca2', 'Test CA Two')
-    c.good = makeCert(d, 'good', 'localhost', c.ca, caKey)
-    c.wrongHost = makeCert(d, 'other', 'otherhost.invalid', c.ca, caKey)
-    # hashed directory, as capath requires; and a glob-able pair of files
-    c.hashed = d / 'hashed'
-    c.hashed.mkdir()
-    with open(c.ca, 'rb') as f:
-        (c.hashed / 'ca1.pem').write_bytes(f.read())
-    openssl('rehash', str(c.hashed))
-    c.globDir = d / 'globs'
-    c.globDir.mkdir()
-    (c.globDir / 'ca-a.pem').write_bytes(open(c.otherCa, 'rb').read())
-    (c.globDir / 'ca-b.pem').write_bytes(open(c.ca, 'rb').read())
-    return c
+    return tlshelp.buildCerts(tmp_path_factory.mktemp('certs'))
 
 
 def freePort():

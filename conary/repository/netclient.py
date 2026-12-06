@@ -1626,7 +1626,9 @@ class NetworkRepositoryClient(xmlshims.NetworkConvertors,
                 forceProxy = server.usedProxy()
                 headers = [('X-Conary-Servername', server._serverName)]
                 try:
-                    inF = transport.ConaryURLOpener(proxyMap=self.c.proxyMap
+                    inF = transport.ConaryURLOpener(
+                            proxyMap=self.c.proxyMap,
+                            caCerts=self.c.caCerts,
                             ).open(url, forceProxy=forceProxy, headers=headers)
                 except transport.TransportError as e:
                     raise errors.RepositoryError(str(e))
@@ -2210,8 +2212,9 @@ class NetworkRepositoryClient(xmlshims.NetworkConvertors,
         # the same proxy on subsequent requests.
         forceProxy = self.c[server].usedProxy()
         headers = [('X-Conary-Servername', server)]
-        inF = transport.ConaryURLOpener(proxyMap = self.c.proxyMap).open(url,
-                forceProxy=forceProxy, headers=headers)
+        inF = transport.ConaryURLOpener(proxyMap=self.c.proxyMap,
+                caCerts=self.c.caCerts).open(url, forceProxy=forceProxy,
+                headers=headers)
 
         if callback:
             wrapper = callbacks.CallbackRateWrapper(
@@ -2848,6 +2851,7 @@ class NetworkRepositoryClient(xmlshims.NetworkConvertors,
         status, reason = httpPutFile(url, inFile, size, callback = callback,
                                      rateLimit = self.uploadRateLimit,
                                      proxyMap = self.c.proxyMap,
+                                     caCerts = self.c.caCerts,
                                      chunked=chunked,
                                      headers=headers,
                                      )
@@ -2912,7 +2916,7 @@ class FileResultSet(list):
 
 def httpPutFile(url, inFile, size, callback = None, rateLimit = None,
         proxies=None, proxyMap=None, chunked=False, headers=(),
-        withResponse=False):
+        withResponse=False, caCerts=None):
     """
     send a file to a url.  Takes a wrapper, which is an object
     that has a callback() method which takes amount, total, rate
@@ -2927,7 +2931,7 @@ def httpPutFile(url, inFile, size, callback = None, rateLimit = None,
 
     if proxies and not proxyMap:
         proxyMap = proxy_map.ProxyMap.fromDict(proxies)
-    opener = transport.XMLOpener(proxyMap=proxyMap)
+    opener = transport.XMLOpener(proxyMap=proxyMap, caCerts=caCerts)
     req = opener.newRequest(url, method='PUT', headers=headers)
     req.setData(inFile, size, callback=callbackFn, chunked=chunked,
             rateLimit=rateLimit)
