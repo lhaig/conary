@@ -197,8 +197,7 @@ class DBStoreTest(DBStoreTestBase):
 
         create = "CREATE TABLE Testing (value varchar(128))"
         # ensure that the table we create is set up for utf8 contents
-        driver = os.environ.get('CONARY_REPOS_DB', 'sqlite')
-        if driver == "mysql":
+        if db.driver == "mysql":
             create += " CHARACTER SET utf8"
         cu.execute(create)
 

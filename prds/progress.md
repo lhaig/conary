@@ -1336,3 +1336,9 @@ PATTERN: testing - An uncommitted DDL mutation is rolled back by the test's own 
 Found and fixed: psycopg2 2.9 copy_from() quotes identifiers, so every commit failed on PostgreSQL (tmpNewPaths); _bulkload uses COPY via copy_expert with an identifier check. The listed netserver/netauth/transport bugs were already fixed and are now pinned on both backends; migrate.py 15.6/17.2 paths unreachable at schema 18. Files: conary/dbstore/psycopg2_drv.py, py3tests/test_dbstore_postgresql.py, test_netserver_pathids.py, test_netauth_entitlements_pg.py. py3tests 2500 passed. Review MINOR.
 PATTERN: py3-port - psycopg2 2.9 copy_from() quotes table/column names; unquoted mixed-case temp tables fold to lower case. Use COPY ... FROM STDIN with copy_expert.
 PATTERN: testing - A server test in a harness-selected backend must assert the backend it ran on, or a fallback to sqlite passes vacuously.
+
+## 2026-12-06: 5.4 server suites on PostgreSQL
+
+23 modules (acltest, dbstoretest, entitlementtest, repositorytest/ incl. netrepostest/) on sqlite and PostgreSQL from the same tree: no PostgreSQL-only failures; only changelogtest testChangeLogTable skips on PG by design. No production change. dbstoretest testUTF8 moved off the stale CONARY_REPOS_DB selector. Review MINOR.
+PATTERN: testing - Matching sqlite/PostgreSQL tables can mean PG was never used; prove the backend with a sentinel (harness type and each server's reposDB.driver) before trusting the comparison.
+PATTERN: testing - conary_test branches on os.environ CONARY_REPOS_DB are stale; the selector is CONARY_TEST_DB, so branch on db.driver.
