@@ -1330,3 +1330,9 @@ PATTERN: bytes/str - Register the BYTEA-to-bytes typecaster per psycopg2 connect
 PATTERN: testing - schema.loadSchema(doMigrate=True) re-runs createSchema; an idempotence test needs catalog snapshots plus a createSchema-must-not-run assertion.
 PATTERN: testing - py3tests/test_imports.py ALLOWED_FAILURES asserts listed modules still fail; fixing an import drops the entry in the same change.
 PATTERN: testing - An uncommitted DDL mutation is rolled back by the test's own rollback and passes vacuously; commit the mutation.
+
+## 2026-12-06: 5.3 known PostgreSQL bytes bugs
+
+Found and fixed: psycopg2 2.9 copy_from() quotes identifiers, so every commit failed on PostgreSQL (tmpNewPaths); _bulkload uses COPY via copy_expert with an identifier check. The listed netserver/netauth/transport bugs were already fixed and are now pinned on both backends; migrate.py 15.6/17.2 paths unreachable at schema 18. Files: conary/dbstore/psycopg2_drv.py, py3tests/test_dbstore_postgresql.py, test_netserver_pathids.py, test_netauth_entitlements_pg.py. py3tests 2500 passed. Review MINOR.
+PATTERN: py3-port - psycopg2 2.9 copy_from() quotes table/column names; unquoted mixed-case temp tables fold to lower case. Use COPY ... FROM STDIN with copy_expert.
+PATTERN: testing - A server test in a harness-selected backend must assert the backend it ran on, or a fallback to sqlite passes vacuously.

@@ -15,6 +15,7 @@
 #
 
 import os
+import re
 import psycopg2
 from psycopg2 import extensions as psy_ext
 try:
@@ -49,6 +50,9 @@ def _byteaToBytes(value, cur):
 
 _BYTEA_AS_BYTES = psy_ext.new_type(psycopg2.BINARY.values, 'CONARY_BYTEA',
         _byteaToBytes)
+
+
+_IDENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*\Z')
 
 
 class Cursor(BaseCursor):
@@ -154,8 +158,16 @@ class Cursor(BaseCursor):
         for row in rows:
             sio.write(_formatBulk(row))
         sio.seek(0)
-        self._tryExecute(self._cursor.copy_from, sio, tableName,
-                columns=columnNames)
+        # copy_from() quotes identifiers (psycopg2 2.9+), which makes
+        # mixed-case names like tmpNewPaths case-sensitive; the tables are
+        # created unquoted (folded to lower case), so build the statement.
+        # Names are internal identifiers; refuse anything else.
+        for name in [tableName] + list(columnNames):
+            if not _IDENT.match(name):
+                raise ValueError("invalid identifier for COPY: %r" % (name,))
+        stmt = "COPY %s (%s) FROM STDIN" % (tableName,
+                ", ".join(columnNames))
+        self._tryExecute(self._cursor.copy_expert, stmt, sio)
 
     def _row(self, data):
         "Convert a data tuple to a C{Row} object."

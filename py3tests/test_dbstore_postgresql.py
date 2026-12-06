@@ -218,3 +218,28 @@ def test_errorTranslationKeepsCode(db, setup, stmt, errType, code):
     assert info.value.err_code == code
     assert info.value.__cause__ is not None
     db.rollback()
+
+
+@needsPg
+def test_bulkloadMixedCaseTable(db):
+    # psycopg2 2.9 copy_from() quotes identifiers; repository temp tables
+    # are created unquoted (folded to lower case) with mixed-case names in
+    # the code, so bulkload must not make them case-sensitive.
+    cu = db.cursor()
+    cu.execute('create temp table tmpNewPaths (path bytea, Label text)')
+    db.bulkload('tmpNewPaths', [(b'\x00\xff/usr', 'Zo\xeb'), (b'', None)],
+                ['path', 'Label'])
+    cu.execute('select path, label from tmpNewPaths order by path desc')
+    rows = [(cu.frombinary(r[0]), r[1]) for r in cu]
+    assert rows == [(b'\x00\xff/usr', 'Zo\xeb'), (b'', None)]
+
+
+@pytest.mark.parametrize('table, cols', [
+    ('t; drop table x', ['a']),
+    ('t', ['a) from stdin; --']),
+    ('"t"', ['a']),
+    ('t', ['']),
+])
+def test_bulkloadRejectsNonIdentifiers(db, table, cols):
+    with pytest.raises(ValueError, match='invalid identifier'):
+        db.bulkload(table, [(1,)], cols)

@@ -1,9 +1,12 @@
 """getPackageBranchPathIds / getTrovesByPaths round-trip str paths end to end
 against the real SQLite test repository."""
+import os
+
 import pytest
 
 from conary.repository import xmlshims
 from conary_test import rephelp
+from testutils import sqlharness
 
 
 class _Fixture(rephelp.RepositoryHelper):
@@ -61,6 +64,10 @@ class PathIdsTest(_Fixture):
         self._noTraceback()
 
     def testFileIdPreference(self):
+        # on CONARY_TEST_DB=postgresql this runs against PostgreSQL; make
+        # sure a fallback to sqlite cannot pass for it
+        want = os.environ.get('CONARY_TEST_DB', 'sqlite') or 'sqlite'
+        assert sqlharness.start().getDB('testdb').driver == want
         repos, trv1 = self._commit('1.0')
         trv2 = self.addComponent(
             'foo:runtime', '2.0',
