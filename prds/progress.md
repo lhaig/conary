@@ -1320,3 +1320,13 @@ PATTERN: testing - In a container with no init, an orphaned postmaster becomes a
 PATTERN: tooling - BSD sed -i on macOS needs an explicit suffix; a failed sed mutation silently tests the unmutated file. Mutate with python and confirm the failure.
 PATTERN: tooling - In the Fedora 45 container initdb, pg_ctl, postgres, gunicorn and nginx live in /usr/sbin (/usr/bin symlinks to it).
 PATTERN: tooling - dbstore connect strings cannot express a unix socket host; the PostgreSQL harness uses 127.0.0.1:port TCP.
+
+## 2026-12-06: 5.2 PostgreSQL driver on Python 3
+
+Files: conary/dbstore/{postgresql_drv,psycopg2_drv,pgpool_drv,base_drv}.py, py3tests/test_dbstore_postgresql.py (26), py3tests/test_imports.py (dropped stale pgsql allowed failures). dbstoretest 31/31 on PostgreSQL and sqlite. Review MINOR; orchestrator added the err_code/__cause__ test (mutation-checked). py3tests 2493 passed, compile gate clean.
+PATTERN: tooling - devenv/run does not forward host environment variables; use `devenv/run env VAR=value cmd`, or a test mode silently runs on the default.
+PATTERN: py3-port - psycopg2_drv _row re-encoded every column with BaseCursor.encode (str -> bytes on Py3); match sqlite_drv encode/decode.
+PATTERN: bytes/str - Register the BYTEA-to-bytes typecaster per psycopg2 connection, never globally, so rows match sqlite BLOB semantics.
+PATTERN: testing - schema.loadSchema(doMigrate=True) re-runs createSchema; an idempotence test needs catalog snapshots plus a createSchema-must-not-run assertion.
+PATTERN: testing - py3tests/test_imports.py ALLOWED_FAILURES asserts listed modules still fail; fixing an import drops the entry in the same change.
+PATTERN: testing - An uncommitted DDL mutation is rolled back by the test's own rollback and passes vacuously; commit the mutation.

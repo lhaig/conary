@@ -15,35 +15,27 @@
 #
 
 
+"""The pgpool driver (POSTGRESQL_POOL) is not supported on Python 3.
+
+The module stays importable so that dbstore's POSTGRESQL_POOL redirect gives
+an explicit error instead of the variable being silently ignored.
+"""
+
+from . import sqlerrors
 from .postgresql_drv import Cursor as PgCursor
 from .postgresql_drv import Database as PgDatabase
-from . import sqllib
+
 
 class Cursor(PgCursor):
     driver = "pgpool"
 
-# A cursor class that wraps PostgreSQL's server side cursors
-class IterCursor(Cursor):
-    def _getCursor(self):
-        assert(self.dbh)
-        return self.dbh.itercursor()
 
 class Database(PgDatabase):
     driver = "pgpool"
     poolmode = True
     cursorClass = Cursor
-    iterCursorClass = IterCursor
 
     def connect(self, **kw):
-        PgDatabase.connect(self, **kw)
-        # we assume that the temptables are held by the pgpool
-        # connection - retrieve that list
-        c = self.cursor()
-        c.execute("""
-        select c.relname as tablename from pg_class c
-        where c.relnamespace = pg_my_temp_schema()
-          and c.relkind = 'r'::"char"
-        """)
-        for table, in c.fetchall():
-            self.tempTables[table] = sqllib.Llist()
-        return True
+        raise sqlerrors.InvalidBackend(
+            "the pgpool driver (POSTGRESQL_POOL) is not supported on "
+            "Python 3; unset POSTGRESQL_POOL")

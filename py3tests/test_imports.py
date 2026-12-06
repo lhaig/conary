@@ -20,8 +20,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #   pgsql: SAS's own PostgreSQL binding, Python 2 only, not packaged.
 #   kid:   the Python-2-only template engine used by the web UI.
 ALLOWED_FAILURES = {
-    'conary.dbstore.postgresql_drv': 'pgsql',
-    'conary.dbstore.pgpool_drv': 'pgsql',   # imports postgresql_drv
     'conary.server.templates': 'kid',
     'conary.web.repos_web': 'kid',
 }

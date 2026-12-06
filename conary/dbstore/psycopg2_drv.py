@@ -16,7 +16,6 @@
 
 import os
 import psycopg2
-import sys
 from psycopg2 import extensions as psy_ext
 try:
     from io import StringIO
@@ -43,18 +42,48 @@ class KeywordDict(BaseKeywordDict):
         return "BYTEA"
 
 
+def _byteaToBytes(value, cur):
+    if value is None:
+        return None
+    return bytes(psycopg2.BINARY(value, cur))
+
+_BYTEA_AS_BYTES = psy_ext.new_type(psycopg2.BINARY.values, 'CONARY_BYTEA',
+        _byteaToBytes)
+
+
 class Cursor(BaseCursor):
-    binaryClass = memoryview
     driver = "psycopg2"
     _encodeRequired = False
+
+    def encode(self, string):
+        """str binds as text natively; the base class would make it bytes."""
+        return string
+
+    def decode(self, string):
+        if isinstance(string, bytes):
+            return string.decode(self.encoding)
+        return string
+
+    def binary(self, s):
+        """Value to bind into a BYTEA column; same contract as sqlite_drv:
+        bytes-like becomes bytes, None passes through, str is rejected."""
+        if s is None:
+            return None
+        if isinstance(s, (bytes, bytearray, memoryview)):
+            return bytes(s)
+        raise TypeError("binary() requires bytes, not %s" %
+                type(s).__name__)
+
+    def frombinary(self, s):
+        if s is None:
+            return None
+        return bytes(s)
 
     def _tryExecute(self, func, *params, **kw):
         try:
             return func(*params, **kw)
-        except:
-            e_type, e_value, e_tb = sys.exc_info()
-            e_value = self._convertError(e_value)
-            raise type(e_value)(e_value).with_traceback(e_tb)
+        except Exception as err:
+            raise self._convertError(err) from err
 
     @staticmethod
     def _fixStatement(statement):
@@ -133,10 +162,8 @@ class Cursor(BaseCursor):
         assert self._cursor
         if data is None:
             return None
-        # This implementation does not request the unicode extension, but the
-        # underlying connection might be shared with one that does. Callers
-        # won't be expecting unicodes though so re-encode it.
-        data = [self.encode(x) for x in data]
+        # psycopg2 on Py3 returns str for text; BYTEA is already bytes via the
+        # connection typecaster, so rows are used as they come.
         return sqllib.Row(data, self.fields())
 
 
@@ -158,6 +185,12 @@ class Database(BaseDatabase):
             self.dbh = psycopg2.connect(**cdb)
         except psycopg2.DatabaseError:
             raise sqlerrors.DatabaseError("Could not connect to database", cdb)
+        # BYTEA comes back as bytes, matching sqlite's BLOB. Many repository
+        # callers compare sha1s and fileIds straight from rows without
+        # calling frombinary(). Registered on this connection only, never
+        # globally, so other psycopg2 users in the process are unaffected;
+        # frombinary() stays as a safety net.
+        psy_ext.register_type(_BYTEA_AS_BYTES, self.dbh)
         self.tempTables = sqllib.CaselessDict()
         c = self.cursor()
         c.execute("""
@@ -368,7 +401,7 @@ class Database(BaseDatabase):
                 usedVal = False
                 value = 1
             else:
-                values = int(value)
+                value = int(value)
         cu.execute("select setval(?, ?, ?)", (seqName, value, usedVal))
         ret = cu.fetchall()
         assert ret[0][0] == value

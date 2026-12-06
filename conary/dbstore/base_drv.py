@@ -96,7 +96,7 @@ class BaseCursor:
     def frombinary(self, s):
         if s is None:
             return None
-        return str(s)
+        return bytes(s)
 
     # this needs to be provided by the specific drivers
     def _tryExecute(self, *args, **kw):
