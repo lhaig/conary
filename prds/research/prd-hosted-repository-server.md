@@ -137,7 +137,7 @@ User decisions (2026-12-06): host = local VM first; stack = WSGI + gunicorn + re
 - **Driver:** `psycopg2_drv.py` imports psycopg2, which is already in the devenv image. `postgresql_drv.py` imports the long-dead `pgsql` module; check which name `driver='postgresql'` resolves to before porting. Port only the psycopg2 path.
 - **Software versions:** look up the PostgreSQL, gunicorn and nginx versions Fedora 45 ships at task time; do not assume them.
 - **Networking:** Lima vz forwards guest ports to the host's 127.0.0.1. Docker Desktop containers reach the host through `host.docker.internal`. The certificate must name the host the container uses, or `serverName` / `repositoryMap` must line up with it. Confirm this path works in the first VM task before building on it.
-- **Label:** the proof label is `localhost@bootstrap:fc45`. The hosted run may keep it, since the repository serverName is independent of the URL. Changing it touches conary-distro defaults and the selftest count; decide in the task.
+- **Label:** the hosted run keeps `localhost@bootstrap:fc45` (D-1); the serverName is independent of the URL.
 - **Safety:** the user's Lima instances `kintrail-srv` and `wander` must never be started, stopped or edited. A repo VM bug must not be able to delete anything outside `conary-repo` and `work/repo-vm/`.
 - **Constraints carried over:** do not edit source while a baseline runs; ask before container changes (US-002); signature verification must not be weakened; never rm a CONARY entry.
 
@@ -149,9 +149,9 @@ User decisions (2026-12-06): host = local VM first; stack = WSGI + gunicorn + re
 - A full conary_test baseline after the phase is no worse than t395 (2759 passed, 2 known failures).
 - `repo-vm.sh up` from nothing to a passing `status` completes unattended.
 
-## 8. Open questions
+## 8. Decisions (were open questions, answered 2026-12-06)
 
-- OQ-1: Should the hosted run keep the label `localhost@bootstrap:fc45`, or move to a real-looking server name now (for example `repo.conary.test`)? This affects the later rename of conary-distro.
-- OQ-2: Should the repo VM install Conary as an RPM built from this checkout, or as a source tree on `PYTHONPATH`? The RPM is closer to a real host; the source tree is quicker to iterate on.
-- OQ-3: Is anonymous read ever wanted, for example for a public mirror later? This phase assumes no.
-- OQ-4: How much disk should `conary-repo` get? The capsule set is about 5 GB in `work/`, and the repository stores the RPM contents again.
+- D-1 (OQ-1): The hosted run keeps the label `localhost@bootstrap:fc45`. The real server name comes with the distro rename.
+- D-2 (OQ-2): Conary runs on the repo VM as a source tree on `PYTHONPATH`, with the C extensions built in place. `repo-vm.sh deploy` copies the current checkout in. RPM or self-hosted install comes later.
+- D-3 (OQ-3): No anonymous read. Read and write both require authentication.
+- D-4 (OQ-4): The `conary-repo` Lima instance gets a 40 GiB disk.
