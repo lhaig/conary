@@ -1308,3 +1308,7 @@ PATTERN: tooling - A tree built in place needs a completion marker outside it, c
 
 - User decision: conary and conary-policy work moves to `main` (fast-forward of py3; garnet/master kept as upstream history); py3 deleted in both, py3-port-wip deleted (was efb990dd696a). conary-distro to get a private GitHub repo.
 - The broker token cannot change a repository's default branch or create repositories (GitHub "Resource not accessible by integration"); the user does those in GitHub.
+
+## 2026-12-06: Phase 5 imported (hosted repository server)
+
+PRD prds/backlog/prd-hosted-repository-server.md (US-001..US-007, FR-1..FR-13), 10 tasks 5.1-5.10. User decisions: local Lima VM `conary-repo`, gunicorn + nginx, PostgreSQL, done = boot proof through the hosted repo; label kept, source tree on PYTHONPATH, no anonymous read, 40 GiB. Container change for 5.1 (postgresql-server, python3-gunicorn, nginx) approved at import.
