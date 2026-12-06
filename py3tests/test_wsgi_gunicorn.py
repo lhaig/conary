@@ -170,12 +170,7 @@ class GunicornRepositoryTest(rephelp.RepositoryHelper):
                 f.write('serverName localhost\n'
                         'repositoryDB %s\n'
                         'contentsDir %s\n'
-                        'tmpDir %s\n'
-                        # concurrent commits from several workers race in
-                        # the shared Dirnames/Items inserts on PostgreSQL;
-                        # serializeCommits is the server's documented
-                        # setting for that (NEWS CNY-2285)
-                        'serializeCommits True\n' % (
+                        'tmpDir %s\n' % (
                             self.db.getDriver(),
                             os.path.join(base, 'contents'),
                             os.path.realpath(os.path.join(base, 'repotmp'))))
@@ -253,6 +248,9 @@ class GunicornRepositoryTest(rephelp.RepositoryHelper):
                 name, '1.0', fileContents=[('/f%d' % i, 'data%d\n' % i)],
                 repos=client)
             built.append((client, cs))
+        # the server default (serializeCommits False) must be what runs
+        with open(os.path.join(self.vhostDir, '127.0.0.1')) as f:
+            assert 'serializeCommits' not in f.read()
         errors = []
         barrier = threading.Barrier(len(built))
 

@@ -1349,3 +1349,10 @@ conary/server/wsgi_dispatcher.py bytes bodies; py3tests/test_wsgi_dispatcher_byt
 PATTERN: testing - A str WSGI body only shows as an AssertionError in gunicorn's error log; assert the log is non-empty and has no Traceback.
 PATTERN: testing - wsgi_hooks repos-error-*.txt files land in the system temp dir under gunicorn; scan /tmp by mtime, not the configured tmpDir.
 PATTERN: testing - The dispatcher looks up the vhost file by Host; name it after the URL host (127.0.0.1), not the serverName.
+
+## 2026-12-06: 5.5a race-safe commits on PostgreSQL
+
+User decision: fix the race, keep serializeCommits False. Commit retried on PG unique violations (driver flag retryUniqueViolations), PG deadlock/serialization codes mapped to DatabaseLocked. Files: conary/dbstore/{base_drv,psycopg2_drv}.py, conary/repository/netrepos/{netserver,fsrepos}.py, py3tests/test_commit_race_pg.py (new), test_dbstore_postgresql.py, test_wsgi_gunicorn.py. Review MINOR; orchestrator added the exhaustion traceback. Open: FilePaths, LabelMap, FlavorMap, shared Provides/Requires have no unique index.
+PATTERN: testing - Reproduce a lost race deterministically: pause the real method after its uncommitted insert, detect the other session blocked via pg_stat_activity wait_event_type = Lock, then release. No sleeps, no copied SQL.
+PATTERN: py3-port - PostgreSQL deadlock 40P01 was mapped to CursorError, so Conary's DatabaseLocked retry never fired on PG; map 40P01/40001 to DatabaseLocked.
+PATTERN: testing - Audit unique indexes with pg_indexes on a freshly reset harness DB; createIdTable adds *_uq indexes that schema.py does not spell out.

@@ -102,6 +102,12 @@ class Cursor(BaseCursor):
             new_type = sqlerrors.InvalidTable
         elif pgcode == '23505':
             new_type = sqlerrors.ColumnNotUnique
+        elif pgcode in ('40P01', '40001'):
+            # deadlock_detected / serialization_failure: the transaction
+            # was aborted by the server and the caller may roll back and
+            # run it again.  (55P03 lock_not_available is only raised by
+            # NOWAIT / lock_timeout, which Conary does not use.)
+            new_type = sqlerrors.DatabaseLocked
         else:
             new_type = sqlerrors.CursorError
         new_value = new_type(str(exc_value))
@@ -188,6 +194,11 @@ class Database(BaseDatabase):
     basic_transaction = "START TRANSACTION"
     poolmode = True
     savepoints = True
+    # Under READ COMMITTED the insert-if-missing statements on the commit
+    # path (Dirnames, Items, ...) are check-then-insert; a concurrent
+    # commit that wins the race surfaces here as ColumnNotUnique.  The
+    # server retries the whole commit, which then sees the committed row.
+    retryUniqueViolations = True
 
     def connect(self, **kwargs):
         assert self.database

@@ -20,9 +20,11 @@ import pickle
 import errno
 import itertools
 import os
+import random
 import re
 import sys
 import tempfile
+import traceback
 import time
 import types
 
@@ -1833,6 +1835,27 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
                     self.db.rollback()
                     attempt += 1
                     continue
+                break
+            except sqlerrors.ColumnNotUnique as e:
+                err = e
+                if not self.db.retryUniqueViolations:
+                    break
+                # another commit inserted the same Dirnames/Items/... row
+                # between our check and our insert; it has committed by
+                # now, so the rerun finds the row instead of inserting it
+                log.error("Unique violation retry id %d: %s",
+                          attempt, str(e))
+                self.log(1, "Unique violation retry id %d: %s" %(
+                    attempt, str(e)))
+                if attempt < self.deadlockRetry:
+                    self.db.rollback()
+                    attempt += 1
+                    time.sleep(random.uniform(0, 0.05 * attempt))
+                    continue
+                # out of retries: not a lost race, keep the stack visible
+                print("unique violation persisted after %d attempts" % attempt,
+                      file=sys.stderr)
+                print(''.join(traceback.format_exception(e)), file=sys.stderr)
                 break
             except Exception as e:
                 err = e

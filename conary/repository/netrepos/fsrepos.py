@@ -27,6 +27,7 @@ import traceback
 
 from conary import files, trove, callbacks
 from conary.deps import deps
+from conary.dbstore import sqlerrors
 from conary.lib import util, openpgpfile, openpgpkey
 from conary.repository import changeset, errors, filecontents
 from conary.repository.datastore import (DataStoreRepository, DataStore,
@@ -319,6 +320,19 @@ class FilesystemRepository(DataStoreRepository, AbstractRepository):
                                    )
         except (openpgpfile.KeyNotFound, errors.DigitalSignatureVerificationError):
             # don't be quite so noisy, this is a common error
+            self.troveStore.rollback()
+            raise
+        except (sqlerrors.DatabaseLocked, sqlerrors.ColumnNotUnique) as e:
+            # a lost race with a concurrent commit is rerun by
+            # NetworkRepositoryServer.commitChangeSet and logged there; a
+            # unique violation that is not retried is still a real error
+            if (not isinstance(e, sqlerrors.DatabaseLocked)
+                    and not self.troveStore.db.retryUniqueViolations):
+                print("exception occurred while committing change set",
+                      file=sys.stderr)
+                print(''.join(traceback.format_exception(*sys.exc_info())),
+                      file=sys.stderr)
+                print("attempting rollback", file=sys.stderr)
             self.troveStore.rollback()
             raise
         except:

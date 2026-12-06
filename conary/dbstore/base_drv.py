@@ -262,6 +262,10 @@ class BaseDatabase:
     keywords = BaseKeywordDict()
     poolmode = False    # indicates if connections are pooled and can be open/closed cheaply
     savepoints = False
+    # True when a unique violation on a concurrent insert-if-missing is a
+    # lost race that the whole transaction can be re-run after (see
+    # NetworkRepositoryServer.commitChangeSet); sqlite serializes writers
+    retryUniqueViolations = False
 
     # schema caching
     tables = None

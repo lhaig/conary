@@ -243,3 +243,24 @@ def test_bulkloadMixedCaseTable(db):
 def test_bulkloadRejectsNonIdentifiers(db, table, cols):
     with pytest.raises(ValueError, match='invalid identifier'):
         db.bulkload(table, [(1,)], cols)
+
+
+class _FakePgError(Exception):
+    def __init__(self, pgcode):
+        Exception.__init__(self, 'pg error %s' % pgcode)
+        self.pgcode = pgcode
+
+
+@pytest.mark.parametrize('pgcode, errType', [
+    ('40P01', sqlerrors.DatabaseLocked),    # deadlock_detected
+    ('40001', sqlerrors.DatabaseLocked),    # serialization_failure
+    ('23505', sqlerrors.ColumnNotUnique),
+    ('23503', sqlerrors.ConstraintViolation),
+    ('42P01', sqlerrors.InvalidTable),
+    ('42601', sqlerrors.CursorError),
+    (None, sqlerrors.CursorError),
+])
+def test_convertErrorCodes(pgcode, errType):
+    got = psycopg2_drv.Cursor._convertError(_FakePgError(pgcode))
+    assert type(got) is errType
+    assert got.err_code == pgcode
