@@ -7,6 +7,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         cpio rpm-build patch unzip xz-lzma-compat python-unversioned-command \
         squid cmake lzop breezy desktop-file-utils python3-setuptools libcap gcc-c++ popt-devel perl-File-Find genisoimage \
         cvs mercurial subversion perl-CGI \
+        postgresql-server python3-gunicorn nginx \
         dosfstools mtools e2fsprogs util-linux dracut dnf5-plugins \
     && dnf clean all \
     && git config --system --add safe.directory '*' \

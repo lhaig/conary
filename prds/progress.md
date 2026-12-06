@@ -1312,3 +1312,11 @@ PATTERN: tooling - A tree built in place needs a completion marker outside it, c
 ## 2026-12-06: Phase 5 imported (hosted repository server)
 
 PRD prds/backlog/prd-hosted-repository-server.md (US-001..US-007, FR-1..FR-13), 10 tasks 5.1-5.10. User decisions: local Lima VM `conary-repo`, gunicorn + nginx, PostgreSQL, done = boot proof through the hosted repo; label kept, source tree on PYTHONPATH, no anonymous read, 40 GiB. Container change for 5.1 (postgresql-server, python3-gunicorn, nginx) approved at import.
+
+## 2026-12-06: 5.1 devenv packages and PostgreSQL harness mode
+
+Files: devenv/Dockerfile (postgresql-server, python3-gunicorn, nginx; user-approved), devenv/check.sh, testharness/testutils/sqlharness.py, py3tests/test_testharness_sqlharness_pg.py (20 tests). Versions: PostgreSQL 18.3, gunicorn 23.0.0, nginx 1.30.8. Review MINOR; orchestrator applied sql.Identifier quoting and kill-leftover-postmaster on failed start (mutation-checked). py3tests 2467 passed, pkg_smoke passed.
+PATTERN: testing - In a container with no init, an orphaned postmaster becomes a zombie under PID 1, so os.kill(pid, 0) still succeeds; treat state Z in /proc/PID/stat as gone.
+PATTERN: tooling - BSD sed -i on macOS needs an explicit suffix; a failed sed mutation silently tests the unmutated file. Mutate with python and confirm the failure.
+PATTERN: tooling - In the Fedora 45 container initdb, pg_ctl, postgres, gunicorn and nginx live in /usr/sbin (/usr/bin symlinks to it).
+PATTERN: tooling - dbstore connect strings cannot express a unix socket host; the PostgreSQL harness uses 127.0.0.1:port TCP.

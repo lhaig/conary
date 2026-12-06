@@ -29,6 +29,13 @@ for mod in rpm psycopg2 webob; do
     ok "$mod importable for python3"
 done
 
+for bin in initdb pg_ctl postgres gunicorn nginx; do
+    command -v "$bin" >/dev/null 2>&1 || fail "$bin not found"
+    ok "$bin at $(command -v "$bin")"
+done
+ok "gunicorn $(gunicorn --version 2>&1 | head -1)"
+ok "postgres $(postgres --version)"
+
 python3 -m pytest --version >/dev/null 2>&1 || fail "pytest not runnable"
 python3 -c "import pytest_timeout" || fail "pytest-timeout not importable for python3"
 ok "pytest-timeout importable for python3"
