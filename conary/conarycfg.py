@@ -660,7 +660,8 @@ class ConaryContext(ConfigSection):
     trustThreshold        =  (CfgInt, 0)
     trustedCerts          =  (CfgPathList, (),
             'List of CA certificates which are trusted to identify a remote '
-            'repository using SSL. Entries may be files, dirs, or globs.')
+            'repository using SSL. Entries may be files, dirs, or globs. '
+            'If empty, the system CA store is used.')
     trustedKeys           =  (CfgList(CfgString), [])
     updateThreshold       =  (CfgInt, 15)
     useDirs               =  (CfgPathList, ('/etc/conary/use',

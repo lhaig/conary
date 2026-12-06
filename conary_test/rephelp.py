@@ -311,6 +311,9 @@ class RepositoryHelper(testhelp.TestCase):
         self.cfg.buildLabel = self.defLabel
         self.cfg.buildPath = self.buildDir
         self.cfg.dbPath = '/var/lib/conarydb'
+        # the SSL test servers present a certificate signed by this CA
+        self.cfg.trustedCerts = [
+                resources.get_archive('ssl-cert-authority.pem')]
         self.cfg.debugRecipeExceptions = False
         self.cfg.repositoryMap.clear()
         self.cfg.useDir = None

@@ -378,7 +378,8 @@ class TransportTest(rephelp.RepositoryHelper):
             'http'  : "http://%s" % proxyUri,
             'https' : "https://%s" % proxyUri,
         }
-        opener = transport.XMLOpener(proxies = proxies)
+        caCerts = [resources.get_archive('ssl-cert-authority.pem')]
+        opener = transport.XMLOpener(proxies = proxies, caCerts = caCerts)
 
         class Always200Handler(SimpleHTTPRequestHandler):
             def log_message(self, *args, **kw):
@@ -407,7 +408,7 @@ class TransportTest(rephelp.RepositoryHelper):
 
             self.mock(os, "environ", environ)
 
-            opener = transport.XMLOpener()
+            opener = transport.XMLOpener(caCerts = caCerts)
             runTests(opener, port, sslport)
 
             # Point environment variables to some dummy location
@@ -415,7 +416,8 @@ class TransportTest(rephelp.RepositoryHelper):
             environ["HTTPS_PROXY"] = "http://foo:1"
 
             # make sure explicit config overrides env var
-            opener = transport.XMLOpener(proxies = proxies)
+            opener = transport.XMLOpener(proxies = proxies,
+                                         caCerts = caCerts)
             runTests(opener, port, sslport)
 
             # Shut down the proxy

@@ -23,7 +23,6 @@ import select
 import socket
 import ssl
 import time
-import warnings
 
 from conary import constants
 from conary.lib import util
@@ -213,22 +212,36 @@ class Connection(object):
         return conn.getresponse()
 
 
-def makeClientContext(caCerts):
-    """Build a client TLS context.
+def loadSystemCerts(ctx):
+    """Load the system default CA store into ctx.
 
-    With caCerts (files, directories or globs) the server certificate and
-    hostname are verified. Without them the connection is encrypted but the
-    peer is not verified, as in Python 2 Conary.
+    ctx.load_default_certs() alone does not pick up SSL_CERT_FILE and
+    SSL_CERT_DIR with OpenSSL 4 (the default store is resolved lazily), so the
+    paths ssl reports, which do honour them, are also loaded explicitly.
+    """
+    ctx.load_default_certs()
+    paths = ssl.get_default_verify_paths()
+    if paths.cafile and os.path.isfile(paths.cafile):
+        ctx.load_verify_locations(cafile=paths.cafile)
+    if paths.capath and os.path.isdir(paths.capath):
+        ctx.load_verify_locations(capath=paths.capath)
+
+
+def makeClientContext(caCerts):
+    """Build a client TLS context that always verifies the server.
+
+    The certificate chain and the hostname are checked. With caCerts (files,
+    directories or globs) exactly those CAs are trusted and the system store
+    is not consulted, so a list whose paths all fail to load rejects every
+    server. Without caCerts the system default CA store is used
+    (SSL_CERT_FILE and SSL_CERT_DIR are honoured).
     """
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    if not caCerts:
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        warnings.warn("no trustedCerts are configured; server certificates "
-                "will not be validated!")
-        return ctx
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.check_hostname = True
+    if not caCerts:
+        loadSystemCerts(ctx)
+        return ctx
     paths = []
     for path in caCerts:
         paths.extend(sorted(glob.glob(path)))
@@ -241,7 +254,7 @@ def makeClientContext(caCerts):
 
 
 def startSSLWithChecker(sock, caCerts, commonName):
-    """Start TLS on the given socket, verifying the server if caCerts is set.
+    """Start TLS on the socket, verifying the server certificate and hostname.
 
     Returns the wrapped socket.
     """

@@ -11,6 +11,7 @@ import ssl
 import subprocess
 import sys
 import time
+import warnings
 
 import pytest
 
@@ -99,6 +100,11 @@ class HttpsServer:
         return netclient.NetworkRepositoryClient(cfg)
 
 
+def assertNoTrustedCertsWarning(caught):
+    assert [str(w.message) for w in caught
+            if 'trustedCerts' in str(w.message)] == []
+
+
 def checkVersion(client):
     return client.c['localhost'].checkVersion()
 
@@ -129,11 +135,29 @@ class TestMakeClientContext:
         assert ctx.check_hostname is True
         assert ctx.cert_store_stats()['x509_ca'] == 1
 
-    def test_unverified_mode_warns(self):
-        with pytest.warns(UserWarning, match='trustedCerts'):
+    def test_no_trusted_certs_uses_system_store(self, certs, tmp_path,
+                                                monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(certs.ca))
+        monkeypatch.setenv('SSL_CERT_DIR', str(tmp_path))
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
             ctx = connection.makeClientContext([])
-        assert ctx.verify_mode == ssl.CERT_NONE
-        assert ctx.check_hostname is False
+        assert ctx.verify_mode == ssl.CERT_REQUIRED
+        assert ctx.check_hostname is True
+        assert ctx.cert_store_stats()['x509_ca'] == 1
+
+    def test_no_trusted_certs_empty_system_store(self, tmp_path, monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(tmp_path / 'nope.pem'))
+        monkeypatch.setenv('SSL_CERT_DIR', str(tmp_path / 'nodir'))
+        ctx = connection.makeClientContext([])
+        assert ctx.verify_mode == ssl.CERT_REQUIRED
+        assert ctx.check_hostname is True
+        assert ctx.cert_store_stats()['x509_ca'] == 0
+
+    def test_trusted_certs_do_not_add_system_store(self, certs, monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(certs.otherCa))
+        ctx = connection.makeClientContext([certs.ca])
+        assert ctx.cert_store_stats()['x509_ca'] == 1
 
     def test_missing_path_is_not_fatal_but_still_verifies(self, tmp_path):
         ctx = connection.makeClientContext([str(tmp_path / 'nope.pem')])
@@ -170,9 +194,35 @@ class TestHttpsEndToEnd:
         with pytest.raises(connection.SSLVerificationError):
             checkVersion(wrongHostServer.client([certs.ca]))
 
-    def test_unverified_without_trusted_certs(self, goodServer):
-        with pytest.warns(UserWarning, match='trustedCerts'):
+    @pytest.fixture
+    def emptyStore(self, tmp_path, monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(tmp_path / 'nope.pem'))
+        monkeypatch.setenv('SSL_CERT_DIR', str(tmp_path / 'nodir'))
+
+    def test_no_trusted_certs_rejects_unknown_ca(self, goodServer,
+                                                 emptyStore):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            with pytest.raises(connection.SSLVerificationError,
+                               match='certificate verify failed'):
+                checkVersion(goodServer.client())
+        assertNoTrustedCertsWarning(caught)
+
+    def test_no_trusted_certs_trusts_system_store(self, certs, goodServer,
+                                                  emptyStore, monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(certs.ca))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
             assert checkVersion(goodServer.client())
+        assertNoTrustedCertsWarning(caught)
+
+    def test_no_trusted_certs_hostname_mismatch(self, certs, wrongHostServer,
+                                                emptyStore, monkeypatch):
+        monkeypatch.setenv('SSL_CERT_FILE', str(certs.ca))
+        # the chain is trusted, so only the hostname check can fail
+        with pytest.raises(connection.SSLVerificationError,
+                           match='(?i)hostname mismatch'):
+            checkVersion(wrongHostServer.client())
 
     def test_connection_reuse_and_second_request(self, certs, goodServer):
         client = goodServer.client([certs.ca])

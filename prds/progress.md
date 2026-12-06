@@ -1372,3 +1372,9 @@ PATTERN: security - A trust setting passed to one transport may not reach the ot
 PATTERN: tooling - nginx as non-root: set every *_temp_path, pid, -e and `access_log off` at http level (the compiled default path is opened otherwise).
 PATTERN: testing - The Conary client tries only the first getaddrinfo address; loopback TLS tests use 127.0.0.1 with an IP SAN.
 PATTERN: security - An nginx redirect built from $host echoes the client's Host header (open redirect); use a configured name.
+
+## 2026-12-06: 5.6a TLS verification by default
+
+conary/lib/http/connection.py: no unverified client context remains; empty trustedCerts uses the system CA store. conarycfg help text, NEWS.src fragment, conary_test fixture trust, py3tests updated. py3tests 2568 passed; conary_test https/opener modules unchanged per id. Review MINOR.
+PATTERN: py3-port - On Python 3.15 + OpenSSL 4 in the container, ssl load_default_certs()/create_default_context() did not pick up SSL_CERT_FILE/SSL_CERT_DIR; load ssl.get_default_verify_paths().cafile/capath explicitly.
+PATTERN: testing - Pin an empty system store (SSL_CERT_FILE/SSL_CERT_DIR at empty paths) in default-trust tests so the host CA bundle cannot change the result.

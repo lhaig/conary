@@ -9,8 +9,8 @@ the way a deployment is: an empty database, `server.py --add-user admin
 PostgreSQL when CONARY_TEST_DB=postgresql and sqlite otherwise.
 
 Verification is never disabled: clients trust the test CA through
-trustedCerts, and the one test that connects without trustedCerts pins the
-client's existing (unverified, warned) default.
+trustedCerts, and the tests that connect without trustedCerts pin the
+default of verifying against the system CA store (SSL_CERT_FILE/SSL_CERT_DIR).
 """
 import copy
 import http.client
@@ -285,8 +285,8 @@ class NginxTlsTest(rephelp.RepositoryHelper):
 
     def testCommitAndReadBackOverHttps(self):
         # trustedCerts must reach every connection: the changeset upload (PUT)
-        # and download go through their own openers and used to connect
-        # unverified, with the 'no trustedCerts' warning, even when set
+        # and download go through their own openers and must verify against
+        # trustedCerts too
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             self.readBack()
@@ -405,13 +405,33 @@ class NginxTlsTest(rephelp.RepositoryHelper):
             self.leaves(client, 'foo:runtime')
         self.assertLogsClean()
 
-    def testNoTrustedCertsKeepsTheUnverifiedDefault(self):
-        # client default, pinned by test_https_transport: connect with a
-        # warning.  The server still demands credentials.
+    def emptySystemStore(self):
+        tmp = self.nginx.dir
+        self.monkeypatch.setenv('SSL_CERT_FILE', os.path.join(tmp, 'nope.pem'))
+        self.monkeypatch.setenv('SSL_CERT_DIR', os.path.join(tmp, 'nodir'))
+
+    def testNoTrustedCertsVerifiesAgainstSystemStore(self):
+        # the test CA is not in the (emptied) system store: no anonymous
+        # call may reach nginx
+        self.emptySystemStore()
         client = self.newClient(user=None, trusted=[])
-        with pytest.warns(UserWarning, match='trustedCerts'):
+        before = open(self.nginx.accessLog).read()
+        with pytest.raises(connection.SSLVerificationError,
+                           match='certificate verify failed'):
+            self.leaves(client, 'foo:runtime')
+        assert open(self.nginx.accessLog).read() == before
+        self.assertLogsClean()
+
+    def testNoTrustedCertsWithSslCertFileSucceeds(self):
+        self.emptySystemStore()
+        self.monkeypatch.setenv('SSL_CERT_FILE', str(self.certs.ca))
+        client = self.newClient(user=None, trusted=[])
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            # verified; the server still demands credentials
             with pytest.raises(errors.InsufficientPermission):
                 self.leaves(client, 'foo:runtime')
+        self.assertNoTrustedCertsWarning(caught)
         self.assertLogsClean()
 
     # authentication -----------------------------------------------------
