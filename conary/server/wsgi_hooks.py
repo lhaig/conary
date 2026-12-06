@@ -581,6 +581,7 @@ class ConaryHandler(object):
                     headers=headers,
                     chunked=(size is None),
                     withResponse=True,
+                    caCerts=self.cfg.trustedCerts,
                     )
             return self.responseFactory(
                     status='%s %s' % (result.status, result.reason),

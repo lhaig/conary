@@ -185,7 +185,8 @@ class ProxyCallFactory:
             hostport = url.hostport._replace(port=443)
             url = url._replace(scheme='https', hostport=hostport)
         transporter = transport.Transport(proxyMap=proxyMap,
-                                          serverName = targetServerName)
+                                          serverName = targetServerName,
+                                          caCerts = cfg.trustedCerts)
         transporter.setExtraHeaders(lheaders)
         transporter.addExtraHeaders({'X-Conary-SystemId': systemId})
         transporter.setEntitlements(entitlementList)
@@ -297,6 +298,7 @@ class BaseProxy(xmlshims.NetworkConvertors):
         self.tmpPath = cfg.tmpDir
         util.mkdirChain(self.tmpPath)
         self.proxyMap = conarycfg.getProxyMap(cfg)
+        self.caCerts = cfg.trustedCerts
 
         self.log = tracelog.getLog(None)
         if cfg.traceLog:
@@ -979,8 +981,8 @@ class ChangesetFilter(BaseProxy):
         else:
             headers = [('X-Conary-Servername', self._serverName)]
             try:
-                inF = transport.ConaryURLOpener(proxyMap=self.proxyMap
-                        ).open(url, forceProxy=forceProxy, headers=headers)
+                inF = transport.ConaryURLOpener(proxyMap=self.proxyMap,
+                        caCerts=self.caCerts).open(url, forceProxy=forceProxy, headers=headers)
             except transport.TransportError as e:
                 raise errors.RepositoryError(str(e))
 
@@ -1256,7 +1258,8 @@ class FileCachingChangesetFilter(BaseCachingChangesetFilter):
             os.close(fd)
             os.unlink(tmpPath)
             headers = [('X-Conary-Servername', self._serverName)]
-            inUrl = transport.ConaryURLOpener(proxyMap=self.proxyMap).open(url,
+            inUrl = transport.ConaryURLOpener(proxyMap=self.proxyMap,
+                    caCerts=self.caCerts).open(url,
                     forceProxy=forceProxy, headers=headers)
             size = util.copyfileobj(inUrl, dest)
             inUrl.close()
@@ -1371,7 +1374,8 @@ class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
         os.close(fd)
         os.unlink(tmpPath)
         headers = [('X-Conary-Servername', self._serverName)]
-        inUrl = transport.ConaryURLOpener(proxyMap=self.proxyMap).open(url,
+        inUrl = transport.ConaryURLOpener(proxyMap=self.proxyMap,
+                    caCerts=self.caCerts).open(url,
                 forceProxy=caller._lastProxy, headers=headers)
         size = util.copyfileobj(inUrl, dest)
         inUrl.close()

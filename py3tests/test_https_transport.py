@@ -40,7 +40,7 @@ def freePort():
 
 
 class HttpsServer:
-    def __init__(self, tmp_path, cert, key):
+    def __init__(self, tmp_path, cert, key, extraConfig='', withUser=True):
         self.port = freePort()
         self.dir = tmp_path
         for d in ('repo', 'tmp'):
@@ -53,7 +53,9 @@ class HttpsServer:
                     'contentsDir %s/repo/contents\ntmpDir %s\n'
                     % (self.port, cert, key, tmp_path, tmp_path,
                        tmp_path / 'tmp'))
-        self.addUser()
+            f.write(extraConfig)
+        if withUser:
+            self.addUser()
         self.logPath = str(tmp_path / 'server.log')
         self.log = open(self.logPath, 'wb')
         self.proc = subprocess.Popen(

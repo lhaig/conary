@@ -1378,3 +1378,8 @@ PATTERN: security - An nginx redirect built from $host echoes the client's Host 
 conary/lib/http/connection.py: no unverified client context remains; empty trustedCerts uses the system CA store. conarycfg help text, NEWS.src fragment, conary_test fixture trust, py3tests updated. py3tests 2568 passed; conary_test https/opener modules unchanged per id. Review MINOR.
 PATTERN: py3-port - On Python 3.15 + OpenSSL 4 in the container, ssl load_default_certs()/create_default_context() did not pick up SSL_CERT_FILE/SSL_CERT_DIR; load ssl.get_default_verify_paths().cafile/capath explicitly.
 PATTERN: testing - Pin an empty system store (SSL_CERT_FILE/SSL_CERT_DIR at empty paths) in default-trust tests so the host CA bundle cannot change the result.
+
+## 2026-12-06: 5.6b server outbound TLS trust
+
+Server option trustedCerts wired to proxy upstream XML-RPC, proxy URL fetches, PUT forwarding and netauth external checks. py3tests/test_server_upstream_tls.py (28), each site mutation-checked. Review MINOR. Pre-existing open relay in proxy-only PUT forwarding logged under Later (hosted repo not proxy-only).
+PATTERN: security - When wiring trust into N outbound sites, the right-CA test (CA not in the system store) is the one that catches a missing wire; the wrong-CA test passes either way.

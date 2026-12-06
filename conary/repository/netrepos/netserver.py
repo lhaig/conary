@@ -34,7 +34,7 @@ from conary.deps import deps
 from conary.lib import log, tracelog, sha1helper, util
 from conary.lib.cfg import ConfigFile
 from conary.lib.cfgtypes import (CfgInt, CfgString, CfgPath, CfgBool, CfgList,
-        CfgLineList)
+        CfgLineList, CfgPathList)
 from conary.repository import changeset, errors, xmlshims
 from conary.repository.netrepos import fsrepos, instances, trovestore
 from conary.repository.netrepos import accessmap, deptable, fingerprints
@@ -154,6 +154,7 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
         self.serializeCommits = cfg.serializeCommits
         self.paranoidCommits = cfg.paranoidCommits
         self.geoIpFiles = cfg.geoIpFiles
+        self.trustedCerts = cfg.trustedCerts
         for key in ['capsuleServerUrl', 'excludeCapsuleContents',
                 'injectCapsuleContentServers']:
             if cfg[key]:
@@ -209,6 +210,7 @@ class NetworkRepositoryServer(xmlshims.NetworkConvertors):
             passwordURL = self.externalPasswordURL,
             entCheckURL = self.entitlementCheckURL,
             geoIpFiles=self.geoIpFiles,
+            caCerts=self.trustedCerts,
             )
         self.ri = accessmap.RoleInstances(self.db)
         self.deptable = deptable.DependencyTables(self.db)
@@ -3487,6 +3489,10 @@ class ServerConfig(ConfigFile):
     staticPath              = (CfgString, '/conary-static')
     serializeCommits        = (CfgBool, False)
     tmpDir                  = (CfgPath, '/var/tmp')
+    trustedCerts            = (CfgPathList, (),
+            'CA certificates (files, dirs or globs) trusted to identify the '
+            'upstream repositories and other https servers this server '
+            'connects to. If empty, the system CA store is used.')
     traceLog                = tracelog.CfgTraceLog
     user                    = CfgUserInfo
     webEnabled              = (CfgBool, True)

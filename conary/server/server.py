@@ -294,7 +294,9 @@ class HttpRequests(SimpleHTTPRequestHandler):
         authToken = self.getAuth()
 
         if self.cfg.proxyContentsDir:
-            status, reason = netclient.httpPutFile(self.path, self.rfile, contentLength)
+            status, reason = netclient.httpPutFile(
+                    self.path, self.rfile, contentLength,
+                    caCerts=self.cfg.trustedCerts)
             self.send_response(status)
             return
 

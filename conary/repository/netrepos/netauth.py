@@ -26,6 +26,7 @@ from conary import conarycfg, versions
 from conary.deps import deps
 from conary.repository import errors
 from conary.lib import digestlib, sha1helper, tracelog
+from conary.lib.http import connection
 from conary.dbstore import sqlerrors
 from conary.server.schema import resetTable
 from . import items, accessmap, geoip
@@ -59,8 +60,10 @@ class UserAuthorization:
 
     pwCache = {}
 
-    def __init__(self, db, pwCheckUrl = None, cacheTimeout = None):
+    def __init__(self, db, pwCheckUrl = None, cacheTimeout = None,
+            caCerts = None):
         self.db = db
+        self.caCerts = caCerts
         self.pwCheckUrl = pwCheckUrl
         self.cacheTimeout = cacheTimeout
 
@@ -115,7 +118,8 @@ class UserAuthorization:
                 if remoteIp is not None:
                     url += ';remote_ip=%s' % urllib.parse.quote(remoteIp)
 
-                f = urllib.request.urlopen(url)
+                f = urllib.request.urlopen(
+                    url, context=connection.makeClientContext(self.caCerts))
                 xmlResponse = f.read()
             except:
                 return False
@@ -248,7 +252,9 @@ class EntitlementAuthorization:
 
     cache = {}
 
-    def __init__(self, entCheckUrl = None, cacheTimeout = None):
+    def __init__(self, entCheckUrl = None, cacheTimeout = None,
+            caCerts = None):
+        self.caCerts = caCerts
         self.entCheckUrl = entCheckUrl
         self.cacheTimeout = cacheTimeout
 
@@ -284,7 +290,8 @@ class EntitlementAuthorization:
                 url += ';remote_ip=%s' % urllib.parse.quote(remoteIp)
 
             try:
-                f = urllib.request.urlopen(url)
+                f = urllib.request.urlopen(
+                    url, context=connection.makeClientContext(self.caCerts))
                 xmlResponse = f.read()
             except Exception:
                 return set()
@@ -340,7 +347,8 @@ def _entitlementKeyText(cu, value):
 
 class NetworkAuthorization:
     def __init__(self, db, serverNameList, cacheTimeout = None, log = None,
-            passwordURL=None, entCheckURL=None, geoIpFiles=None):
+            passwordURL=None, entCheckURL=None, geoIpFiles=None,
+            caCerts=None):
         """
         @param cacheTimeout: Timeout, in seconds, for authorization cache
         entries. If None, no cache is used.
@@ -356,9 +364,11 @@ class NetworkAuthorization:
         self.db = db
         self.log = log or tracelog.getLog(None)
         self.userAuth = UserAuthorization(
-            self.db, passwordURL, cacheTimeout = cacheTimeout)
+            self.db, passwordURL, cacheTimeout = cacheTimeout,
+            caCerts = caCerts)
         self.entitlementAuth = EntitlementAuthorization(
-            cacheTimeout = cacheTimeout, entCheckUrl = entCheckURL)
+            cacheTimeout = cacheTimeout, entCheckUrl = entCheckURL,
+            caCerts = caCerts)
         self.items = items.Items(db)
         self.ri = accessmap.RoleInstances(db)
         self.geoIp = geoip.GeoIPLookup(geoIpFiles or [])
