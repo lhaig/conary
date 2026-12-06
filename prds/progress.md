@@ -1303,3 +1303,8 @@ PATTERN: testing - A generated shell script needs behaviour tests with stub comm
 
 PATTERN: testing - subprocess.communicate() closes stdin; to prove a script redirects stdin from /dev/null, hold an os.pipe write end open.
 PATTERN: tooling - A tree built in place needs a completion marker outside it, cleared first and written last; consumers refuse without it.
+
+## 2026-12-06 - Branches renamed to main
+
+- User decision: conary and conary-policy work moves to `main` (fast-forward of py3; garnet/master kept as upstream history); py3 deleted in both, py3-port-wip deleted (was efb990dd696a). conary-distro to get a private GitHub repo.
+- The broker token cannot change a repository's default branch or create repositories (GitHub "Resource not accessible by integration"); the user does those in GitHub.

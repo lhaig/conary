@@ -6,7 +6,7 @@ warn_at_tasks: 12
 
 ## Project
 name: Conary Python 3 port
-repo: https://github.com/lhaig/conary (branch py3, upstream sassoftware/conary)
+repo: https://github.com/lhaig/conary (branch main, was py3 until 2026-12-06; garnet = upstream Py2 history; upstream sassoftware/conary)
 created: 2026-11-22
 
 ## Commands

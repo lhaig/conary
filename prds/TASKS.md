@@ -4,7 +4,7 @@ Goal: a working Python 3 Conary client. Background and the original scratch-port
 [research/handoff-2026-11-22.md](research/handoff-2026-11-22.md).
 
 Decisions (2026-11-22): Python 3.12+ minimum, Python 2 support dropped, build and test in a Fedora
-container (Docker, source bind-mounted), work lands on the `py3` branch. OpenPGP crypto moves from pycrypto to pycryptodomex (2026-11-23).
+container (Docker, source bind-mounted), work lands on the `main` branch (named `py3` until 2026-12-06; `garnet` keeps the upstream Python 2 history). OpenPGP crypto moves from pycrypto to pycryptodomex (2026-11-23).
 
 ## Phase 1: Import and version — 8 tasks completed 2026-11-23 (see [TASKS-archive.md](TASKS-archive.md))
 
