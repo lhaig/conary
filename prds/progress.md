@@ -1356,3 +1356,11 @@ User decision: fix the race, keep serializeCommits False. Commit retried on PG u
 PATTERN: testing - Reproduce a lost race deterministically: pause the real method after its uncommitted insert, detect the other session blocked via pg_stat_activity wait_event_type = Lock, then release. No sleeps, no copied SQL.
 PATTERN: py3-port - PostgreSQL deadlock 40P01 was mapped to CursorError, so Conary's DatabaseLocked retry never fired on PG; map 40P01/40001 to DatabaseLocked.
 PATTERN: testing - Audit unique indexes with pg_indexes on a freshly reset harness DB; createIdTable adds *_uq indexes that schema.py does not spell out.
+
+## 2026-12-06: 5.5b unique indexes on commit-path tables
+
+conary/server/schema.py: FilePaths, LabelMap, FlavorMap unique indexes (fresh DBs, no version bump); Provides/Requires left unindexed with evidence. py3tests/test_commit_path_unique_pg.py (index presence, duplicate -> ColumnNotUnique, FilePaths race with and without the index). Review MINOR.
+PATTERN: testing - pytest.mark.parametrize does not work on unittest-style rephelp classes; loop inside the test.
+PATTERN: testing - Subclassing an imported test class re-collects its tests; borrow helpers by class-attribute assignment.
+PATTERN: testing - Mutation-check a multi-line db.createIndex call by replacing it with a no-op; commenting out one line gives a syntax error, not a result.
+PATTERN: py3-port - NULLs are distinct in UNIQUE indexes on sqlite and PostgreSQL; a unique key with a nullable column does not cover NULL rows.

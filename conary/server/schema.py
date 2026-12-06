@@ -104,6 +104,10 @@ def createFlavors(db):
         db.tables["FlavorMap"] = []
         commit = True
     db.createIndex("FlavorMap", "FlavorMapIndex", "flavorId, depClass, base")
+    # one row per flag of a dep.  Rows with a NULL flag are not covered
+    # (NULLs are distinct in a UNIQUE index on sqlite and PostgreSQL).
+    db.createIndex("FlavorMap", "FlavorMap_uq",
+                   "flavorId, depClass, base, flag", unique = True)
 
     if "FlavorScores" not in db.tables:
         from conary.deps import deps
@@ -611,6 +615,10 @@ def createTroves(db, createIndex = True):
     if createIndex:
         db.createIndex("FilePaths", "FilesPathDirnameIdx", "dirnameId")
         db.createIndex("FilePaths", "FilesPathBasenameIdx", "basenameId")
+        # _mergeTroveNewFiles checks (pathId, dirnameId, basenameId) before
+        # it inserts; the index makes a lost race on PostgreSQL visible
+        db.createIndex("FilePaths", "FilePathsPathIdDirBase_uq",
+                       "pathId, dirnameId, basenameId", unique = True)
         if createTrigger(db, "FilePaths"):
             commit = True
 
@@ -836,6 +844,9 @@ def createLabelMap(db):
     db.createIndex("LabelMap", "LabelMapLabelIdx", "labelId")
     db.createIndex("LabelMap", "LabelMapItemIdBranchIdIdx", "itemId, branchId")
     db.createIndex("LabelMap", "LabelMapBranchId_fk", "branchId")
+    # _mergeIncludedTroves checks this triple before it inserts
+    db.createIndex("LabelMap", "LabelMap_uq", "itemId, branchId, labelId",
+                   unique = True)
 
     if commit:
         db.loadSchema()
