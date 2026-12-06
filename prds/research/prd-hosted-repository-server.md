@@ -80,7 +80,7 @@ User decisions (2026-12-06): host = local VM first; stack = WSGI + gunicorn + re
 **Description:** As the operator, I want one script to create and configure the repo VM so that the hosted repository can be rebuilt from nothing and later moved to a real host.
 
 **Acceptance criteria:**
-- [ ] `conary-distro/repo-vm.sh up` creates a Lima instance named `conary-repo` (Fedora 45, aarch64, vz) if it does not exist. It installs PostgreSQL, gunicorn, nginx and Conary from this checkout, creates the database, the repository and an admin user, starts all three services under systemd, and prints the HTTPS URL. It never touches the Lima instances `kintrail-srv` or `wander`; a test asserts the script only names `conary-repo`.
+- [ ] `conary-distro/repo-vm.sh up` creates a Lima instance named `conary-repo` (Fedora 45, aarch64, vz, 40 GiB disk) if it does not exist. It installs PostgreSQL, gunicorn, nginx and Conary from this checkout as a source tree on PYTHONPATH (D-2), creates the database, the repository and an admin user, starts all three services under systemd, and prints the HTTPS URL. It never touches the Lima instances `kintrail-srv` or `wander`; a test asserts the script only names `conary-repo`.
 - [ ] A second `repo-vm.sh up` with nothing changed exits 0 and changes no package, config or database. The script prints that each step was already done.
 - [ ] `repo-vm.sh status` exits 0 only when PostgreSQL, gunicorn and nginx are active and an authenticated HTTPS ping (`conary rq` with the admin user) succeeds.
 - [ ] `repo-vm.sh down` stops the instance; `repo-vm.sh destroy` deletes only `conary-repo` and asks for confirmation unless `--yes` is given.
