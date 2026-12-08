@@ -1413,3 +1413,11 @@ PATTERN: shell - In pipefail mode `printf | grep -q` can fail on SIGPIPE; feed g
 
 run-proof.sh --repo hosted points the repo, conary, group and root stages at the VM over verified HTTPS; local default unchanged. Read-only check against the VM passed. Review MINOR; orchestrator added REPO_URL validation in lib/repo.sh and checked root can read the VM files.
 PATTERN: shell - Validate any value written into a config file where it is written, not only in the caller; the library can be used directly.
+
+## 2026-12-08: sweep of Phases 4 and 5 (invariants + comments)
+
+Invariants: 47 enumerated across TLS/auth, proxy relay, database, distro operations; 28 kept and broken in throwaway worktrees.
+swept 28: 26 guarded, 2 confirmed unguarded, 0 refuted, 0 could-not-break/stale.
+- DB-6 (low): fsrepos.commitChangeSet's stderr message and traceback for a non-retried ColumnNotUnique (sqlite) can be removed with no test failing; the exception is still raised, only the server-log diagnostic is lost. Test would go in py3tests/test_commit_race_pg.py (capsys on the no-retry path).
+- IR-1 (medium): install-root.sh clearing ROOT.ok before touching ROOT can be disabled with no test failing; test_install_root_clears_before_prepare_and_sets_after_checks only checks the script text, so `true || root_ok_clear` passes. A failed --force rerun would keep the old root.ok and make-image.sh would image a half-installed root. Test would run install-root.sh with a stale root.ok and a forced early failure.
+Comments: conary scope had no task/requirement references; conary-distro had 16 in 12 files (US-/FR-/D-/task numbers), removed with the facts kept; long blocks are script usage headers and were left. Ratio 0.13. conary-distro 693 passed after the edits.
