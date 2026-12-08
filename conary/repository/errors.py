@@ -416,6 +416,10 @@ class DigitalSignatureError(RepositoryError):
 class ProxyError(RepositoryError):
     pass
 
+class UpstreamNotAllowed(ProxyError):
+    """A proxy refused to contact an upstream that proxyAllowedUpstreams
+    does not list.  The message names the host:port and the option."""
+
 class EntitlementTimeout(RepositoryError):
 
     def marshall(self, marshaller):
@@ -481,4 +485,5 @@ simpleExceptions = (
     (IncompatibleKey,            'IncompatibleKey'),
     (KeyNotFound,                'KeyNotFound'),
     (InvalidRegex,               'InvalidRegex'),
+    (UpstreamNotAllowed,         'UpstreamNotAllowed'),
     )

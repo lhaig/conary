@@ -565,9 +565,9 @@ class ConaryHandler(object):
         """PUT method -- handle changeset uploads."""
         if not self.repositoryServer:
             # Proxy-only: forward only to an upload URL this proxy handed out.
-            if not self.proxyServer.isUploadUrlAllowed(self.request.url):
-                return self._makeError('403 Forbidden',
-                        "Illegal changeset upload")
+            refusal = self.proxyServer.uploadUrlRefusal(self.request.url)
+            if refusal:
+                return self._makeError('403 Forbidden', refusal)
             if 'content-length' in self.request.headers:
                 size = int(self.request.headers['content-length'])
             else:

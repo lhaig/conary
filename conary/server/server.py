@@ -296,8 +296,9 @@ class HttpRequests(SimpleHTTPRequestHandler):
         if self.cfg.proxyContentsDir:
             # Only forward to an upload URL this proxy handed out; refuse
             # everything else before reading the body or connecting out.
-            if not self.netProxy.isUploadUrlAllowed(self.path):
-                self.send_error(403)
+            refusal = self.netProxy.uploadUrlRefusal(self.path)
+            if refusal:
+                self.send_error(403, explain=refusal)
                 return
             status, reason = netclient.httpPutFile(
                     self.path, self.rfile, contentLength,

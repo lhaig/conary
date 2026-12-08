@@ -187,6 +187,9 @@ class ProxyServer(ConaryServer):
     def createConfig(self, defaultValues=()):
         configValues = {
             'proxyContentsDir'      : self.contents.path,
+            # the repositories these test proxies front all listen on the
+            # loopback interface; a proxy refuses every other upstream
+            'proxyAllowedUpstreams' : ['localhost:*', '127.0.0.1:*'],
             }
         configValues.update(defaultValues)
         super(ProxyServer, self).createConfig(defaultValues=configValues)

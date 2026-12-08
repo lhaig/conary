@@ -17,6 +17,7 @@
 import pickle
 import errno
 import hashlib
+import ipaddress
 import itertools
 import os
 import resource
@@ -143,6 +144,142 @@ class ProxyCaller:
         self.systemId = systemId
 
 
+UPSTREAM_OPTION = 'proxyAllowedUpstreams'
+_DEFAULT_PORTS = {'http': 80, 'https': 443}
+
+
+def _canonHost(host):
+    """Lower-case, strip a trailing dot, canonicalise IP literals."""
+    host = str(host).strip().lower()
+    if host.startswith('[') and host.endswith(']'):
+        host = host[1:-1]
+    host = host.rstrip('.')
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        return host
+
+
+def parseUpstreamPattern(text):
+    """Parse one proxyAllowedUpstreams entry into (host, port).
+
+    host is a canonical name, "*.suffix" or "*"; port is an int, '*' (any)
+    or None (the default port of the URL scheme).  Returns None for an entry
+    that is not understood; such an entry matches nothing.
+    """
+    text = str(text).strip().lower()
+    if not text:
+        return None
+    if text.startswith('['):
+        host, bracket, rest = text[1:].partition(']')
+        if not bracket or (rest and not rest.startswith(':')):
+            return None
+        port = rest[1:] if rest else None
+    elif text.count(':') == 1:
+        host, _, port = text.partition(':')
+    else:
+        # no port, or a bare IPv6 literal
+        host, port = text, None
+    if port is not None:
+        if port == '*':
+            pass
+        elif port.isascii() and port.isdigit() and int(port) < 65536:
+            port = int(port)
+        else:
+            return None
+    if host == '*':
+        return host, port
+    if host.startswith('*.'):
+        suffix = _canonHost(host[2:])
+        if not suffix or '*' in suffix or suffix.startswith('.'):
+            return None
+        # globs are for DNS names: '*.1' would match every IPv4 address
+        # ending in .1, and no top-level domain is numeric
+        if ':' in suffix or suffix.rsplit('.', 1)[-1].isdigit():
+            return None
+        return '*.' + suffix, port
+    host = _canonHost(host)
+    if not host or '*' in host or host.startswith('.'):
+        return None
+    return host, port
+
+
+def _parseUpstreamUrl(url):
+    """(URL, scheme, host, port) using the parser the connection will use.
+
+    Returns None for anything that is not a usable http(s) URL.
+    """
+    try:
+        if not isinstance(url, req_mod.URL):
+            if not isinstance(url, str):
+                return None
+            url = req_mod.URL.parse(url, defaultScheme=None)
+        scheme = str(url.scheme).lower()
+        host = _canonHost(url.hostport.host)
+        port = url.hostport.port
+    except Exception:
+        # whatever the parser rejects is not going to be contacted
+        return None
+    if scheme not in _DEFAULT_PORTS or not host:
+        return None
+    if port is None:
+        port = _DEFAULT_PORTS[scheme]
+    return url, scheme, host, port
+
+
+def isUpstreamAllowed(patterns, url):
+    """True if `url` (str or URL) is a http(s) URL whose host and port match
+    an entry of `patterns` (the proxyAllowedUpstreams option).  An empty
+    list allows nothing.  No DNS lookup is made."""
+    parsed = _parseUpstreamUrl(url)
+    if parsed is None:
+        return False
+    _, scheme, host, port = parsed
+    for pat in patterns:
+        entry = parseUpstreamPattern(pat)
+        if entry is None:
+            continue
+        pHost, pPort = entry
+        if pPort is None:
+            if port != _DEFAULT_PORTS[scheme]:
+                continue
+        elif pPort != '*' and pPort != port:
+            continue
+        if pHost == '*' or pHost == host:
+            return True
+        if pHost.startswith('*.') and host.endswith(pHost[1:]):
+            return True
+    return False
+
+
+def _describeUpstream(url):
+    """host:port of `url` for messages; never the userinfo or path."""
+    parsed = _parseUpstreamUrl(url)
+    if parsed is None:
+        scheme = None
+        if isinstance(url, str) and '://' in url:
+            scheme = url.split('://', 1)[0][:20]
+        if scheme and scheme.isalnum():
+            return 'a %s:// URL' % scheme
+        return 'an unusable URL'
+    _, _, host, port = parsed
+    if not all(c.isalnum() or c in '.-_:' for c in host):
+        host = '<invalid host name>'
+    return '%s:%s' % (host if ':' not in host else '[%s]' % host, port)
+
+
+def checkUpstreamUrl(patterns, url):
+    """Return the parsed URL if the proxy may contact it, else raise
+    errors.UpstreamNotAllowed.  The same URL object must be handed to the
+    connection code so the checked and the contacted host cannot differ."""
+    if not isUpstreamAllowed(patterns, url):
+        raise errors.UpstreamNotAllowed(
+                'This proxy is not allowed to contact %s: the host is not '
+                'listed in the proxy\'s %s option'
+                % (_describeUpstream(url), UPSTREAM_OPTION))
+    return _parseUpstreamUrl(url)[0]
+
+
 class ProxyCallFactory:
 
     @staticmethod
@@ -188,6 +325,8 @@ class ProxyCallFactory:
                 (bool(injEntList) or bool(userOverride))):
             hostport = url.hostport._replace(port=443)
             url = url._replace(scheme='https', hostport=hostport)
+        # refuse before a transport (and so any DNS or connection) exists
+        url = checkUpstreamUrl(cfg.proxyAllowedUpstreams, url)
         transporter = transport.Transport(proxyMap=proxyMap,
                                           serverName = targetServerName,
                                           caCerts = cfg.trustedCerts)
@@ -350,16 +489,17 @@ class BaseProxy(xmlshims.NetworkConvertors):
         # of this framework for every request seems dumb. it seems like
         # we could get away with one total since we're just changing
         # hostname/username/entitlement
-        caller = self.callFactory.createCaller(protocol, port, rawUrl,
-                                               self.proxyMap, authToken,
-                                               localAddr, protocolString,
-                                               headers, self.cfg,
-                                               self._serverName,
-                                               remoteIp, isSecure,
-                                               self.urlBase(), systemId)
-
         response = None
         try:
+            # inside the try so a refused upstream is marshalled back to the
+            # client instead of escaping as a server error
+            caller = self.callFactory.createCaller(protocol, port, rawUrl,
+                                                   self.proxyMap, authToken,
+                                                   localAddr, protocolString,
+                                                   headers, self.cfg,
+                                                   self._serverName,
+                                                   remoteIp, isSecure,
+                                                   self.urlBase(), systemId)
             args = (request.version,) + request.args
             kwargs = request.kwargs
             if hasattr(self, methodname):
@@ -386,6 +526,10 @@ class BaseProxy(xmlshims.NetworkConvertors):
         except ProxyRepositoryError as e:
             response = self.responseFilter.newException(e.name, e.args,
                     e.kwArgs)
+        except errors.UpstreamNotAllowed as e:
+            self.log(1, 'refused upstream: %s' % (e,))
+            response = self.responseFilter.newException(
+                    'UpstreamNotAllowed', (str(e),))
         except Exception as e:
             if hasattr(e, 'marshall'):
                 args, kwArgs = e.marshall(self)
@@ -464,6 +608,22 @@ class BaseProxy(xmlshims.NetworkConvertors):
 
     def getContentsStore(self):
         return None
+
+    # Only a proxy (ProxyRepositoryServer) restricts the URLs it fetches; a
+    # plain repository server shares the fetch code but serves file:// URLs
+    # from its own netserver.
+    enforceUpstreamAllowList = False
+
+    def _checkUpstream(self, url):
+        """Return `url` unchanged, or raise UpstreamNotAllowed.
+
+        The decision is made on the parsed URL before any DNS lookup or
+        connection.  The opener parses the same string with the same
+        parser (URL.parse), so the host checked is the host contacted.
+        """
+        if self.enforceUpstreamAllowList:
+            checkUpstreamUrl(self.cfg.proxyAllowedUpstreams, url)
+        return url
 
     def _mapUrl(self, rawUrl):
         """Rewrite URL to follow a repositoryMap configured in the proxy."""
@@ -979,10 +1139,12 @@ class ChangesetFilter(BaseProxy):
         if hasattr(url, 'read'):
             # Nested changeset file in multi-part response
             inF = url
-        elif url.startswith('file://localhost/'):
+        elif (url.startswith('file://localhost/')
+                and not self.enforceUpstreamAllowList):
             inPath = url[16:]
             inF = open(inPath, 'rb')
         else:
+            url = self._checkUpstream(url)
             headers = [('X-Conary-Servername', self._serverName)]
             try:
                 inF = transport.ConaryURLOpener(proxyMap=self.proxyMap,
@@ -1256,6 +1418,7 @@ class FileCachingChangesetFilter(BaseCachingChangesetFilter):
             size = dest.tell()
             dest.seek(0)
         else:
+            url = self._checkUpstream(url)
             (fd, tmpPath) = tempfile.mkstemp(dir = self.cfg.tmpDir,
                                              suffix = '.tmp')
             dest = util.ExtendedFile(tmpPath, "w+b", buffering = False)
@@ -1434,6 +1597,7 @@ class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
 
     SERVER_VERSIONS = list(range(42, netserver.SERVER_VERSIONS[-1] + 1))
     forceSingleCsJob = False
+    enforceUpstreamAllowList = True
 
     def __init__(self, cfg, basicUrl):
         Memcache.__init__(self, cfg)
@@ -1460,9 +1624,25 @@ class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
                 recordUploadUrl(self.cfg.tmpDir, url)
         return r
 
+    def uploadUrlRefusal(self, url):
+        """None if `url` may be forwarded to, else the reason it may not.
+
+        The host must be listed in proxyAllowedUpstreams AND the URL must be
+        one this proxy recently handed out.  Checked before the request body
+        is read and before any connection is made.
+        """
+        try:
+            checkUpstreamUrl(self.cfg.proxyAllowedUpstreams, url)
+        except errors.UpstreamNotAllowed as e:
+            return str(e)
+        if not isUploadUrlRecorded(self.cfg.tmpDir, url):
+            return 'Illegal changeset upload'
+        return None
+
     def isUploadUrlAllowed(self, url):
-        """True if `url` is an upload URL this proxy recently handed out."""
-        return isUploadUrlRecorded(self.cfg.tmpDir, url)
+        """True if `url` is an upload URL this proxy recently handed out
+        to an upstream it is allowed to contact."""
+        return self.uploadUrlRefusal(url) is None
 
     def setBaseUrlOverride(self, rawUrl, headers, isSecure):
         # Setting it to None here will make urlBase() do the right thing
@@ -1497,6 +1677,7 @@ class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
         # 44 returns a string to avoid XML-RPC marshal limits
         sizes = [ int(x) for x in sizes ]
 
+        url = self._checkUpstream(url)
         (fd, tmpPath) = tempfile.mkstemp(dir = self.cfg.tmpDir,
                                          suffix = '.tmp')
         dest = util.ExtendedFile(tmpPath, "w+b", buffering = False)

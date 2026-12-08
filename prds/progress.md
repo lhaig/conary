@@ -1389,3 +1389,9 @@ PATTERN: security - When wiring trust into N outbound sites, the right-CA test (
 Proxy-only servers forward uploads only to URLs they handed out in a same-origin prepareChangeSet reply; everything else 403 with no outbound connection. do_PUT completes its response. py3tests/test_proxy_put_relay.py (54), proxytest testCommitThroughProxy end to end. Review MINOR. XML-RPC relay SSRF remains, reported.
 PATTERN: security - An allowlist that WSGI workers must share goes on disk in a private 0700 directory (checked with lstat, owned by euid), not in memory: the harness forks per request and gunicorn runs several workers.
 PATTERN: security - Validate a recorded URL against the origin the request actually went to, not just "seen before": an attacker-controlled upstream can return any URL.
+
+## 2026-12-08: 5.6d proxy upstream allowlist
+
+proxyAllowedUpstreams: a proxy contacts only listed upstreams (empty = none), checked before DNS/connect on every outbound path; file:// fetches refused in proxy mode. py3tests/test_proxy_upstream_allowlist.py (127), each site mutation-checked; real proxied commit still passes. Review MINOR.
+PATTERN: security - Host globs must not apply to IP literals: '*.1' as a suffix match covers every address ending in .1.
+PATTERN: process - Check a reviewer's "test was skipped" claim with -rA before acting on it; here the test had run and passed.

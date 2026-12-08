@@ -107,6 +107,8 @@ class ProxyUnitTest(testcase.TestCaseWithWorkDir):
         cfg = netserver.ServerConfig()
         cfg.changesetCacheDir = os.path.join(self.workDir, "changesetCache")
         cfg.proxyContentsDir = os.path.join(self.workDir, "proxyContents")
+        # the (mocked) upstream this test fetches the changeset from
+        cfg.configLine('proxyAllowedUpstreams repos.example.com')
         prs = netreposproxy.ProxyRepositoryServer(cfg, "/someUrl")
         rawUrl = '/blah'
         headers = {'X-Conary-Proxy-Host' : 'repos.example.com'}
@@ -212,10 +214,15 @@ class ProxyTest(rephelp.RepositoryHelper):
         # URL not specifying it).
         self.cfg.entitlement.append(('example.com', 'sikrit'))
         authToken = AuthToken('test', 'foo', [], '127.0.0.1')
+        # createCaller reads the proxy's upstream allowlist from its config;
+        # the https:443 URL it rewrites to matches a port-less entry
+        cfg = netserver.ServerConfig()
+        cfg.configLine('entitlement example.com sikrit')
+        cfg.configLine('proxyAllowedUpstreams example.com')
         caller = netreposproxy.ProxyCallFactory.createCaller('unused', 'unused',
             'http://example.com/conary', proxyMap = self.cfg.getProxyMap(),
             authToken = authToken, localAddr = '1.2.3.4',
-            protocolString = "protocolString", headers = {}, cfg = self.cfg,
+            protocolString = "protocolString", headers = {}, cfg = cfg,
             targetServerName = 'example.com', remoteIp = '5.6.7.8',
             isSecure = False, baseUrl = "http://blah", systemId='foo')
         self.assertEqual(caller.url.scheme, 'https')

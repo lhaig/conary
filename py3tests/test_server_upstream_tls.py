@@ -112,8 +112,15 @@ def upstream(certs):
         srv.stop()
 
 
-def serverCfg(tmp_path, trusted=()):
+# The loopback upstreams these TLS tests talk to.  Tests about the allowlist
+# itself (test_proxy_upstream_allowlist) build their own configs.
+LOOPBACK_ALLOW = ('127.0.0.1:*', 'localhost:*')
+
+
+def serverCfg(tmp_path, trusted=(), allow=LOOPBACK_ALLOW):
     cfg = netserver.ServerConfig()
+    for a in allow:
+        cfg.configLine('proxyAllowedUpstreams %s' % a)
     base = os.path.realpath(str(tmp_path))
     os.makedirs(base + '/tmp', exist_ok=True)
     cfg.configLine('serverName localhost')
@@ -172,6 +179,7 @@ def xmlrpcUpstream(certs, tmp_path_factory):
 
 def makeCaller(srv, trusted):
     cfg = netserver.ServerConfig()
+    cfg.configLine('proxyAllowedUpstreams localhost:*')
     for t in trusted:
         cfg.configLine('trustedCerts %s' % t)
     rawUrl = 'https://localhost:%d/conary/' % srv.port
@@ -311,7 +319,7 @@ class TestStandalonePutForwarding:
             conn.close()
 
     def front(self, certs, tmp_path_factory, name, trusted, record=None):
-        extra = 'proxyContentsDir %s\n' % (
+        extra = 'proxyContentsDir %s\nproxyAllowedUpstreams 127.0.0.1:*\n' % (
             tmp_path_factory.mktemp(name + 'pc'))
         for t in trusted:
             extra += 'trustedCerts %s\n' % t

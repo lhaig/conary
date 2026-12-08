@@ -3479,6 +3479,23 @@ class ServerConfig(ConfigFile):
     proxy                   = (CfgProxy, None)
     conaryProxy             = (CfgProxy, None)
     proxyMap                =  CfgProxyMap
+    proxyAllowedUpstreams   = (CfgList(CfgString), [],
+            'Upstream hosts a proxy (proxyContentsDir) may contact; one '
+            '"host[:port]" per line.  A proxy refuses every other upstream '
+            'before any DNS lookup or connection, so the default (empty) '
+            'refuses all of them and repositoryMap hosts are not implicitly '
+            'allowed.  "host" matches only the default port of the URL scheme '
+            '(80 for http, 443 for https); "host:N" matches port N only; '
+            '"host:*" matches any port.  host is an exact name or address '
+            '(IPv6 as "[::1]:8080") or "*.example.com", which matches '
+            'a.example.com and a.b.example.com but not example.com (globs are for '
+            'names; a numeric suffix such as "*.1" is invalid); "*" alone '
+            'allows every host and should only be written deliberately.  '
+            'Matching is on the host name in the URL and is case-insensitive; '
+            'no DNS resolution is done, so a listed name that is re-pointed '
+            'in DNS is still allowed.  Only http and https upstreams are '
+            'ever contacted.  The check applies to the target URL, not to '
+            'the proxyMap or conaryProxy next hop.')
     paranoidCommits         = (CfgBool, False)
     proxyContentsDir        = CfgPath
     readOnlyRepository      = CfgBool

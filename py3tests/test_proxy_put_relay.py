@@ -105,7 +105,8 @@ class FakeCaller:
 
 
 def makeProxy(tmp_path):
-    cfg = serverCfg(tmp_path)
+    # allow-all, so these tests exercise only the upload-URL record check
+    cfg = serverCfg(tmp_path, allow=('*:*',))
     return proxy.ProxyRepositoryServer(cfg, 'http://proxy/conary'), cfg
 
 
@@ -299,11 +300,13 @@ class TestWsgiPutRelay:
 class Front:
     """A real server.py (proxy mode) subprocess."""
 
-    def __init__(self, cert, tmp_path_factory, name, extra=''):
+    def __init__(self, cert, tmp_path_factory, name, extra='',
+                 allow=('127.0.0.1:*',)):
         pc = tmp_path_factory.mktemp(name + 'pc')
+        allowLines = ''.join('proxyAllowedUpstreams %s\n' % a for a in allow)
         self.server = HttpsServer(
             tmp_path_factory.mktemp(name), *cert,
-            extraConfig='proxyContentsDir %s\n%s' % (pc, extra),
+            extraConfig='proxyContentsDir %s\n%s%s' % (pc, allowLines, extra),
             withUser=False)
         self.tmpDir = str(self.server.dir / 'tmp')
 
