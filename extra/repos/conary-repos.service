@@ -1,0 +1,24 @@
+# gunicorn serving conary.server.wsgi_dispatcher on 127.0.0.1:7720 (see
+# gunicorn.conf).  nginx terminates TLS in front of it (nginx-site.conf).
+# The service runs as the unprivileged user "conary", which must exist and own
+# the repository's contents and tmp directories; local PostgreSQL access is
+# by peer authentication as that same user.  Needs conary on PYTHONPATH: set
+# it in a drop-in (Environment=PYTHONPATH=...) when conary is not installed
+# in site-packages.
+[Unit]
+Description=Conary repository server (gunicorn)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=conary
+Group=conary
+EnvironmentFile=/etc/sysconfig/conary-repos
+LogsDirectory=conary-repos
+ExecStart=/usr/bin/gunicorn $GUNICORN_ARGS
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1395,3 +1395,10 @@ PATTERN: security - Validate a recorded URL against the origin the request actua
 proxyAllowedUpstreams: a proxy contacts only listed upstreams (empty = none), checked before DNS/connect on every outbound path; file:// fetches refused in proxy mode. py3tests/test_proxy_upstream_allowlist.py (127), each site mutation-checked; real proxied commit still passes. Review MINOR.
 PATTERN: security - Host globs must not apply to IP literals: '*.1' as a suffix match covers every address ending in .1.
 PATTERN: process - Check a reviewer's "test was skipped" claim with -rA before acting on it; here the test had run and passed.
+
+## 2026-12-08: 5.7 repo-vm.sh provisioning
+
+conary-distro repo-vm.sh builds Lima conary-repo with PostgreSQL, gunicorn, nginx+TLS and an admin user; idempotent (second up 1.8 s, nothing changes). conary-repo left running at https://127.0.0.1:8443/conary/. extra/repos sysconfig fixed and a systemd unit added. Review MINOR.
+PATTERN: deploy - Fedora SELinux: nginx -> gunicorn on a high port needs the port labelled http_port_t AND httpd_can_network_relay; the label alone still gives 502.
+PATTERN: deploy - systemd EnvironmentFile does not accept `export`; gunicorn -u/-g only work when started as root.
+PATTERN: deploy - A provisioning step that replaces code or app config must restart the app server; gunicorn max_requests respawns otherwise mix old and new code.

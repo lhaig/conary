@@ -19,6 +19,7 @@ all: default-subdirs default-all
 
 install: install-subdirs
 	$(INSTALL) -D -m0644 repos/conary-repos.sysconfig $(DESTDIR)/etc/sysconfig/conary-repos
+	$(INSTALL) -D -m0644 repos/conary-repos.service $(DESTDIR)/usr/lib/systemd/system/conary-repos.service
 	$(INSTALL) -D -m0644 repos/gunicorn.conf $(DESTDIR)/etc/conary-repos/gunicorn.conf
 	$(INSTALL) -D -m0644 repos/logrotate.conf $(DESTDIR)/etc/logrotate.d/conary-repos.conf
 	$(INSTALL) -D -m0644 repos/nginx-globals $(DESTDIR)/etc/nginx/conf.d/conary-common.conf
