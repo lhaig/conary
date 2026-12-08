@@ -1,6 +1,6 @@
 # PRD: Hosted Conary repository server on Python 3
 
-Status: research (2026-12-06)
+Status: done (2026-12-08)
 Repos: lhaig/conary (main), lhaig/conary-distro (main)
 
 ## 1. Introduction
@@ -155,3 +155,34 @@ User decisions (2026-12-06): host = local VM first; stack = WSGI + gunicorn + re
 - D-2 (OQ-2): Conary runs on the repo VM as a source tree on `PYTHONPATH`, with the C extensions built in place. `repo-vm.sh deploy` copies the current checkout in. RPM or self-hosted install comes later.
 - D-3 (OQ-3): No anonymous read. Read and write both require authentication.
 - D-4 (OQ-4): The `conary-repo` Lima instance gets a 40 GiB disk.
+
+## 9. Outcome (2026-12-08)
+
+`conary-distro/run-proof.sh --clean --repo hosted` passes all nine stages in
+836 s against the Lima VM `conary-repo` (Fedora 45, PostgreSQL, gunicorn
+behind nginx with TLS from a private CA), reached from the container as
+https://host.docker.internal:8443/conary/. The repo stage commits 223
+capsules in 661 s (local server: 515 s); both boots report
+BOOTSTRAP-SELFTEST OK troves=225. nginx logged 450 changeset PUTs and 449
+changeset GETs on the https URL and no errors. A re-run of the repo stage
+skips all 223 in 1 s. The conary_test baseline matches 2026-12-05 per test
+(2760 passed with the new testCommitThroughProxy, 71 skipped, the same 2
+known failures, no crashes).
+
+Deviations and decisions:
+- TLS verified by default (5.6a): a client without trustedCerts now verifies
+  against the system store instead of connecting unverified; there is no
+  opt-out. Server-side upstream fetches (password URL, entitlements, proxy
+  upstreams) take the server's trustedCerts.
+- Commit races on PostgreSQL (5.5a, 5.5b): commits stay unserialised;
+  unique-violation losers are retried within deadlockRetry, and FilePaths,
+  LabelMap and FlavorMap gained unique indexes.
+- Pre-existing proxy holes closed (5.6c, 5.6d, user decision): the PUT relay
+  only forwards upload URLs the upstream issued, and a proxy talks only to
+  upstreams in a new allowlist option (default empty, refuse all).
+- Container reaches the VM through Docker Desktop's host relay to the
+  127.0.0.1-only Lima forward; nothing is exposed on the LAN.
+- Secrets (CA key, admin password) live only in the VM and in
+  work/repo-vm/ (0700, files 0600).
+- Later: conarycfg/_getOpener has no trustedCerts; DNS rebinding of the
+  proxy's name checks.

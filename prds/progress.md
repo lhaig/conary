@@ -1426,3 +1426,9 @@ Comments: conary scope had no task/requirement references; conary-distro had 16 
 
 IR-1: behavioural install-root.sh test (root-only) for the stale root.ok marker; DB-6: fsrepos stderr logging tests on the unretried and retried paths. Both mutation-checked.
 PATTERN: testing - A text test that checks a script with str.index() passes when the call is neutralised (`true || cmd`); anchor to a line of its own or run the script.
+
+## 2026-12-08: 5.10 hosted boot proof, Phase 5 closed
+
+- run-proof.sh --clean --repo hosted: ALL STAGES PASSED, 836 s (fetch 72, repo 661, rest under 30 each). Both boots troves=225. nginx: 450 PUT + 449 GET to https://host.docker.internal:8443, no errors (only client-body buffering notices). --only repo re-run: 0 cooked, 223 skipped, 1 s.
+- Baseline tmp/baseline-20261208-p5: identical per test to baseline-20261205-p4, plus testCommitThroughProxy (new in 5.6) passing: 2760 passed, 71 skipped, 2 known failures, no crashes.
+- PRD moved to done/ with an Outcome section.
