@@ -1408,3 +1408,8 @@ PATTERN: deploy - A provisioning step that replaces code or app config must rest
 repo-vm.sh deploy (no-op when unchanged), admin password to work/repo-vm/ over stdout only, robust admin probe. devenv container reaches the VM at https://host.docker.internal:8443/conary/ with verified TLS; listener stays 127.0.0.1. Review MINOR.
 PATTERN: deploy - Docker Desktop for Mac relays host.docker.internal to the host's loopback, so a 127.0.0.1-only forward is reachable from containers without exposing it on the LAN.
 PATTERN: shell - In pipefail mode `printf | grep -q` can fail on SIGPIPE; feed grep with a here-string.
+
+## 2026-12-08: 5.9 run-proof.sh hosted mode
+
+run-proof.sh --repo hosted points the repo, conary, group and root stages at the VM over verified HTTPS; local default unchanged. Read-only check against the VM passed. Review MINOR; orchestrator added REPO_URL validation in lib/repo.sh and checked root can read the VM files.
+PATTERN: shell - Validate any value written into a config file where it is written, not only in the caller; the library can be used directly.
