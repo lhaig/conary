@@ -1432,3 +1432,5 @@ PATTERN: testing - A text test that checks a script with str.index() passes when
 - run-proof.sh --clean --repo hosted: ALL STAGES PASSED, 836 s (fetch 72, repo 661, rest under 30 each). Both boots troves=225. nginx: 450 PUT + 449 GET to https://host.docker.internal:8443, no errors (only client-body buffering notices). --only repo re-run: 0 cooked, 223 skipped, 1 s.
 - Baseline tmp/baseline-20261208-p5: identical per test to baseline-20261205-p4, plus testCommitThroughProxy (new in 5.6) passing: 2760 passed, 71 skipped, 2 known failures, no crashes.
 - PRD moved to done/ with an Outcome section.
+
+- 2026-12-08: user named the distro Warren (no distro or Foresight/rPath clash found on the web; trademark registries not checked). No renames made.
