@@ -1421,3 +1421,8 @@ swept 28: 26 guarded, 2 confirmed unguarded, 0 refuted, 0 could-not-break/stale.
 - DB-6 (low): fsrepos.commitChangeSet's stderr message and traceback for a non-retried ColumnNotUnique (sqlite) can be removed with no test failing; the exception is still raised, only the server-log diagnostic is lost. Test would go in py3tests/test_commit_race_pg.py (capsys on the no-retry path).
 - IR-1 (medium): install-root.sh clearing ROOT.ok before touching ROOT can be disabled with no test failing; test_install_root_clears_before_prepare_and_sets_after_checks only checks the script text, so `true || root_ok_clear` passes. A failed --force rerun would keep the old root.ok and make-image.sh would image a half-installed root. Test would run install-root.sh with a stale root.ok and a forced early failure.
 Comments: conary scope had no task/requirement references; conary-distro had 16 in 12 files (US-/FR-/D-/task numbers), removed with the facts kept; long blocks are script usage headers and were left. Ratio 0.13. conary-distro 693 passed after the edits.
+
+## 2026-12-08: 5.9a, 5.9b sweep gaps closed
+
+IR-1: behavioural install-root.sh test (root-only) for the stale root.ok marker; DB-6: fsrepos stderr logging tests on the unretried and retried paths. Both mutation-checked.
+PATTERN: testing - A text test that checks a script with str.index() passes when the call is neutralised (`true || cmd`); anchor to a line of its own or run the script.

@@ -20,7 +20,7 @@ import pytest
 
 from conary.dbstore import psycopg2_drv, sqlerrors, sqlite_drv
 from conary.repository import changeset, errors
-from conary.repository.netrepos import netserver
+from conary.repository.netrepos import fsrepos, netserver
 from conary_test import rephelp
 from testutils import sqlharness
 
@@ -48,6 +48,10 @@ class CommitRaceTest(rephelp.RepositoryHelper):
     @pytest.fixture(autouse=True)
     def _injectCapsys(self, capsys):
         self.capsys = capsys
+
+    @pytest.fixture(autouse=True)
+    def _injectMonkeypatch(self, monkeypatch):
+        self.monkeypatch = monkeypatch
 
     def setUp(self):
         rephelp.RepositoryHelper.setUp(self)
@@ -196,6 +200,51 @@ class CommitRaceTest(rephelp.RepositoryHelper):
         server._commitChangeSet = stub
         server.db.retryUniqueViolations = retryFlag
         return calls, url
+
+    def fsreposCommit(self, exc, retryFlag):
+        """Drive the real FilesystemRepository.commitChangeSet with the
+        changeset job forced to raise exc; checks that exc itself
+        propagates. Returns (stderr, rollback wrapper)."""
+        server = self.newServer()
+        repos = server.repos
+        assert repos.troveStore.db is server.db
+        server.db.retryUniqueViolations = retryFlag
+
+        def raiser(*a, **kw):
+            raise exc
+        self.monkeypatch.setattr(fsrepos, 'FilesystemChangeSetJob', raiser)
+        rollback = _Wrapped(repos.troveStore.rollback)
+        self.monkeypatch.setattr(repos.troveStore, 'rollback', rollback)
+        self.capsys.readouterr()
+        with pytest.raises(type(exc)) as ei:
+            repos.commitChangeSet(changeset.ReadOnlyChangeSet())
+        assert ei.value is exc
+        return self.capsys.readouterr().err, rollback
+
+    def testFsreposLogsUnretriedUniqueViolation(self):
+        out, rollback = self.fsreposCommit(
+            sqlerrors.ColumnNotUnique('dup key dirnames_uq'), False)
+        for text in ('exception occurred while committing change set',
+                     'Traceback', 'ColumnNotUnique', 'dup key dirnames_uq',
+                     'attempting rollback'):
+            assert text in out
+        assert rollback.calls == 1
+
+    def testFsreposQuietOnRetriedUniqueViolation(self):
+        out, rollback = self.fsreposCommit(
+            sqlerrors.ColumnNotUnique('dup key dirnames_uq'), True)
+        for text in ('Traceback', 'exception occurred while committing',
+                     'attempting rollback'):
+            assert text not in out
+        assert rollback.calls == 1
+
+    def testFsreposQuietOnDatabaseLocked(self):
+        out, rollback = self.fsreposCommit(sqlerrors.DatabaseLocked('dl'),
+                                           False)
+        for text in ('Traceback', 'exception occurred while committing',
+                     'attempting rollback'):
+            assert text not in out
+        assert rollback.calls == 1
 
     def testSqliteNoRetryOnUniqueViolation(self):
         server = self.newServer()
