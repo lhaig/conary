@@ -1402,3 +1402,9 @@ conary-distro repo-vm.sh builds Lima conary-repo with PostgreSQL, gunicorn, ngin
 PATTERN: deploy - Fedora SELinux: nginx -> gunicorn on a high port needs the port labelled http_port_t AND httpd_can_network_relay; the label alone still gives 502.
 PATTERN: deploy - systemd EnvironmentFile does not accept `export`; gunicorn -u/-g only work when started as root.
 PATTERN: deploy - A provisioning step that replaces code or app config must restart the app server; gunicorn max_requests respawns otherwise mix old and new code.
+
+## 2026-12-08: 5.8 repo-vm deploy, secrets, container access
+
+repo-vm.sh deploy (no-op when unchanged), admin password to work/repo-vm/ over stdout only, robust admin probe. devenv container reaches the VM at https://host.docker.internal:8443/conary/ with verified TLS; listener stays 127.0.0.1. Review MINOR.
+PATTERN: deploy - Docker Desktop for Mac relays host.docker.internal to the host's loopback, so a 127.0.0.1-only forward is reachable from containers without exposing it on the LAN.
+PATTERN: shell - In pipefail mode `printf | grep -q` can fail on SIGPIPE; feed grep with a here-string.
