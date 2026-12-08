@@ -16,15 +16,19 @@
 
 import pickle
 import errno
+import hashlib
 import itertools
 import os
 import resource
+import stat
 import struct
 import tempfile
 import time
+import urllib.parse
 
 from conary import constants, conarycfg, trove
-from conary.lib import digestlib, sha1helper, tracelog, urlparse, util
+from conary.lib import digestlib, networking, sha1helper, tracelog
+from conary.lib import urlparse, util
 from conary.lib.http import http_error
 from conary.lib.http import request as req_mod
 from conary.repository import changeset, datastore, errors, netclient
@@ -1322,6 +1326,107 @@ class FileCachingChangesetFilter(BaseCachingChangesetFilter):
                                       integrityCheck = False)
 
 
+# How long a recorded upload URL stays valid for forwarding a PUT.
+UPLOAD_URL_TTL = 24 * 3600
+_UPLOAD_DIR = 'proxy-uploads'
+_DEFAULT_PORTS = {'http': 80, 'https': 443}
+
+
+def normalizeUploadUrl(url):
+    """Reduce an upload URL to a comparable key, or None if it is not a
+    usable absolute http(s) URL.
+
+    The key is (scheme, lowercased host, port with the scheme default filled
+    in, path, query); userinfo and fragment are dropped so that the URL the
+    upstream reported and the URL a client PUTs to compare equal however each
+    was spelled.
+    """
+    if isinstance(url, bytes):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+        scheme = parts.scheme.lower()
+        if scheme not in _DEFAULT_PORTS:
+            return None
+        hostport = parts.netloc.rpartition('@')[2]
+        host, port = networking.splitHostPort(hostport)
+        if not host:
+            return None
+        if port is None:
+            port = _DEFAULT_PORTS[scheme]
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return (scheme, host.lower(), port, parts.path, parts.query)
+
+
+def _uploadRecordDir(tmpDir, create=False):
+    """Return the private record directory, or None if it cannot be trusted
+    (not ours, a symlink, or group/world accessible)."""
+    path = os.path.join(tmpDir, _UPLOAD_DIR)
+    if create:
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            pass
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    if (not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid()
+            or st.st_mode & 0o077):
+        return None
+    return path
+
+
+def _uploadRecordName(key):
+    return hashlib.sha256(repr(key).encode('utf-8')).hexdigest()
+
+
+def recordUploadUrl(tmpDir, url, now=None):
+    """Remember that this proxy handed out `url` as an upload target."""
+    key = normalizeUploadUrl(url)
+    if key is None:
+        return False
+    now = time.time() if now is None else now
+    directory = _uploadRecordDir(tmpDir, create=True)
+    if directory is None:
+        return False
+    for name in os.listdir(directory):
+        try:
+            if os.lstat(os.path.join(directory, name)).st_mtime < (
+                    now - UPLOAD_URL_TTL):
+                os.unlink(os.path.join(directory, name))
+        except OSError:
+            pass
+    path = os.path.join(directory, _uploadRecordName(key))
+    try:
+        fd = os.open(path,
+                os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        os.close(fd)
+        os.utime(path, (now, now))
+    except OSError as err:
+        # not recorded: the later PUT is refused, the commit call still works
+        tracelog.logMe(1, 'cannot record upload url: %s' % err)
+        return False
+    return True
+
+
+def isUploadUrlRecorded(tmpDir, url, now=None):
+    """True only if `url` was recorded and has not expired."""
+    key = normalizeUploadUrl(url)
+    if key is None:
+        return False
+    directory = _uploadRecordDir(tmpDir)
+    if directory is None:
+        return False
+    now = time.time() if now is None else now
+    try:
+        st = os.lstat(os.path.join(directory, _uploadRecordName(key)))
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode) and st.st_mtime >= now - UPLOAD_URL_TTL
+
+
 class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
 
     # class for proxy servers used by standalone and apache implementations
@@ -1334,6 +1439,30 @@ class ProxyRepositoryServer(Memcache, FileCachingChangesetFilter):
         Memcache.__init__(self, cfg)
         FileCachingChangesetFilter.__init__(self, cfg, basicUrl)
         self.callFactory = ProxyCallFactory()
+
+    def prepareChangeSet(self, caller, authToken, clientVersion, jobList=None,
+                         mirror=False):
+        """Forward prepareChangeSet and remember the upload URL it returns.
+
+        The client PUTs the changeset to that URL through this proxy; only
+        URLs recorded here, and reported by the server the call went to, are
+        ever forwarded (see isUploadUrlAllowed).
+        """
+        r = caller.prepareChangeSet(clientVersion, jobList, mirror)
+        url = r if isinstance(r, str) else (
+                r[0] if isinstance(r, (list, tuple)) and r else None)
+        target = getattr(caller, 'url', None)
+        key = normalizeUploadUrl(url) if isinstance(url, str) else None
+        if key is not None and target is not None:
+            # the upstream may only name itself as the upload target
+            if key[:3] == (target.scheme.lower(), str(target.hostport.host).lower(),
+                    target.hostport.port):
+                recordUploadUrl(self.cfg.tmpDir, url)
+        return r
+
+    def isUploadUrlAllowed(self, url):
+        """True if `url` is an upload URL this proxy recently handed out."""
+        return isUploadUrlRecorded(self.cfg.tmpDir, url)
 
     def setBaseUrlOverride(self, rawUrl, headers, isSecure):
         # Setting it to None here will make urlBase() do the right thing

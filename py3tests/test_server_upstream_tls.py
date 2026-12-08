@@ -275,10 +275,13 @@ class TestUrlOpenerSites:
 class TestWsgiPutForwarding:
     def put(self, tmp_path, trusted, url):
         cfg = serverCfg(tmp_path, trusted)
+        proxy.recordUploadUrl(cfg.tmpDir, url)
         handler = wsgi_hooks.ConaryHandler(cfg)
         handler.request = webob.Request.blank(
             url, method='PUT', body=b'changeset-bytes')
         handler.repositoryServer = None
+        handler.proxyServer = proxy.ProxyRepositoryServer(
+            cfg, 'https://proxy/conary')
         return handler.putChangeset()
 
     def test_wrong_ca(self, tmp_path, upstream, wrongCa):
@@ -307,20 +310,24 @@ class TestStandalonePutForwarding:
         finally:
             conn.close()
 
-    def front(self, certs, tmp_path_factory, name, trusted):
+    def front(self, certs, tmp_path_factory, name, trusted, record=None):
         extra = 'proxyContentsDir %s\n' % (
             tmp_path_factory.mktemp(name + 'pc'))
         for t in trusted:
             extra += 'trustedCerts %s\n' % t
-        return HttpsServer(tmp_path_factory.mktemp(name), *certs.good,
-                           extraConfig=extra, withUser=False)
+        srv = HttpsServer(tmp_path_factory.mktemp(name), *certs.good,
+                          extraConfig=extra, withUser=False)
+        if record:
+            # the proxy only forwards to upload URLs it handed out
+            assert proxy.recordUploadUrl(str(srv.dir / 'tmp'), record)
+        return srv
 
     @pytest.mark.parametrize('which', ['otherCa', 'noConfig'])
     def test_wrong_ca(self, certs, tmp_path_factory, upstream, emptyStore,
                       which):
         trusted = [certs.otherCa] if which == 'otherCa' else []
         front = self.front(certs, tmp_path_factory, 'putbad' + which,
-                           trusted)
+                           trusted, record=upstream.url('/up'))
         try:
             status = self.sendPut(front, certs, upstream.url('/up'))
         finally:
@@ -330,15 +337,13 @@ class TestStandalonePutForwarding:
         assert upstream.requests == []
 
     def test_right_ca(self, certs, tmp_path_factory, upstream):
-        front = self.front(certs, tmp_path_factory, 'putgood', [certs.ca])
+        front = self.front(certs, tmp_path_factory, 'putgood', [certs.ca],
+                           record=upstream.url('/up'))
         try:
             status = self.sendPut(front, certs, upstream.url('/up'))
         finally:
             front.stop()
-        # do_PUT sends the status line without end_headers (pre-existing), so
-        # the client may see the connection drop; the server log and the
-        # upstream are the evidence the forward succeeded.
-        assert status in (None, 200)
+        assert status == 200
         assert '/up HTTP/1.1" 200' in front.logText()
         assert upstream.requests == [('PUT', '/up', b'changeset-bytes')]
         assert 'Traceback' not in front.logText()

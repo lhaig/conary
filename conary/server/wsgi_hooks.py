@@ -564,8 +564,10 @@ class ConaryHandler(object):
     def putChangeset(self):
         """PUT method -- handle changeset uploads."""
         if not self.repositoryServer:
-            # FIXME: this mechanism is unauthenticated and can probably be used
-            # to PUT content to random things on the internet
+            # Proxy-only: forward only to an upload URL this proxy handed out.
+            if not self.proxyServer.isUploadUrlAllowed(self.request.url):
+                return self._makeError('403 Forbidden',
+                        "Illegal changeset upload")
             if 'content-length' in self.request.headers:
                 size = int(self.request.headers['content-length'])
             else:

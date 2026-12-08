@@ -1383,3 +1383,9 @@ PATTERN: testing - Pin an empty system store (SSL_CERT_FILE/SSL_CERT_DIR at empt
 
 Server option trustedCerts wired to proxy upstream XML-RPC, proxy URL fetches, PUT forwarding and netauth external checks. py3tests/test_server_upstream_tls.py (28), each site mutation-checked. Review MINOR. Pre-existing open relay in proxy-only PUT forwarding logged under Later (hosted repo not proxy-only).
 PATTERN: security - When wiring trust into N outbound sites, the right-CA test (CA not in the system store) is the one that catches a missing wire; the wrong-CA test passes either way.
+
+## 2026-12-08: 5.6c proxy PUT relay closed
+
+Proxy-only servers forward uploads only to URLs they handed out in a same-origin prepareChangeSet reply; everything else 403 with no outbound connection. do_PUT completes its response. py3tests/test_proxy_put_relay.py (54), proxytest testCommitThroughProxy end to end. Review MINOR. XML-RPC relay SSRF remains, reported.
+PATTERN: security - An allowlist that WSGI workers must share goes on disk in a private 0700 directory (checked with lstat, owned by euid), not in memory: the harness forks per request and gunicorn runs several workers.
+PATTERN: security - Validate a recorded URL against the origin the request actually went to, not just "seen before": an attacker-controlled upstream can return any URL.

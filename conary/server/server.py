@@ -294,10 +294,17 @@ class HttpRequests(SimpleHTTPRequestHandler):
         authToken = self.getAuth()
 
         if self.cfg.proxyContentsDir:
+            # Only forward to an upload URL this proxy handed out; refuse
+            # everything else before reading the body or connecting out.
+            if not self.netProxy.isUploadUrlAllowed(self.path):
+                self.send_error(403)
+                return
             status, reason = netclient.httpPutFile(
                     self.path, self.rfile, contentLength,
                     caCerts=self.cfg.trustedCerts)
             self.send_response(status)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
             return
 
         path = self.path.split("?")[-1]

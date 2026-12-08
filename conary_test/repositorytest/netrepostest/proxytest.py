@@ -238,6 +238,27 @@ class ProxyTest(rephelp.RepositoryHelper):
         # only work if the 'other' user is added in by the proxy
         proxyRepos.c[hostname].checkVersion()
 
+    def testCommitThroughProxy(self):
+        """A changeset committed via a proxy reaches the repository: the
+        upload URL from prepareChangeSet is recorded by the proxy, so its
+        PUT is forwarded."""
+        self.stopRepository(2)
+        repos = self.openRepository(2)
+        proxyServer = self.getConaryProxy()
+        proxyServer.start()
+        try:
+            cfg = copy.deepcopy(self.cfg)
+            proxyServer.addToConfig(cfg)
+            proxyRepos = conaryclient.ConaryClient(cfg).getRepos()
+
+            trv = self.addComponent('foo:data', '/localhost2@rpl:linux/1-1-1',
+                    repos=proxyRepos)
+            self.assertTrue(repos.hasTrove(
+                trv.getName(), trv.getVersion(), trv.getFlavor()))
+        finally:
+            proxyServer.stop()
+            self.stopRepository(2)
+
     def testTruncatedChangesets(self):
         """
         Test that a proxy will not cache a changeset that has been truncated in
