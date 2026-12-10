@@ -47,7 +47,7 @@ distro_rw() { CONARY_DISTRO_SRC="$TMP/distro" "$RUN" sh -c 'touch /distro/w && r
 check "distro mount lists top level" distro_lists
 check "distro mount is read-write" distro_rw
 
-# Default absent: a copied devenv tree with no sibling conary-distro.
+# Default absent: a copied devenv tree with no sibling warren.
 mkdir -p "$TMP/repo/devenv"
 cp "$ROOT/devenv/run" "$ROOT/devenv/policy_src.sh" "$ROOT/devenv/Dockerfile" "$TMP/repo/devenv/"
 distro_absent() { env -u CONARY_DISTRO_SRC "$TMP/repo/devenv/run" sh -c 'test ! -e /distro'; }

@@ -5,7 +5,7 @@
 #   DEVENV_ROOT=1                run as root instead of the invoking user
 #   --root                       same as DEVENV_ROOT=1; must be the first argument
 #   CONARY_POLICY_SRC=<dir>      conary-policy checkout to mount at /policy (default ../conary-policy)
-#   CONARY_DISTRO_SRC=<dir>      conary-distro checkout to mount read-write at /distro (default ../conary-distro)
+#   CONARY_DISTRO_SRC=<dir>      warren checkout to mount read-write at /distro (default ../warren)
 # The named volume conary-distro-build is mounted at /build (case-sensitive Linux fs).
 set -euo pipefail
 
@@ -53,20 +53,20 @@ if ! docker volume inspect "$VOL" >/dev/null 2>&1; then
     fi
 fi
 
-# conary-distro checkout (read-write at /distro). The default is optional; an
+# warren checkout (read-write at /distro). The default is optional; an
 # explicit CONARY_DISTRO_SRC that is missing or unsafe is an error (exit 2).
 distro_args=()
-distro_src=${CONARY_DISTRO_SRC:-$ROOT/../conary-distro}
+distro_src=${CONARY_DISTRO_SRC:-$ROOT/../warren}
 case "$distro_src" in
     *[!A-Za-z0-9._/-]*)
-        echo "devenv: unsafe conary-distro path (allowed: A-Za-z0-9._/-): $distro_src" >&2
+        echo "devenv: unsafe warren path (allowed: A-Za-z0-9._/-): $distro_src" >&2
         exit 2;;
 esac
 if [ -d "$distro_src" ]; then
     distro_src=$(cd "$distro_src" && pwd -P)
     case "$distro_src" in
         *[!A-Za-z0-9._/-]*)
-            echo "devenv: unsafe conary-distro path (allowed: A-Za-z0-9._/-): $distro_src" >&2
+            echo "devenv: unsafe warren path (allowed: A-Za-z0-9._/-): $distro_src" >&2
             exit 2;;
     esac
     distro_args=(-v "$distro_src":/distro)

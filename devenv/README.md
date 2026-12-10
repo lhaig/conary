@@ -51,9 +51,9 @@ with this checkout bind-mounted at `/src` (also the working directory).
   `py3tests/test_devenv_policy_src.py` tests the helper through bash and
   `py3tests/test_conary_policy_load.py` loads every policy module (it fails, not
   skips, when `CONARY_POLICY_PATH` is unset).
-- conary-distro: `devenv/run` mounts the conary-distro checkout read-write at `/distro`
+- warren: `devenv/run` mounts the warren checkout (https://github.com/lhaig/warren) read-write at `/distro`
   (its `work/` directory holds generated RPMs, repo and logs):
-  - default `$ROOT/../conary-distro`; override with `CONARY_DISTRO_SRC=<dir>`;
+  - default `$ROOT/../warren`; override with `CONARY_DISTRO_SRC=<dir>`;
   - a missing default is silently not mounted; an explicit `CONARY_DISTRO_SRC` that
     is not a directory, or any path with characters outside `A-Za-z0-9._/-`, exits 2.
 - `devenv/run --root <command>` runs as root, the same as `DEVENV_ROOT=1`. It is only

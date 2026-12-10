@@ -1434,3 +1434,5 @@ PATTERN: testing - A text test that checks a script with str.index() passes when
 - PRD moved to done/ with an Outcome section.
 
 - 2026-12-08: user named the distro Warren (no distro or Foresight/rPath clash found on the web; trademark registries not checked). No renames made.
+
+- 2026-12-10: conary-distro is now Warren: local checkout ../warren, devenv/run mounts ../warren by default (the Docker volume keeps the name conary-distro-build). Older entries keep the old name. Plain `make` fails in the devenv on a fresh clone (kidc missing); the Warren README uses the targeted build.
