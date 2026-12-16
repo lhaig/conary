@@ -1436,3 +1436,7 @@ PATTERN: testing - A text test that checks a script with str.index() passes when
 - 2026-12-08: user named the distro Warren (no distro or Foresight/rPath clash found on the web; trademark registries not checked). No renames made.
 
 - 2026-12-10: conary-distro is now Warren: local checkout ../warren, devenv/run mounts ../warren by default (the Docker volume keeps the name conary-distro-build). Older entries keep the old name. Plain `make` fails in the devenv on a fresh clone (kidc missing); the Warren README uses the targeted build.
+
+## 2026-12-16: Phase 6 imported (rMake on Python 3)
+
+PRD prd-rmake-python3-port.md moved to backlog/; 9 tasks (6.1-6.9). Phase 5 collapsed into TASKS-archive.md. lhaig/rmake now has `main` (pushed from master c7c5df6; the user switches the default and deletes master on GitHub, the token cannot rename branches: 403). conary-policy's merged `master` deleted. Fresh-clone Warren build from the public repos passed (779 s, troves=225 on both boots). Long-term goal recorded: Warren from scratch, a separate PRD after this phase.
