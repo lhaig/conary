@@ -5,6 +5,7 @@ use is provided.  This module must not import testrunner (testrunner imports
 it).
 """
 import inspect
+import sys
 import types
 
 _MISSING = object()
@@ -53,6 +54,20 @@ class _Manager:
                 queue.append(value)
                 return
         self._appended.append((key, [value]))
+
+    def setReturns(self, values, *args, **kw):
+        """Replace any returns for these arguments with a queue: the values
+        in order, then the last one for every later call."""
+        key = _key(args, kw)
+        self._appended = [(k, q) for k, q in self._appended if k != key]
+        self._returns = [(k, v) for k, v in self._returns if k != key]
+        for value in values[:-1]:
+            self.appendReturn(value, *args, **kw)
+        self.setReturn(values[-1], *args, **kw)
+
+    def popCall(self):
+        """Remove and return the oldest recorded call as (args, kw items)."""
+        return self.calls.pop(0)
 
     def enableMethod(self, name):
         """MockInstance only: run the real method instead of mocking it."""
@@ -236,12 +251,37 @@ def mock(obj, attr, replacement=None):
     return replacement
 
 
-def mockMethod(method, returnValue=None):
+def mockMethod(method, returnValue=_MISSING):
     """Replace a bound method with a MockObject that records its args (no
-    self) and returns returnValue."""
+    self).  It returns returnValue when given, else one stable MockObject."""
     m = mock(method.__self__, method.__name__)
-    m._mock.setDefaultReturn(returnValue)
+    if returnValue is not _MISSING:
+        m._mock.setDefaultReturn(returnValue)
     return m
+
+
+def mockFunction(function, returnValue=_MISSING):
+    """Replace a module-level function, in the module that defines it, with a
+    MockObject until unmockAll()."""
+    module = sys.modules[function.__globals__['__name__']]
+    m = mock(module, function.__name__)
+    if returnValue is not _MISSING:
+        m._mock.setDefaultReturn(returnValue)
+    return m
+
+
+def replaceFunctionOnce(obj, attr, newFn):
+    """Replace obj.attr with newFn for exactly one call: the original is put
+    back on the first call.  unmockAll() also undoes it if never called."""
+    def wrapper(*args, **kw):
+        restore(record)
+        return newFn(*args, **kw)
+
+    wrapper.__name__ = attr
+    record = patch(obj, attr, wrapper)
+    wrapper.restore = lambda: restore(record)
+    _undo.append(record)
+    return wrapper
 
 
 def unmockAll():

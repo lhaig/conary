@@ -413,3 +413,80 @@ def test_testhelptest_still_passes():
         env=env, capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.search(r'^27 passed\b', r.stdout.splitlines()[-1]), r.stdout
+
+
+# -- helpers needed by rmake_test ------------------------------------------
+
+def test_set_returns_queue_then_last_sticks_per_key():
+    """setReturns queues values, keeps the last, and is per argument key."""
+    m = MockObject()
+    m._mock.setReturns([1, 2, 3])
+    m._mock.setReturns(['a', 'b'], 'x')
+    assert [m(), m(), m(), m(), m()] == [1, 2, 3, 3, 3]
+    assert [m('x'), m('x'), m('x')] == ['a', 'b', 'b']
+    m._mock.setReturns([9])
+    assert [m(), m()] == [9, 9]
+
+
+def test_pop_call_returns_oldest_first():
+    """popCall pops (args, kw) in call order."""
+    m = MockObject()
+    m(1, a=2)
+    m(3)
+    assert m._mock.popCall() == ((1,), (('a', 2),))
+    args, kw = m._mock.popCall()
+    assert args == (3,) and kw == ()
+    assert m._mock.calls == []
+
+
+def mocked_target(x):
+    return x
+
+
+def test_mock_function_patches_defining_module():
+    """mockFunction patches the defining module; default only when given."""
+    mod = sys.modules[__name__]
+    m = mock.mockFunction(mocked_target, 'ret')
+    assert mod.mocked_target is m and mocked_target is m
+    assert mod.mocked_target(1) == 'ret'
+    mock.unmockAll()
+    assert mod.mocked_target(1) == 1
+    m = mock.mockFunction(mod.mocked_target)
+    assert m(1) is m(2)
+    mock.unmockAll()
+
+
+def test_replace_function_once_restores_after_first_call():
+    """The replacement is used once, then the original is back."""
+    obj = MockObject()
+    obj.fn = lambda: 'orig'
+    orig = obj.fn
+    wrapper = mock.replaceFunctionOnce(obj, 'fn', lambda: 'new')
+    assert wrapper.__name__ == 'fn'
+    assert obj.fn() == 'new'
+    assert obj.fn is orig and obj.fn() == 'orig'
+    mock.unmockAll()
+    assert obj.fn is orig
+
+
+def test_replace_function_once_undone_by_unmock_all_when_never_called():
+    """A replacement that is never called is still undone."""
+    class C:
+        def fn(self):
+            return 'orig'
+    mock.replaceFunctionOnce(C, 'fn', lambda self: 'new')
+    assert C.fn.__name__ == 'fn' and hasattr(C.fn, 'restore')
+    mock.unmockAll()
+    assert C().fn() == 'orig'
+
+
+def test_mock_method_without_return_value_is_stable_mock_object():
+    """No return value: the same MockObject every call, not None."""
+    class C:
+        def meth(self):
+            return 1
+    c = C()
+    m = mock.mockMethod(c.meth)
+    r = c.meth()
+    assert isinstance(r, MockObject) and c.meth() is r
+    assert m._mock.calls
