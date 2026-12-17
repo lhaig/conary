@@ -14,6 +14,11 @@ RUN dnf install -y --setopt=install_weak_deps=False \
     && setcap cap_sys_chroot=ep "$(readlink -f /usr/bin/python3)"
 # The RPM capsule tests need to chroot as the non-root test user; this file
 # capability on the container's python is what conary_test.requireChroot checks.
+# rMake's build users: the server runs as rmake, chroot builds as rmake-chroot
+# (rootfactory.createRmakeUsers, commands/chroothelper). System accounts: no
+# home, no login shell, uids below 1000 so they never clash with a host uid.
+RUN useradd --system -M -s /sbin/nologin rmake \
+    && useradd --system -M -s /sbin/nologin rmake-chroot
 # devenv/run runs as the invoking host user; give that uid/gid a passwd and
 # group entry so getpwuid/getgrgid work (file ownership tests). Reuse an
 # existing group with that gid (Fedora gid 20 is games).
