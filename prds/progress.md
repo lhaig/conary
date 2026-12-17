@@ -1492,3 +1492,9 @@ rmake 52b6f67; conary 0554d8472 (genuine bug: standalone proxy do_PUT dropped X-
 Test troves on conary-repo: localhost@rmake:support (conary snapshots, conary-policy), localhost@rmake:e2e (hello 1.0-N, one per run).
 PATTERN: conary - The standalone proxy must relay X-Conary-Servername on PUT; a multi-repository server selects the repository by it.
 PATTERN: testing - A stricter assertion can expose a hidden ordering bug; reset server state at the start of an e2e driver instead of trusting the previous run's cleanup.
+
+## 2026-12-17: 6.6b toolchain on conary-repo (DONE)
+
+rmake 3a4a592, no Conary or Warren change. 17 toolchain capsules (e2e manifest names missing from fc45, minus systemd-standalone-sysusers) committed to conary-repo on localhost@bootstrap:fc45-devel by prep-hosted-toolchain.sh using Warren's commit-capsules.sh unmodified (it commits exactly the manifest given; idempotent skip via capsule_state.py verify; refuses if a delta name is on fc45). glibc-devel pinned to 2.44-2 to match the runtime glibc: downloaded from Koji's signed path (data/signed/f577861e/), rpm -K against the container's Fedora 45 key, sha256 in manifest-devel.tsv. Hosted e2e builds the C hello (gcc from fc45-devel, glibc from fc45), all 6.6 checks plus group-bootstrap unchanged. Full e2e 19 passed. Review MINOR (non-blocking, logged): aarch64 hard-coded in the glibc-devel URL; no explicit devel-capsules count marker; driver.sh shellcheck warnings predate the change.
+PATTERN: tooling - Koji's plain package directory has unsigned rpms; the signed copy is under data/signed/<keyid>/.
+PATTERN: rmake - Put a supplementary label last in installLabelPath so names on the main label always win.
