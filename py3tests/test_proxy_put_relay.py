@@ -3,6 +3,7 @@
 Covers proxy.py (recording on prepareChangeSet, the allow check), the
 WSGI putChangeset hook and the standalone server.py do_PUT.
 """
+import base64
 import http.client
 import http.server
 import io
@@ -35,6 +36,7 @@ class FakeUpstream:
 
     def __init__(self, reply=None):
         self.requests = []
+        self.putHeaders = []
         self.reply = reply
         outer = self
 
@@ -61,6 +63,7 @@ class FakeUpstream:
             def do_PUT(self):
                 n = int(self.headers.get('Content-Length', 0))
                 outer.requests.append(('PUT', self.path, self.rfile.read(n)))
+                outer.putHeaders.append(dict(self.headers.items()))
                 self.send_response(200)
                 self.send_header('Content-Length', '0')
                 self.end_headers()
@@ -315,10 +318,10 @@ class Front:
         return http.client.HTTPSConnection('localhost', self.server.port,
                                            context=ctx, timeout=30)
 
-    def put(self, certs, url):
+    def put(self, certs, url, headers=None):
         conn = self.conn(certs)
         try:
-            conn.request('PUT', url, body=BODY)
+            conn.request('PUT', url, body=BODY, headers=headers or {})
             r = conn.getresponse()
             r.read()
             return r.status
@@ -389,3 +392,33 @@ class TestStandalonePutRelay:
         assert front.prepare(certs, fake.url('/conary/')) == 200
         assert front.put(certs, fake.reply) == 403
         assert 'Traceback' not in front.log()
+
+    def relayedHeaders(self, certs, front, fake, headers):
+        assert front.prepare(certs, fake.url('/conary/')) == 200
+        assert front.put(certs, fake.url(UP_PATH), headers) == 200
+        assert fake.puts() == [('PUT', UP_PATH, BODY)]
+        return {k.lower(): v for k, v in fake.putHeaders[0].items()}
+
+    # a hosted repository picks the repository of an upload by these headers
+    # (the WSGI hook relays the same two); without them the PUT is a 404
+    @pytest.mark.parametrize('name,value', [
+        ('X-Conary-Servername', 'localhost'),
+        # entitlement class, then the base64 key (the front parses it)
+        ('X-Conary-Entitlement',
+         'localhost ' + base64.b64encode(b'ent-abc123').decode()),
+    ])
+    def test_repository_header_is_relayed(self, certs, front, fake, name,
+                                          value):
+        got = self.relayedHeaders(certs, front, fake, {name: value})
+        assert got.get(name.lower()) == value
+
+    def test_other_client_headers_are_not_relayed(self, certs, front, fake):
+        got = self.relayedHeaders(certs, front, fake, {
+            'X-Conary-Servername': 'localhost',
+            'X-Unrelated': 'client-only',
+            'Cookie': 'session=client-only',
+        })
+        assert got.get('x-conary-servername') == 'localhost'
+        assert 'x-unrelated' not in got
+        assert 'cookie' not in got
+        assert 'client-only' not in ' '.join(got.values())

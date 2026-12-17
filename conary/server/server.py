@@ -300,9 +300,14 @@ class HttpRequests(SimpleHTTPRequestHandler):
             if refusal:
                 self.send_error(403, explain=refusal)
                 return
+            # the headers a hosted repository needs to find the repository
+            # (the WSGI hook relays the same two)
+            headers = [x for x in self.headers.items()
+                    if x[0].lower() in ('x-conary-servername',
+                                        'x-conary-entitlement')]
             status, reason = netclient.httpPutFile(
                     self.path, self.rfile, contentLength,
-                    caCerts=self.cfg.trustedCerts)
+                    headers=headers, caCerts=self.cfg.trustedCerts)
             self.send_response(status)
             self.send_header('Content-Length', '0')
             self.end_headers()

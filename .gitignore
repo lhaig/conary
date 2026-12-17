@@ -24,3 +24,6 @@ _build
 
 NEWS.html
 conary/constants.py
+
+# duplicate-code scanner reports and cache
+.deslop/
