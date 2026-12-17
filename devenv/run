@@ -7,6 +7,9 @@
 #   CONARY_POLICY_SRC=<dir>      conary-policy checkout to mount at /policy (default ../conary-policy)
 #   CONARY_DISTRO_SRC=<dir>      warren checkout to mount read-write at /distro (default ../warren)
 #   CONARY_RMAKE_SRC=<dir>       rMake checkout to mount read-write at /rmake (default ../rmake)
+#   devenv/run-rmake            (symlink to this script) the same plus --cap-add SYS_ADMIN,
+#                               for rMake's chroothelper; use it as `run-rmake --root`.
+#                               Capabilities and mounts: see devenv/README.md.
 # The named volume conary-distro-build is mounted at /build (case-sensitive Linux fs).
 set -euo pipefail
 
@@ -84,6 +87,8 @@ fi
 
 args=(--rm -i -v "$ROOT":/src -v "$VOL":/build -w /src)
 [ -t 0 ] && args+=(-t)
+# run-rmake (a symlink to this script) is the only way to get CAP_SYS_ADMIN.
+[ "$(basename "$0")" = run-rmake ] && args+=(--cap-add SYS_ADMIN)
 args+=(${platform_args[@]+"${platform_args[@]}"})
 args+=(${policy_args[@]+"${policy_args[@]}"})
 args+=(${distro_args[@]+"${distro_args[@]}"})

@@ -82,3 +82,37 @@ with this checkout bind-mounted at `/src` (also the working directory).
   (python-unversioned-command), which conary_test uses.
 - Add packages to the Dockerfile, not ad hoc; keep this directory outside
   `scripts/` so 2to3 does not touch it.
+
+## rMake chroot builds (`devenv/run-rmake`)
+
+`devenv/run-rmake` is a symlink to `run`. It adds `--cap-add SYS_ADMIN` and nothing
+else (never `--privileged`); plain `devenv/run` keeps its arguments, which
+`devenv/test_run.sh` checks with a stubbed `docker`. Use `devenv/run-rmake --root ...`;
+`rmake/py3tests/test_chroot_helper.py` skips with a CAP_SYS_ADMIN message without it.
+
+What rMake's `commands/chroothelper` needs:
+
+- Namespaces (`USE_NAMESPACES=1`): `clone()` with `CLONE_NEWNS|CLONE_NEWIPC|CLONE_NEWPID|CLONE_NEWUTS`,
+  plus `CLONE_NEWNET` only with `--net-namespace`.
+- Mounts before the clone: the chroot is bind-mounted onto itself, marked `MS_PRIVATE`
+  and bind-mounted again; both are unmounted in the parent after the clone.
+- Mounts in the child namespace: `proc` on `<root>/proc`, `devpts` on `<root>/dev/pts`
+  (`mode=620,gid=5`), `tmpfs` on `<root>/dev/shm`, `tmpfs` on `<root>/tmp` only with
+  `--tmpfs`, and any `--extra-mount "from to type data"` (data `bind` means `MS_BIND`).
+- Device nodes (mknod as uid 0): null, full, zero, urandom, random, tty, console, ptmx.
+  Symlinks `/dev/fd`, `/dev/stdin`, `/dev/stdout`, `/dev/stderr` are made as the rmake user.
+- Identity: `prctl(PR_SET_KEEPCAPS)`, then setgroups/setgid/setuid to `rmake`, keeping
+  `cap_sys_chroot`, `cap_setuid` and `cap_setgid`; then `chroot()`, `/root/tagscripts`
+  via `/bin/sh -l` (unless `--no-tag-scripts`), a switch to `rmake-chroot` (unless
+  `--no-chroot-user`), and an exec of the interpreter named in the shebang of the
+  chroot's `/usr/bin/conary` running `rootserver.py`.
+- `--chroot-caps` uses `cap_set_file` (CAP_SETFCAP). `--clean` / `--unmount` chroot in,
+  kill processes (CAP_KILL), unmount and unlink.
+- Permission checks: users `rmake` and `rmake-chroot` must exist (the image has none;
+  the test creates them, only as root with CAP_SYS_ADMIN inside the container), the
+  caller is root or rmake, the chroot is owned by `rmake:rmake`, and its parent is
+  `rmake:rmake` with mode exactly 0700.
+- Capabilities: CAP_SYS_ADMIN (mount, umount, namespace clone; it also unlocks those
+  syscalls in Docker's default seccomp profile) is the only one Docker does not grant
+  by default. CAP_MKNOD, CAP_SYS_CHROOT, CAP_SETUID, CAP_SETGID, CAP_SETFCAP, CAP_KILL,
+  CAP_DAC_OVERRIDE and CAP_FOWNER are already in Docker's default set.

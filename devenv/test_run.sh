@@ -100,6 +100,57 @@ dnf_dl() { "$RUN" dnf download --help; }
 check "mkfs.vfat mcopy mkfs.ext4 sfdisk dracut present" tools
 check "dnf download --help works" dnf_dl
 
+# run-rmake: --cap-add SYS_ADMIN and nothing else. docker is stubbed, so this
+# pins plain run's arguments exactly.
+mkdir -p "$TMP/bin" "$TMP/stubsrc/distro" "$TMP/stubsrc/rmake/rmake" "$TMP/stubsrc/policy/policy"
+touch "$TMP/stubsrc/rmake/rmake/__init__.py"
+cat >"$TMP/bin/docker" <<'STUB'
+#!/bin/sh
+case "$1" in
+    image|volume) exit 0;;
+    run) shift; printf '%s\n' "$@";;
+esac
+STUB
+chmod +x "$TMP/bin/docker"
+stub_args() {
+    local script=$1
+    shift
+    env -u DEVENV_ROOT -u DEVENV_PLATFORM PATH="$TMP/bin:$PATH" \
+        CONARY_DISTRO_SRC="$TMP/stubsrc/distro" CONARY_RMAKE_SRC="$TMP/stubsrc/rmake" \
+        CONARY_POLICY_SRC="$TMP/stubsrc/policy" "$script" "$@" </dev/null
+}
+stub_expected() {
+    local tag
+    tag="conary-devenv:$(shasum -a 256 "$ROOT/devenv/Dockerfile" | cut -c1-12)-u$(id -u)-g$(id -g)"
+    printf '%s\n' --rm -i -v "$ROOT:/src" -v conary-distro-build:/build -w /src
+    if [ "${1:-}" = rmake ]; then printf '%s\n' --cap-add SYS_ADMIN; fi
+    printf '%s\n' -v "$(cd "$TMP/stubsrc/policy" && pwd -P):/policy:ro" \
+        -e CONARY_POLICY_PATH=/policy/policy \
+        -v "$(cd "$TMP/stubsrc/distro" && pwd -P):/distro" \
+        -v "$(cd "$TMP/stubsrc/rmake" && pwd -P):/rmake"
+    printf '%s\n' --user "$(id -u):$(id -g)" -e HOME=/tmp "$tag" true
+}
+plain_args_exact() { [ "$(stub_args "$RUN" true)" = "$(stub_expected)" ]; }
+rmake_args_exact() { [ "$(stub_args "$ROOT/devenv/run-rmake" true)" = "$(stub_expected rmake)" ]; }
+plain_no_cap() {
+    local out
+    out=$(stub_args "$RUN" --root true)
+    # --root really took the root path: no --user argument.
+    [ -n "$out" ] && ! printf '%s\n' "$out" | grep -e --cap-add -e --user >/dev/null
+}
+check "run args are exactly as expected" plain_args_exact
+check "run-rmake adds only --cap-add SYS_ADMIN" rmake_args_exact
+check "run never adds --cap-add, even with --root" plain_no_cap
+RMAKE_RUN="$ROOT/devenv/run-rmake"
+sys_admin_set() {
+    local hex
+    hex=$("$@" sh -c "grep CapEff /proc/self/status" | tr -d '\r' | awk '{print $2}')
+    [ $(( 0x$hex >> 21 & 1 )) = 1 ]
+}
+check "run-rmake --root has CAP_SYS_ADMIN" sys_admin_set "$RMAKE_RUN" --root
+no_sys_admin() { ! sys_admin_set "$RUN" --root; }
+check "run --root has no CAP_SYS_ADMIN" no_sys_admin
+
 if [ "$FAILS" -gt 0 ]; then
     echo "$FAILS case(s) failed"
     exit 1
