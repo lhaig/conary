@@ -2622,6 +2622,9 @@ def loadSourceModule(name, path):
     import, and stdlib code imports lazily (gettext imports locale on
     first use).  Whatever sys.modules held for the name is put back.
     """
+    # A config Path is a str subclass; as co_filename it makes marshal fail
+    # ("unmarshallable object") when the bytecode is cached.
+    path = str(path)
     loader = importlib.machinery.SourceFileLoader(name, path)
     spec = importlib.util.spec_from_file_location(name, path, loader=loader)
     module = importlib.util.module_from_spec(spec)
