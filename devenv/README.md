@@ -51,6 +51,16 @@ with this checkout bind-mounted at `/src` (also the working directory).
   `py3tests/test_devenv_policy_src.py` tests the helper through bash and
   `py3tests/test_conary_policy_load.py` loads every policy module (it fails, not
   skips, when `CONARY_POLICY_PATH` is unset).
+- rMake: `devenv/run` mounts the rMake checkout read-write at `/rmake` (builds write
+  `.so` files and `bin/` into it; all are gitignored). `devenv/rmake_src.sh` resolves it:
+  - default `$ROOT/../rmake`; override with `CONARY_RMAKE_SRC=<dir>` (the dir must
+    contain `rmake/__init__.py`);
+  - paths with characters outside `A-Za-z0-9._/-` are rejected with exit 2, before and
+    after `pwd -P`;
+  - an explicit override that is missing or unsafe is an error (exit 2); a missing
+    default prints one line on stderr and `/rmake` is not mounted.
+  Use `devenv/run env PYTHONPATH=/src:/rmake sh -c 'cd /rmake && make'`.
+  `py3tests/test_devenv_rmake_src.py` tests the helper through bash.
 - warren: `devenv/run` mounts the warren checkout (https://github.com/lhaig/warren) read-write at `/distro`
   (its `work/` directory holds generated RPMs, repo and logs):
   - default `$ROOT/../warren`; override with `CONARY_DISTRO_SRC=<dir>`;

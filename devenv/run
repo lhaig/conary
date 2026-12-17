@@ -6,6 +6,7 @@
 #   --root                       same as DEVENV_ROOT=1; must be the first argument
 #   CONARY_POLICY_SRC=<dir>      conary-policy checkout to mount at /policy (default ../conary-policy)
 #   CONARY_DISTRO_SRC=<dir>      warren checkout to mount read-write at /distro (default ../warren)
+#   CONARY_RMAKE_SRC=<dir>       rMake checkout to mount read-write at /rmake (default ../rmake)
 # The named volume conary-distro-build is mounted at /build (case-sensitive Linux fs).
 set -euo pipefail
 
@@ -78,11 +79,15 @@ fi
 # conary-policy checkout (read-only at /policy, CONARY_POLICY_PATH set); see policy_src.sh.
 . "$ROOT/devenv/policy_src.sh"
 
+# rMake checkout (read-write at /rmake); see rmake_src.sh.
+. "$ROOT/devenv/rmake_src.sh"
+
 args=(--rm -i -v "$ROOT":/src -v "$VOL":/build -w /src)
 [ -t 0 ] && args+=(-t)
 args+=(${platform_args[@]+"${platform_args[@]}"})
 args+=(${policy_args[@]+"${policy_args[@]}"})
 args+=(${distro_args[@]+"${distro_args[@]}"})
+args+=(${rmake_args[@]+"${rmake_args[@]}"})
 # Run as the invoking user so files written to the bind mount are not root-owned
 # (and permission tests do not silently skip as root).
 if [ "${DEVENV_ROOT:-}" != 1 ]; then

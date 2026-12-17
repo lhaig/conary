@@ -49,7 +49,7 @@ check "distro mount is read-write" distro_rw
 
 # Default absent: a copied devenv tree with no sibling warren.
 mkdir -p "$TMP/repo/devenv"
-cp "$ROOT/devenv/run" "$ROOT/devenv/policy_src.sh" "$ROOT/devenv/Dockerfile" "$TMP/repo/devenv/"
+cp "$ROOT/devenv/run" "$ROOT/devenv/policy_src.sh" "$ROOT/devenv/rmake_src.sh" "$ROOT/devenv/Dockerfile" "$TMP/repo/devenv/"
 distro_absent() { env -u CONARY_DISTRO_SRC "$TMP/repo/devenv/run" sh -c 'test ! -e /distro'; }
 check "distro absent by default, run still works" distro_absent
 distro_missing_explicit() { exits 2 env CONARY_DISTRO_SRC="$TMP/nope" "$RUN" true; }
@@ -58,6 +58,20 @@ check "explicit missing CONARY_DISTRO_SRC exits 2" distro_missing_explicit
 # The directory exists, so only the unsafe-character check can reject it.
 mkdir -p "$TMP/a:b"
 check "unsafe CONARY_DISTRO_SRC exits 2" distro_unsafe
+
+# /rmake
+mkdir -p "$TMP/rmake/rmake"
+touch "$TMP/rmake/rmake/__init__.py" "$TMP/rmake/marker-file"
+rmake_lists() { CONARY_RMAKE_SRC="$TMP/rmake" "$RUN" ls /rmake | grep -x marker-file >/dev/null; }
+rmake_rw() { CONARY_RMAKE_SRC="$TMP/rmake" "$RUN" sh -c 'touch /rmake/w && rm /rmake/w'; }
+rmake_missing_explicit() { exits 2 env CONARY_RMAKE_SRC="$TMP/nope" "$RUN" true; }
+rmake_unsafe() { exits 2 env CONARY_RMAKE_SRC="$TMP/r:b" "$RUN" true; }
+check "rmake mount lists top level" rmake_lists
+check "rmake mount is read-write" rmake_rw
+check "explicit missing CONARY_RMAKE_SRC exits 2" rmake_missing_explicit
+mkdir -p "$TMP/r:b/rmake"
+touch "$TMP/r:b/rmake/__init__.py"
+check "unsafe CONARY_RMAKE_SRC exits 2" rmake_unsafe
 
 # --root
 check "--root runs as uid 0" out_is 0 "$RUN" --root id -u
