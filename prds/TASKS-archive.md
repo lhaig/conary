@@ -217,3 +217,10 @@ message (from 2.7 review).
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
 | 8.1 | Local e2e test pins E2E_REPO=local (US-001): test_e2e.py no longer inherits E2E_REPO=hosted; full e2e directory passes in both modes | [prd-e2e-mode-isolation.md](done/prd-e2e-mode-isolation.md) | DONE (2026-12-18) | rmake ebfa8b2: test_e2e.py builds driver.sh's env via _localEnv (E2E_REPO=local, strips REPO_URL/MODE/CA/PWFILE/USER); test_e2e_env.py 7 fast tests, the fixture test fails with env=None; shared _driver() with test_e2e_hosted.py after deslop flagged the duplicate call; full e2e 34 passed with and without E2E_REPO=hosted |
+
+## Phase 9: glibc-devel pin guard tests
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 9.1 | glibc_pin_problem numeric order and glibc-pin CLI exit code tests (US-001): M1 and M3 breaks fail | [prd-glibc-pin-guard-tests.md](done/prd-glibc-pin-guard-tests.md) | DONE (2026-12-18) | warren 2451c6d: tests/test_devel_manifest.py: 2.44-3 vs 2.44-10 row, pin-at-10 test, glibc-pin CLI subprocess test (exit 1 + message, exit 0); M1 fails 3 tests, M3 fails 2; _glibc_devel helper after deslop flagged the repeated Entry stubs |
+| 9.2 | commit-devel.sh stops on a bad glibc pin and does not skip a release-only re-pin (US-002): M4 and M5 breaks fail | [prd-glibc-pin-guard-tests.md](done/prd-glibc-pin-guard-tests.md) | DONE (2026-12-18) | warren 99a53d2: tests/test_commit_devel.py (3 tests: stop on runtime glibc mismatch, release-only re-pin not skipped, control skip) with failing dnf/curl stubs on PATH; script_copy/STUB_COMMON extracted to tests/script_stub.py, hold test uses it; M4 and M5 each fail one test; warren not-slow 793 passed, 4 skipped |

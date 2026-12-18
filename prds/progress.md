@@ -1570,3 +1570,13 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - GAP M4: commit-devel.sh `|| die` on glibc-pin replaced by `|| true`; suite green. Cost: a mismatched glibc-devel is committed to fc45-devel
 - GAP M5: commit-devel.sh idempotent skip with the plan --files skip-only clause neutralised; suite green. Cost: a release-only re-pin (the 7.6 case) is silently skipped, the label keeps the old rpm
 - Mutations run in container copies (/tmp/sweep-*), working trees unchanged; only test_devel_manifest.py references glibc-pin/commit-devel, no slow or e2e test exercises the script
+
+## 2026-12-18 — 9.1 glibc_pin_problem numeric order and glibc-pin CLI exit code tests (US-001): M1 and M3 breaks fail — DONE
+
+- warren 2451c6d: tests/test_devel_manifest.py: 2.44-3 vs 2.44-10 row, pin-at-10 test, glibc-pin CLI subprocess test (exit 1 + message, exit 0); M1 fails 3 tests, M3 fails 2; _glibc_devel helper after deslop flagged the repeated Entry stubs
+- PATTERN: testing - Assert on a row where text and numeric order disagree; a row both orders agree on cannot catch an ordering break
+
+## 2026-12-18 — 9.2 commit-devel.sh stops on a bad glibc pin and does not skip a release-only re-pin (US-002): M4 and M5 breaks fail — DONE
+
+- warren 99a53d2: tests/test_commit_devel.py (3 tests: stop on runtime glibc mismatch, release-only re-pin not skipped, control skip) with failing dnf/curl stubs on PATH; script_copy/STUB_COMMON extracted to tests/script_stub.py, hold test uses it; M4 and M5 each fail one test; warren not-slow 793 passed, 4 skipped
+- PATTERN: testing - Stub network tools on PATH that log and exit 1 to prove a script got past a skip without network access

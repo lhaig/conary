@@ -150,9 +150,4 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 8: rMake e2e mode isolation — 1 task completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 9: glibc-devel pin guard tests
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 9.1 | glibc_pin_problem numeric order and glibc-pin CLI exit code tests (US-001): M1 and M3 breaks fail | [prd-glibc-pin-guard-tests.md](backlog/prd-glibc-pin-guard-tests.md) | TODO |  |
-| 9.2 | commit-devel.sh stops on a bad glibc pin and does not skip a release-only re-pin (US-002): M4 and M5 breaks fail | [prd-glibc-pin-guard-tests.md](backlog/prd-glibc-pin-guard-tests.md) | TODO |  |
+## Phase 9: glibc-devel pin guard tests — 2 tasks completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
