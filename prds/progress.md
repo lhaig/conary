@@ -1560,3 +1560,13 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 
 - rmake ebfa8b2: test_e2e.py builds driver.sh's env via _localEnv (E2E_REPO=local, strips REPO_URL/MODE/CA/PWFILE/USER); test_e2e_env.py 7 fast tests, the fixture test fails with env=None; shared _driver() with test_e2e_hosted.py after deslop flagged the duplicate call; full e2e 34 passed with and without E2E_REPO=hosted
 - PATTERN: testing - A test that runs a mode-switched driver must pin the mode in its own env; an exported mode variable otherwise leaks into it
+
+## 2026-12-18 — Sweep of Phases 7-8 (invariants + comments)
+
+- Comments: nothing to change; no phase/task/PRD references in the Phase 7-8 files, new comment blocks are short
+- Caught: glibc_pin_problem mismatch (if False and ...), _localEnv stripping REPO_* (7 fail), E2E_REPO forced local via setdefault (2 fail), _runDriver passing os.environ (1 fail); hosted fixture run in local mode would fail its fc45/wrongca marker tests (by reading)
+- GAP M1: capsule_state.glibc_pin_problem compares raw strings instead of _natural(); warren not-slow suite 786 passed. Cost: with glibc 2.44-9 and 2.44-10 on fc45, "9" sorts newest, a stale glibc-devel pin passes the guard
+- GAP M3: capsule_state glibc-pin subcommand returning 0 on a problem; suite green. Cost: the guard in commit-devel.sh never fires
+- GAP M4: commit-devel.sh `|| die` on glibc-pin replaced by `|| true`; suite green. Cost: a mismatched glibc-devel is committed to fc45-devel
+- GAP M5: commit-devel.sh idempotent skip with the plan --files skip-only clause neutralised; suite green. Cost: a release-only re-pin (the 7.6 case) is silently skipped, the label keeps the old rpm
+- Mutations run in container copies (/tmp/sweep-*), working trees unchanged; only test_devel_manifest.py references glibc-pin/commit-devel, no slow or e2e test exercises the script
