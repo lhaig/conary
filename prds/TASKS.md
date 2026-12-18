@@ -22,7 +22,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 - From 6.9 review: Warren lib/rmake.sh duplicates rmake_test/e2e/driver.sh start-up (configs, rmake(), node wait, secret scan); make one source the other. The Warren source stage lacks the argv sampler and the message bus bind check driver.sh has. capsule_state cannot see an epoch-only change (rpm file names carry no epoch; fc45-devel has epoch 1/2 packages). No shell-level tests for the commit-capsules hold abort or the hosted-mode commit-group/install-root failures. root_checks classify_verify parameter ld_so_conf_ok shadows the function name. commit-group.sh `group_state.py upstream ... || continue` skips a source-built name missing from the manifest quietly (caught later by require-source-built). build-notes could give the hold recovery commands (`--only source`, then `--from repo`). The source stage depends on conary and conary-policy on localhost@rmake:support, an rMake e2e label.
 - Message bus has no authentication or TLS (6.7 security finding, D2): fix before multi-host builds.
-- From 7.6: hosted e2e (E2E_REPO=hosted) fails test_node_loss_fails_the_job_and_the_server_survives: driver.sh emits the node-loss markers only in its non-hosted branch (since rmake 24c9de6). Either run the node-loss block in hosted mode or skip the test there. From 7.3: the rmake_scan_secret header says it scans /tmp files below $SCRATCH; the code does not (Warren lib/rmake.sh). From 7.5: the Mod/---> verify fixture is copied in tests/test_install_root_ld_so_conf.py and tests/test_root_checks.py.
+- From 7.3: the rmake_scan_secret header says it scans /tmp files below $SCRATCH; the code does not (Warren lib/rmake.sh). From 7.5: the Mod/---> verify fixture is copied in tests/test_install_root_ld_so_conf.py and tests/test_root_checks.py.
 
 - Proxy host checks (5.6c, 5.6d) are by name, so DNS rebinding of a listed name is not covered (documented).
 - Done in 5.6c (was: from 5.6b): in proxy-only mode (no repositoryServer) server.py do_PUT and wsgi_hooks.putChangeset forward an unauthenticated PUT to any absolute URL the client sends (open relay / SSRF). The hosted repository is not proxy-only, so it is not exposed. do_PUT also sends no end_headers, so clients see a dropped connection after a successful forward.
@@ -147,3 +147,9 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 - Then: install/query/rollback against a local repository, RPM encapsulation proof, build side (rMake replacement), distro decision.
 
 ## Phase 7: Phase 6 sweep gaps — 6 tasks completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
+
+## Phase 8: rMake e2e mode isolation
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 8.1 | Local e2e test pins E2E_REPO=local (US-001): test_e2e.py no longer inherits E2E_REPO=hosted; full e2e directory passes in both modes | [prd-e2e-mode-isolation.md](backlog/prd-e2e-mode-isolation.md) | TODO |  |
