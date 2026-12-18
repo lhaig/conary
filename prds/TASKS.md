@@ -148,8 +148,4 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 7: Phase 6 sweep gaps — 6 tasks completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 8: rMake e2e mode isolation
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 8.1 | Local e2e test pins E2E_REPO=local (US-001): test_e2e.py no longer inherits E2E_REPO=hosted; full e2e directory passes in both modes | [prd-e2e-mode-isolation.md](backlog/prd-e2e-mode-isolation.md) | TODO |  |
+## Phase 8: rMake e2e mode isolation — 1 task completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))

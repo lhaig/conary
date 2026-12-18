@@ -1555,3 +1555,8 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 
 - warren 0415057, rmake 3f04576: glibc-devel 2.44-3.fc45 (rpm -K OK, sha256 08e5fcbf...); one capsule committed to fc45-devel (glibc-devel:source/glibc-devel 2.44-1 -> 2.44-2, fc45 unchanged); commit-devel.sh glibc-pin guard plus release-aware idempotent skip; tests in both repos fail under a 2.fc45 break; run-proof --only source PASS; hosted e2e 26 passed, 1 failed: test_node_loss_fails_the_job_and_the_server_survives has no hosted branch in driver.sh (pre-existing since 24c9de6)
 - PATTERN: warren - A release-only Fedora move does not change the Conary version; compare rpm file names (rq --ls) when deciding whether a label matches a manifest
+
+## 2026-12-18 — 8.1 Local e2e test pins E2E_REPO=local (US-001): test_e2e.py no longer inherits E2E_REPO=hosted; full e2e directory passes in both modes — DONE
+
+- rmake ebfa8b2: test_e2e.py builds driver.sh's env via _localEnv (E2E_REPO=local, strips REPO_URL/MODE/CA/PWFILE/USER); test_e2e_env.py 7 fast tests, the fixture test fails with env=None; shared _driver() with test_e2e_hosted.py after deslop flagged the duplicate call; full e2e 34 passed with and without E2E_REPO=hosted
+- PATTERN: testing - A test that runs a mode-switched driver must pin the mode in its own env; an exported mode variable otherwise leaks into it
