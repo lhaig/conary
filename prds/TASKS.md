@@ -144,3 +144,14 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 - From 1.7: commitaction now loads only dir/name.py (imp.find_module also found packages and .so). Recipe/policy loading via SourceFileLoader writes __pycache__; build/recipe.py's path+'c' cleanup is a no-op. Non-UTF-8 file dependencies raise UnicodeDecodeError. lib/importer.py is ported but unused and untested.
 
 - Then: install/query/rollback against a local repository, RPM encapsulation proof, build side (rMake replacement), distro decision.
+
+## Phase 7: Phase 6 sweep gaps
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 7.1 | Proxy upstream allow-list test (US-001): makeProxyConfig wires cfg.getProxyUpstreams(), never '*' | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+| 7.2 | Message bus bind tests (US-002): daemon _startMessageBus and standalone --bind default use 127.0.0.1 | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+| 7.3 | Warren password scan test (US-003): rmake_scan_secret reports a planted dummy password in a log and a job DB dump | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+| 7.4 | commit-capsules.sh hold gate test (US-004): exits before any commit on a hold row | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+| 7.5 | install-root.sh ld.so.conf condition test (US-005): --ld-so-conf only with a source-built trove | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+| 7.6 | glibc-devel re-pin (US-006): fc45-devel glibc-devel matches the runtime glibc (2.44-3), with a consistency check and corrected commit-devel.sh header; one new fc45-devel capsule | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |

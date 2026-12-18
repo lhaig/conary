@@ -1519,3 +1519,13 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PATTERN: repo-state - Classify a query result as ok, notfound or error before acting; never let || true turn a network error into a silent choice
 - PATTERN: repo-state - Use a hold action that stops before any irreversible commit when only a human can resolve the state
 - PATTERN: warren - A full run-proof from fetch follows Fedora updates and commits them; for verification without new commits use --from recipes
+
+## 2026-12-18 Phase 6 sweep (invariants)
+32 guarantees broken in container-local copies (rmake, Warren, the two conary fixes): 27 guarded, 5 confirmed unguarded after adversarial verification, none refuted, no could-not-break.
+- HIGH rmake/server/repos.py:177 makeProxyConfig -> proxyAllowedUpstreams = cfg.getProxyUpstreams(): widening to ['*'] passes every test (test_proxy_upstreams tests getProxyUpstreams alone). Cost: internal proxy reaches any upstream a client names.
+- HIGH message bus bind: the MESSAGE_BUS_BIND constant is pinned, but daemon.py:338 passing "0.0.0.0" and the standalone messagebus --bind default (messagebus.py:513) going back to 0.0.0.0 pass every test. Cost: bus reachable from the network.
+- HIGH Warren lib/rmake.sh rmake_scan_secret: making the scan always report 0 passes every test. Cost: a password leak into rMake logs/files/job DB passes build-source.sh silently.
+- MEDIUM Warren commit-capsules.sh hold gate (awk on "hold"): disabled gate passes (only the Python decision is tested).
+- MEDIUM Warren install-root.sh c3 passes --ld-so-conf only with a source-built trove: `if true` passes (capsule-only root would accept an unexplained ld.so.conf change).
+- Comments sweep: no edits. No Phase 6 task/requirement identifiers in the swept production code (only "rpm 6.1", a real version); comment ratio 0.11 over 100 files; the long blocks are claim-dense script usage headers, left as they are.
+- Found while reading: warren commit-devel.sh / devel/manifest-devel.tsv pin glibc-devel 2.44-2 as "the glibc of the runtime label", but the 6.9 release resync moved fc45 to glibc 2.44-3. The toolchain label now pairs glibc-devel 2.44-2 with runtime glibc 2.44-3 (capsule installs skip rpm dep checks, so builds still pass). Re-pin glibc-devel to the runtime glibc and fix the comment.
