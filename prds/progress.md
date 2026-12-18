@@ -1529,3 +1529,29 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - MEDIUM Warren install-root.sh c3 passes --ld-so-conf only with a source-built trove: `if true` passes (capsule-only root would accept an unexplained ld.so.conf change).
 - Comments sweep: no edits. No Phase 6 task/requirement identifiers in the swept production code (only "rpm 6.1", a real version); comment ratio 0.11 over 100 files; the long blocks are claim-dense script usage headers, left as they are.
 - Found while reading: warren commit-devel.sh / devel/manifest-devel.tsv pin glibc-devel 2.44-2 as "the glibc of the runtime label", but the 6.9 release resync moved fc45 to glibc 2.44-3. The toolchain label now pairs glibc-devel 2.44-2 with runtime glibc 2.44-3 (capsule installs skip rpm dep checks, so builds still pass). Re-pin glibc-devel to the runtime glibc and fix the comment.
+
+## 2026-12-18 — 7.1 Proxy upstream allow-list test (US-001): makeProxyConfig wires cfg.getProxyUpstreams(), never '*' — DONE
+
+- rmake 99a1b1f: py3tests/test_proxy_allowlist.py (3 tests through makeProxyConfig); all 3 fail with proxyAllowedUpstreams = ['*']
+
+## 2026-12-18 — 7.2 Message bus bind tests (US-002): daemon _startMessageBus and standalone --bind default use 127.0.0.1 — DONE
+
+- rmake 9e781a8: py3tests/test_messagebus_bind.py (daemon _startMessageBus host, standalone main() --bind default); each break to 0.0.0.0 fails its test; no production change
+
+## 2026-12-18 — 7.3 Warren password scan test (US-003): rmake_scan_secret reports a planted dummy password in a log and a job DB dump — DONE
+
+- warren 270c048: tests/test_rmake_scan_secret.py (7 tests, dummy password hidden from output; log, sqlite dump, build-source.sh caller block); 5 fail when the scan echoes 0. Found: the function header says it scans /tmp files below SCRATCH, the code does not
+- PATTERN: testing - Hide a planted secret from pytest output with a str subclass whose repr is masked; assert on counts and exit codes
+
+## 2026-12-18 — 7.4 commit-capsules.sh hold gate test (US-004): exits before any commit on a hold row — DONE
+
+- warren d2c4162: tests/test_commit_capsules_hold.py (copy of the script with a stub lib/repo.sh, real capsule_state plan); fails when the gate matches nohold (the row would fall through to repo_cvc cook)
+
+## 2026-12-18 — 7.5 install-root.sh ld.so.conf condition test (US-005): --ld-so-conf only with a source-built trove — DONE
+
+- warren c1c7d53: tests/test_install_root_ld_so_conf.py (c3 extracted and evaluated with stubs, real root_checks.py behind an argv-logging wrapper); the capsule-only case fails under if true; no refactor needed
+
+## 2026-12-18 — 7.6 glibc-devel re-pin (US-006): fc45-devel glibc-devel matches the runtime glibc (2.44-3), with a consistency check and corrected commit-devel.sh header; one new fc45-devel capsule — DONE
+
+- warren 0415057, rmake 3f04576: glibc-devel 2.44-3.fc45 (rpm -K OK, sha256 08e5fcbf...); one capsule committed to fc45-devel (glibc-devel:source/glibc-devel 2.44-1 -> 2.44-2, fc45 unchanged); commit-devel.sh glibc-pin guard plus release-aware idempotent skip; tests in both repos fail under a 2.fc45 break; run-proof --only source PASS; hosted e2e 26 passed, 1 failed: test_node_loss_fails_the_job_and_the_server_survives has no hosted branch in driver.sh (pre-existing since 24c9de6)
+- PATTERN: warren - A release-only Fedora move does not change the Conary version; compare rpm file names (rq --ls) when deciding whether a label matches a manifest

@@ -22,6 +22,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 - From 6.9 review: Warren lib/rmake.sh duplicates rmake_test/e2e/driver.sh start-up (configs, rmake(), node wait, secret scan); make one source the other. The Warren source stage lacks the argv sampler and the message bus bind check driver.sh has. capsule_state cannot see an epoch-only change (rpm file names carry no epoch; fc45-devel has epoch 1/2 packages). No shell-level tests for the commit-capsules hold abort or the hosted-mode commit-group/install-root failures. root_checks classify_verify parameter ld_so_conf_ok shadows the function name. commit-group.sh `group_state.py upstream ... || continue` skips a source-built name missing from the manifest quietly (caught later by require-source-built). build-notes could give the hold recovery commands (`--only source`, then `--from repo`). The source stage depends on conary and conary-policy on localhost@rmake:support, an rMake e2e label.
 - Message bus has no authentication or TLS (6.7 security finding, D2): fix before multi-host builds.
+- From 7.6: hosted e2e (E2E_REPO=hosted) fails test_node_loss_fails_the_job_and_the_server_survives: driver.sh emits the node-loss markers only in its non-hosted branch (since rmake 24c9de6). Either run the node-loss block in hosted mode or skip the test there. From 7.3: the rmake_scan_secret header says it scans /tmp files below $SCRATCH; the code does not (Warren lib/rmake.sh). From 7.5: the Mod/---> verify fixture is copied in tests/test_install_root_ld_so_conf.py and tests/test_root_checks.py.
 
 - Proxy host checks (5.6c, 5.6d) are by name, so DNS rebinding of a listed name is not covered (documented).
 - Done in 5.6c (was: from 5.6b): in proxy-only mode (no repositoryServer) server.py do_PUT and wsgi_hooks.putChangeset forward an unauthenticated PUT to any absolute URL the client sends (open relay / SSRF). The hosted repository is not proxy-only, so it is not exposed. do_PUT also sends no end_headers, so clients see a dropped connection after a successful forward.
@@ -145,13 +146,4 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 - Then: install/query/rollback against a local repository, RPM encapsulation proof, build side (rMake replacement), distro decision.
 
-## Phase 7: Phase 6 sweep gaps
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 7.1 | Proxy upstream allow-list test (US-001): makeProxyConfig wires cfg.getProxyUpstreams(), never '*' | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
-| 7.2 | Message bus bind tests (US-002): daemon _startMessageBus and standalone --bind default use 127.0.0.1 | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
-| 7.3 | Warren password scan test (US-003): rmake_scan_secret reports a planted dummy password in a log and a job DB dump | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
-| 7.4 | commit-capsules.sh hold gate test (US-004): exits before any commit on a hold row | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
-| 7.5 | install-root.sh ld.so.conf condition test (US-005): --ld-so-conf only with a source-built trove | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
-| 7.6 | glibc-devel re-pin (US-006): fc45-devel glibc-devel matches the runtime glibc (2.44-3), with a consistency check and corrected commit-devel.sh header; one new fc45-devel capsule | [prd-phase6-sweep-gaps.md](backlog/prd-phase6-sweep-gaps.md) | TODO |  |
+## Phase 7: Phase 6 sweep gaps — 6 tasks completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
