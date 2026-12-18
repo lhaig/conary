@@ -1508,3 +1508,14 @@ OPEN: graceful SIGTERM of a node mid-build not tested; it likely reports the nod
 PATTERN: rmake - Job configs cross the bus sanitized; nodes read credentials from noderc reposUser.
 PATTERN: testing - A redacted log proves nothing about the wire; tap the bus raw and scan that, with a positive check that the tap saw a build command.
 PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-stack); bind 127.0.0.1 explicitly.
+
+## 2026-12-18 6.9 in progress: unapproved fc45 commits, release drift
+- INCIDENT: the 6.9 worker's first full `run-proof.sh --repo hosted` reran fetch; Fedora had moved since 2026-12-08, so the repo stage committed newer releases of 10 capsules to localhost@bootstrap:fc45 (ca-certificates, dbus-common, expat, kernel-core, kernel-modules-core, openssl, openssl-libs, python3, python3-libs, python3-pycryptodomex). Outside the D3 approval. User decision 2026-12-18: keep them. Backup from before the run: ../warren/work/repo-vm/backup-2026-12-17/ (pg_dump + contents tar).
+- capsule_state compares upstream versions only, so release-only bumps (glibc 2.44-2 -> 2.44-3, curl 8.21.0-12 -> -13) were never committed and root check 2 failed. User decision 2026-12-18: resync on release change (approves committing glibc, glibc-common, glibc-minimal-langpack, curl, libcurl newer releases to fc45).
+
+## 2026-12-18 — 6.9 The working set (US-009): Warren script or run-proof stage runs rmake build/commit of zlib-ng-compat against conary-repo (second run builds nothing); group-bootstrap holds the source build; run-proof.sh --repo hosted ALL STAGES PASSED, both boots at the expected trove count; times recorded. Blockers handled by D4 (one new task per package down the chain). Accept: US-009 criteria; Conary baseline and Warren tests unchanged; PRD to done/ — DONE
+
+- warren+rmake: rMake builds zlib-ng-compat from source into conary-repo (run-proof source stage; 2.3.3-2-1 on fc45, cmake + 7 deps on fc45-devel); second run skips; group-bootstrap pins the source build; run-proof.sh --repo hosted ALL STAGES PASSED 212s (fetch 29, recipes 5, repo 62, conary 15, source 6 skip, group 11, root 32, image 24, boot-qemu 18, boot-lima 10), both boots troves=225; cold rMake build 29s (39s stage); capsule_state resyncs on release change, holds source-built names; 10 + 9 Fedora updates committed to fc45 (user kept them); review REJECT then MINOR
+- PATTERN: repo-state - Classify a query result as ok, notfound or error before acting; never let || true turn a network error into a silent choice
+- PATTERN: repo-state - Use a hold action that stops before any irreversible commit when only a human can resolve the state
+- PATTERN: warren - A full run-proof from fetch follows Fedora updates and commits them; for verification without new commits use --from recipes
