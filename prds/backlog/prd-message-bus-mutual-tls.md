@@ -64,6 +64,7 @@ The listener is `MessageBusListener` / `SessionManager` on the vendored `rmake/l
 - [ ] `rmake_test/e2e/driver.sh` creates a throwaway CA and certificates per run under its scratch directory and writes the settings into serverrc and noderc; the local and hosted e2e pass with TLS on.
 - [ ] The secret scan in driver.sh (argv sampler, logs, job DB) also checks that no bus private key material appears.
 - [ ] Docs (rmake README or docs/) describe the settings, the script, and file permissions.
+- [ ] Warren's source stage (`lib/rmake.sh`, which starts its own rMake server and node) creates or uses bus certificates the same way; `run-proof.sh --repo hosted --only source` passes with TLS on.
 
 ### US-005: Multi-host proof in two containers
 **Description:** As the project owner, I want a build to pass with the node on another host, so that multi-host builds are proven before they are used.
