@@ -6,7 +6,7 @@ Warren today is 223 Fedora capsules on `localhost@bootstrap:fc45` and 25 toolcha
 
 User decisions 2026-12-19:
 - **Strategy: toolchain first, then replace.** Build the toolchain from source and make it rebuild itself. Then replace capsules bottom up with that toolchain. Warren stays bootable throughout.
-- **This PRD is milestone 1 only: a self-hosting toolchain.** Later milestones (bootable core from source, then the rest) get their own PRDs.
+- **This PRD is milestone 1 only: a self-hosting toolchain.** Later milestones (section 9) get their own PRDs.
 - **Recipes are written by hand from upstream tarballs**, like `recipes/zlib-ng-compat`. Fedora's specs are a reference for patches and configure flags only.
 - **From-source packages go on new Warren labels**, `localhost@warren:1` (runtime) and `localhost@warren:1-devel` (build-only). fc45 stays the capsule source.
 
@@ -89,7 +89,8 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 ## 5. Non-goals
 
-- Moving group-bootstrap or the bootable root to from-source packages (milestone 2).
+- Config files, systemd units and install-time actions for source-built packages (milestone 2, section 9).
+- Moving group-bootstrap or the bootable root to from-source packages (milestone 3).
 - Languages other than C and C++ in gcc.
 - x86_64. This milestone is aarch64 only.
 - A cross-compiling bootstrap. Stage 1 uses the capsule toolchain as the host compiler.
@@ -112,3 +113,32 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 - Should stage 2 versions replace stage 1 on the same label (newer source count), or should stage 1 go on a separate label such as `:1-stage1`? Decide during import.
 - glibc and gcc testsuite failures need an expected-fail list. Should it start from Fedora's, or from our own first run?
+
+## 9. Roadmap: later milestones
+
+Each milestone below gets its own PRD before it is planned. This section records scope and order only.
+
+### Milestone 2: service integration (config files, systemd units, install-time actions)
+
+Added 2026-12-19 (user). Must land before any package with a daemon, a system user or a unit file is built from source (systemd, dbus, openssh, util-linux, shadow-utils), so it comes before milestone 3.
+
+Today the capsules carry their unit files and `/etc` configs, and their RPM scriptlets run in the target root at install. A from-source package has no scriptlets: Conary uses tag handlers instead, and conary-policy has none for systemd (it predates it).
+
+Scope:
+- **Files that come with a Fedora SRPM** (unit files, sysconfig, `tmpfiles.d`, `sysusers.d`, `pam.d`, logrotate): kept next to the recipe in `recipes/NAME/` and added with `r.addSource(..., dest=...)`, each with its origin and licence noted like patches. Where upstream ships its own (systemd, many daemons), use upstream's.
+- **Config marking:** rely on Conary's `Config` policy for `/etc` (local edits merged on update) and `InitialContents` for files written once. Document the mapping from RPM `%config(noreplace)` / `%ghost`.
+- **Install-time actions as tag handlers** (tag description plus handler script, owned by the package that owns the tool): at least `sysusers` (create users and groups), `tmpfiles` (create directories), systemd units (`daemon-reload`, enable per presets), `ld.so.conf.d` / ldconfig; review info pages, `/etc/shells` and alternatives.
+- **Idempotence with capsules:** while capsules and source builds are mixed, both RPM scriptlets and tag handlers can run for the same users and units, so every handler must be safe to run twice and on a root a capsule already set up.
+
+Proof (to be refined in its PRD):
+- A from-source package with a unit file, a sysusers entry and a tmpfiles entry installs into an empty root: the user exists, the directory exists with the right owner, the unit is enabled per preset, and an update that changes the shipped config keeps a local edit.
+- Removing the package runs the matching handler actions (or documents what is left behind, as RPM does).
+- The VM boots with the package's service running.
+
+### Milestone 3: bootable core from source
+
+Move group-bootstrap's members from fc45 capsules to `localhost@warren:1`, bottom up, keeping the VM boot passing at every step.
+
+### Milestone 4: the rest
+
+The remaining capsules, until no Fedora capsule is left.
