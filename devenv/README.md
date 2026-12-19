@@ -69,6 +69,11 @@ with this checkout bind-mounted at `/src` (also the working directory).
 - `devenv/run --root <command>` runs as root, the same as `DEVENV_ROOT=1`. It is only
   recognised as the first argument (`devenv/run foo --root` passes it to `foo`); the
   default stays the host uid.
+- `DEVENV_NETWORK=<net>` and `DEVENV_NAME=<name>` (both optional, unset or empty changes
+  nothing) add `--network <net>` and `--name <name>` to `docker run`, so two containers can
+  reach each other by name on a user-defined network (the rMake multi-host proof,
+  `rmake_test/e2e/multihost.sh`). A value outside `A-Za-z0-9_.-`, or one that does not
+  start with a letter or digit, exits 2 before any docker call.
 - `/build`: the named Docker volume `conary-distro-build`, created on first use,
   holds the installed root and image. It is ext4 inside the Docker VM, so unlike
   `/src` it is case-sensitive. A root one-shot container chowns it to the invoking

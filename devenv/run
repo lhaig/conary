@@ -7,6 +7,10 @@
 #   CONARY_POLICY_SRC=<dir>      conary-policy checkout to mount at /policy (default ../conary-policy)
 #   CONARY_DISTRO_SRC=<dir>      warren checkout to mount read-write at /distro (default ../warren)
 #   CONARY_RMAKE_SRC=<dir>       rMake checkout to mount read-write at /rmake (default ../rmake)
+#   DEVENV_NETWORK=<name>        attach the container to this docker network (--network)
+#   DEVENV_NAME=<name>           name the container (--name), so peers on a user-defined
+#                                network reach it by name and a caller can remove it
+#                                (both: A-Za-z0-9._- , not starting with . _ or -; exit 2 otherwise)
 #   devenv/run-rmake            (symlink to this script) the same plus --cap-add SYS_ADMIN,
 #                               for rMake's chroothelper; use it as `run-rmake --root`.
 #                               Capabilities and mounts: see devenv/README.md.
@@ -19,6 +23,26 @@ if [ "${1:-}" = --root ]; then
     shift
 fi
 
+# Optional container name and network. Validated before any docker call; an
+# empty value counts as unset, so the docker arguments are then unchanged.
+net_args=()
+safe_name() {
+    case "$2" in
+        [A-Za-z0-9]*) ;;
+        *) echo "devenv: unsafe $1 (allowed: A-Za-z0-9_.-, first A-Za-z0-9): $2" >&2; exit 2;;
+    esac
+    case "$2" in
+        *[!A-Za-z0-9_.-]*) echo "devenv: unsafe $1 (allowed: A-Za-z0-9_.-, first A-Za-z0-9): $2" >&2; exit 2;;
+    esac
+}
+if [ -n "${DEVENV_NETWORK:-}" ]; then
+    safe_name DEVENV_NETWORK "$DEVENV_NETWORK"
+    net_args+=(--network "$DEVENV_NETWORK")
+fi
+if [ -n "${DEVENV_NAME:-}" ]; then
+    safe_name DEVENV_NAME "$DEVENV_NAME"
+    net_args+=(--name "$DEVENV_NAME")
+fi
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HASH=$(shasum -a 256 "$ROOT/devenv/Dockerfile" | cut -c1-12)
 PLATFORM=${DEVENV_PLATFORM:-}
@@ -93,6 +117,7 @@ args+=(${platform_args[@]+"${platform_args[@]}"})
 args+=(${policy_args[@]+"${policy_args[@]}"})
 args+=(${distro_args[@]+"${distro_args[@]}"})
 args+=(${rmake_args[@]+"${rmake_args[@]}"})
+args+=(${net_args[@]+"${net_args[@]}"})
 # Run as the invoking user so files written to the bind mount are not root-owned
 # (and permission tests do not silently skip as root).
 if [ "${DEVENV_ROOT:-}" != 1 ]; then

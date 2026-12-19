@@ -115,12 +115,12 @@ chmod +x "$TMP/bin/docker"
 stub_args() {
     local script=$1
     shift
-    env -u DEVENV_ROOT -u DEVENV_PLATFORM PATH="$TMP/bin:$PATH" \
+    env -u DEVENV_ROOT -u DEVENV_PLATFORM -u DEVENV_NETWORK -u DEVENV_NAME PATH="$TMP/bin:$PATH" \
         CONARY_DISTRO_SRC="$TMP/stubsrc/distro" CONARY_RMAKE_SRC="$TMP/stubsrc/rmake" \
-        CONARY_POLICY_SRC="$TMP/stubsrc/policy" "$script" "$@" </dev/null
+        CONARY_POLICY_SRC="$TMP/stubsrc/policy" ${STUB_ENV:-} "$script" "$@" </dev/null
 }
 stub_expected() {
-    local tag
+    local tag extra=${2:-}
     tag="conary-devenv:$(shasum -a 256 "$ROOT/devenv/Dockerfile" | cut -c1-12)-u$(id -u)-g$(id -g)"
     printf '%s\n' --rm -i -v "$ROOT:/src" -v conary-distro-build:/build -w /src
     if [ "${1:-}" = rmake ]; then printf '%s\n' --cap-add SYS_ADMIN; fi
@@ -128,6 +128,8 @@ stub_expected() {
         -e CONARY_POLICY_PATH=/policy/policy \
         -v "$(cd "$TMP/stubsrc/distro" && pwd -P):/distro" \
         -v "$(cd "$TMP/stubsrc/rmake" && pwd -P):/rmake"
+    # shellcheck disable=SC2086
+    [ -z "$extra" ] || printf '%s\n' $extra
     printf '%s\n' --user "$(id -u):$(id -g)" -e HOME=/tmp "$tag" true
 }
 plain_args_exact() { [ "$(stub_args "$RUN" true)" = "$(stub_expected)" ]; }
@@ -141,6 +143,35 @@ plain_no_cap() {
 check "run args are exactly as expected" plain_args_exact
 check "run-rmake adds only --cap-add SYS_ADMIN" rmake_args_exact
 check "run never adds --cap-add, even with --root" plain_no_cap
+# DEVENV_NETWORK / DEVENV_NAME: optional, validated, a no-op when unset or empty.
+plain_network() { [ "$(STUB_ENV=DEVENV_NETWORK=n1 stub_args "$RUN" true)" = "$(stub_expected '' '--network n1')" ]; }
+rmake_network() { [ "$(STUB_ENV=DEVENV_NETWORK=n1 stub_args "$ROOT/devenv/run-rmake" true)" = "$(stub_expected rmake '--network n1')" ]; }
+plain_name() { [ "$(STUB_ENV=DEVENV_NAME=c1 stub_args "$RUN" true)" = "$(stub_expected '' '--name c1')" ]; }
+rmake_both() {
+    [ "$(STUB_ENV="DEVENV_NETWORK=n1 DEVENV_NAME=c1.x-y_z" stub_args "$ROOT/devenv/run-rmake" true)" = \
+      "$(stub_expected rmake '--network n1 --name c1.x-y_z')" ]
+}
+empty_unchanged() {
+    [ "$(STUB_ENV="DEVENV_NETWORK= DEVENV_NAME=" stub_args "$RUN" true)" = "$(stub_expected)" ]
+}
+check "DEVENV_NETWORK adds only --network (run)" plain_network
+check "DEVENV_NETWORK adds only --network (run-rmake)" rmake_network
+check "DEVENV_NAME adds only --name" plain_name
+check "DEVENV_NETWORK and DEVENV_NAME together" rmake_both
+check "empty DEVENV_NETWORK and DEVENV_NAME leave the arguments unchanged" empty_unchanged
+# a bad value exits 2 and reaches docker with nothing
+bad_value() {
+    local var=$1 val=$2 rc=0 out
+    out=$(env "$var=$val" PATH="$TMP/bin:$PATH" CONARY_DISTRO_SRC="$TMP/stubsrc/distro" \
+        CONARY_RMAKE_SRC="$TMP/stubsrc/rmake" CONARY_POLICY_SRC="$TMP/stubsrc/policy" \
+        "$RUN" true </dev/null 2>&1) || rc=$?
+    [ "$rc" = 2 ] && [ -z "$(printf '%s' "$out" | grep -v '^devenv: unsafe')" ]
+}
+for var in DEVENV_NETWORK DEVENV_NAME; do
+    for val in 'a;b' '--privileged' 'a b' 'x/y' '-x' '.x' '_x' 'a$b'; do
+        check "$var='$val' exits 2" bad_value "$var" "$val"
+    done
+done
 RMAKE_RUN="$ROOT/devenv/run-rmake"
 sys_admin_set() {
     local hex
