@@ -1620,3 +1620,12 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 
 - rMake host setup moved to rmake extra/rmake-host.sh (rmake f85963e); e2e driver and Warren lib/rmake.sh source it (warren 8f8d807); static e2e rc files deleted; build-source.sh checks the bus binds 127.0.0.1 and samples argv after a canary. Review fixes: /srv/rmake/repos 0700, BASELINE.md. rmake green 277/1, Warren 841/4, local e2e 70 passed, multihost passed. Open: no behavioural test that start_rmake dies on a failed bind check or argv control.
 - PATTERN: [rmake] host setup for e2e and Warren lives in rmake extra/rmake-host.sh; change it there, not in Warren lib/rmake.sh
+
+## 2026-12-19 — 11.3 Small Warren fixes: rmake_scan_secret header matches its code; shared Mod/---> verify fixture for test_install_root_ld_so_conf.py and test_root_checks.py; commit-group.sh logs a source-built name missing from the manifest instead of a silent continue; build-notes gives hold recovery commands (--only source, then --from repo); rename root_checks classify_verify parameter ld_so_conf_ok — DONE
+
+- warren 03c6dd1. classify_verify parameter renamed allow_ld_so_conf; Mod/---> fixture shared in tests/verify_output.py; build-notes gives hold recovery (--repo hosted --only source, then --from repo). rmake_scan_secret header already matched its code after 11.1 (rmake extra/rmake-host.sh); no change. Mutation (accept Mod ld.so.conf without the flag) fails 3 tests across both files.
+
+## 2026-12-19 — 11.4 Shell-level tests for hosted-mode commit-group.sh and install-root.sh failure paths (stub lib/repo.sh, tests/script_stub.py pattern) — DONE
+
+- warren f9459ba. tests/test_commit_group_hosted.py (6 cases: missing source build in hosted, query error local+hosted, failed cook, failed commit, missing-from-manifest log) and tests/test_install_root_hosted.py (green control, failed update local+hosted, hosted capsule instead of source build); script_stub.py gained run_copy, stub_tools, links. commit-group.sh logs a source-built name missing from the manifest. 8 mutations caught; orchestrator parametrized the failed-update test over local so the ROOT.ok assertion bites alone (fall-through mutant reaches all checks passed). Warren 851/4; 31 passed under DEVENV_ROOT=1. Open: commit-group members-mismatch and repo_start failure paths untested.
+- PATTERN: [testing] A failure test in a fixture that also fails a later check cannot prove its own guard; add a variant where the fixture is otherwise green
