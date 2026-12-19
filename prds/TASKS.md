@@ -151,3 +151,12 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 ## Phase 8: rMake e2e mode isolation — 1 task completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 9: glibc-devel pin guard tests — 2 tasks completed 2026-12-18 (see [TASKS-archive.md](TASKS-archive.md))
+
+## Phase 10: rMake message bus mutual TLS
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 10.1 | TLS on the bus listener and MessageBusClient: messageBusCert/Key/CA settings, CERT_REQUIRED both sides, TLS 1.2 minimum, no plaintext fallback, server refuses to start without them (US-001, US-002 transport) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO |  |
+| 10.2 | All bus clients (dispatcher, builder proxies, subscribers, worker node, cmdline client, rmake-admin) on the TLS path; node registers only under its certificate CN/SAN; node certs cannot register as dispatcher (US-002, US-003) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.1 |
+| 10.3 | Bus certificate script, e2e driver throwaway CA and certs per run, secret scan covers bus keys, docs; local and hosted e2e pass with TLS (US-004) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.2 |
+| 10.4 | Two-container multi-host proof: optional DEVENV_NETWORK in devenv/run (approved 2026-12-19), server and rmake-node in separate containers build and commit; plain and wrong-CA clients refused; no containers or networks left (US-005) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.3 |
