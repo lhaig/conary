@@ -160,3 +160,13 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 | 10.2 | All bus clients (dispatcher, builder proxies, subscribers, worker node, cmdline client, rmake-admin) on the TLS path; node registers only under its certificate CN/SAN; node certs cannot register as dispatcher (US-002, US-003) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.1 |
 | 10.3 | Bus certificate script, e2e driver throwaway CA and certs per run, secret scan covers bus keys, docs; local and hosted e2e pass with TLS (US-004) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.2 |
 | 10.4 | Two-container multi-host proof: optional DEVENV_NETWORK in devenv/run (approved 2026-12-19), server and rmake-node in separate containers build and commit; plain and wrong-CA clients refused; no containers or networks left (US-005) | [prd-message-bus-mutual-tls.md](backlog/prd-message-bus-mutual-tls.md) | TODO | needs: 10.3 |
+
+## Phase 11: Warren and rMake housekeeping
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 11.1 | One rMake start-up: Warren lib/rmake.sh and rmake_test/e2e/driver.sh share one implementation (configs, rmake(), node wait, secret scan); Warren source stage gains the argv sampler and bus bind check; run-proof --only source and local+hosted e2e pass |  | TODO | needs: 10.4 |
+| 11.2 | capsule_state detects an epoch-only change (rpm file names carry no epoch; fc45-devel has epoch 1/2 packages): investigate where Conary exposes the capsule epoch, then make plan/verify see it, with a failing test first |  | TODO | spike first |
+| 11.3 | Small Warren fixes: rmake_scan_secret header matches its code; shared Mod/---> verify fixture for test_install_root_ld_so_conf.py and test_root_checks.py; commit-group.sh logs a source-built name missing from the manifest instead of a silent continue; build-notes gives hold recovery commands (--only source, then --from repo); rename root_checks classify_verify parameter ld_so_conf_ok |  | TODO |  |
+| 11.4 | Shell-level tests for hosted-mode commit-group.sh and install-root.sh failure paths (stub lib/repo.sh, tests/script_stub.py pattern) |  | TODO |  |
+| 11.5 | Move the source stage's conary and conary-policy off the rMake e2e label localhost@rmake:support to localhost@warren:tools (user approved 2026-12-19: new conary-repo label and commits of conary and conary-policy only); point Warren's source stage there; run-proof --only source passes |  | TODO | needs: 11.1 |
