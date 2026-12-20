@@ -1661,3 +1661,10 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 
 - Provides accepts rpm: provisions (RpmDependencies.parseDep, ParseError -> policy error, added via providesMap like abi:); docstring maps rpm names (rtld(GNU_HASH) -> rpm: rtld[GNU_HASH]). Tests: testRpmProvides, testRpmProvidesMalformed, testRpmProvidesOtherPrefixesRejected, deptest testRpmDependencySatisfaction; 4 mutations caught; py3tests 2799 passed. Advisor MINOR: repository-side getDepSuggestions path inferred (generic by class/name/flag), not read.
 - PATTERN: conary - rpm names map into Conary deps with parentheses as brackets: rtld(GNU_HASH) is rpm: rtld[GNU_HASH]; libc.so.6(GLIBC_2.17)(64bit) is rpm: libc.so.6[64bit](GLIBC_2.17).
+
+## 2026-12-20 — 12.3 kernel-headers from source to :1-stage1 (US-002) — DONE
+
+- warren: kernel-headers 7.3.3 (kernel.org tarball, sha256 pinned) -> localhost@warren:1-stage1 kernel-headers=7.3.3-1-1 (:devel 996 headers = capsule, missing 0; :supdoc 135 doc files extra); make ARCH=arm64 headers (headers_install needs rsync, absent); rerun skips; compare-files and installing-blocks subcommands; real fixtures; 902 passed. Advisor MINOR: drop :supdoc at the next kernel-headers source count (stage 2); empty flavor though arm64-specific; installing_lines now skips indented non-trove lines (untested rule).
+- PATTERN: warren - make headers_install needs rsync, which no capsule label has; use make ARCH=arm64 headers and install usr/include/*.h.
+- PATTERN: conary - AutoDoc puts README/COPYING/ChangeLog of an unpacked tree into :supdoc; remove them in the recipe if the component is unwanted, before the first source commit.
+- PATTERN: rmake - a header-only build took about 400 s for the dry run alone (tarball extraction in the chroot); a stage-1 build runs the cook twice (dry run, then the real build).
