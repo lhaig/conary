@@ -1656,3 +1656,8 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PATTERN: warren - conary rq --capsules --ls is not capsule-only (lists every file of a source trove); use a changeset plus showcs --capsules --ls.
 - PATTERN: warren - rmake query --troves drops components; to inspect a job result for :rpm components use rmake changeset JOB and conary showcs --troves.
 - PATTERN: testing - safety checks that parse tool output need a captured real-output fixture, not a hand-written one.
+
+## 2026-12-20 — 15.1 Conary r.Provides accepts rpm: provisions so source troves can satisfy capsule rpm: requirements (FR-7); unit tests, conary_test subset green — DONE
+
+- Provides accepts rpm: provisions (RpmDependencies.parseDep, ParseError -> policy error, added via providesMap like abi:); docstring maps rpm names (rtld(GNU_HASH) -> rpm: rtld[GNU_HASH]). Tests: testRpmProvides, testRpmProvidesMalformed, testRpmProvidesOtherPrefixesRejected, deptest testRpmDependencySatisfaction; 4 mutations caught; py3tests 2799 passed. Advisor MINOR: repository-side getDepSuggestions path inferred (generic by class/name/flag), not read.
+- PATTERN: conary - rpm names map into Conary deps with parentheses as brackets: rtld(GNU_HASH) is rpm: rtld[GNU_HASH]; libc.so.6(GLIBC_2.17)(64bit) is rpm: libc.so.6[64bit](GLIBC_2.17).

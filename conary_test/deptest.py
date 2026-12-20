@@ -192,6 +192,24 @@ The following dependencies would not be met after this update:
     libhello:runtime=0-1-1 (Would be erased)
 """ % archhelp.hostArch().elfSoname('libhello.so.0'))
 
+    def testRpmDependencySatisfaction(self):
+        # Resolution is generic per dependency class: class tag + name +
+        # flags.  An rpm: provision from a source trove therefore
+        # satisfies a capsule's rpm: requirement.
+        def sat(prov, req):
+            return deps.parseDep(prov).satisfies(deps.parseDep(req))
+        self.assertTrue(sat('rpm: rtld[GNU_HASH]', 'rpm: rtld[GNU_HASH]'))
+        self.assertTrue(sat('rpm: libc.so.6[64bit](GLIBC_2.17 GLIBC_2.34)',
+                            'rpm: libc.so.6[64bit](GLIBC_2.17)'))
+        # different flag
+        self.assertFalse(sat('rpm: libc.so.6(GLIBC_2.17)',
+                             'rpm: libc.so.6(GLIBC_2.34)'))
+        # different name
+        self.assertFalse(sat('rpm: rtld[GNU_HASH]', 'rpm: rtld[OTHER]'))
+        # same name, different class
+        self.assertFalse(sat('rpm: libc.so.6', 'soname: ELF64/libc.so.6(SysV x86-64)'))
+        self.assertFalse(sat('soname: ELF64/libc.so.6(SysV x86-64)', 'rpm: libc.so.6'))
+
     def testUpdateTwoProvideSameDependencies(self):
         # CNY-2459 - moving from one trove providing foo:lib(1) to two
         # caused some mismatches in the dep resolution code

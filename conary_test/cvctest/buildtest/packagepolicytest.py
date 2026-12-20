@@ -4718,6 +4718,57 @@ EOF
         assert(found >= 1)
         self.resetRepository()
 
+    def _rpmProvidesRecipe(self, *provisions):
+        lines = ''.join("        r.Provides(%r, '/foo')\n" % x
+                        for x in provisions)
+        return """
+class TestRpmProvides(PackageRecipe):
+    name = 'foo'
+    version = '1'
+    clearBuildReqs()
+    def setup(r):
+        r.Create('/foo')
+""" + lines
+
+    def testRpmProvides(self):
+        # FR-7: a source trove can provide the rpm: names capsules require
+        recipestr = self._rpmProvidesRecipe(
+            'rpm: rtld[GNU_HASH]', 'rpm: libc.so.6(GLIBC_2.17)')
+        trv = self.build(recipestr, "TestRpmProvides", returnTrove=':runtime')
+        repos = self.openRepository()
+        expected = [deps.parseDep('rpm: rtld[GNU_HASH]'),
+                    deps.parseDep('rpm: libc.so.6(GLIBC_2.17)')]
+        trvProv = trv.getProvides()
+        for dep in expected:
+            self.assertTrue(trvProv.satisfies(dep), str(trvProv))
+        found = 0
+        for pathId, path, fileId, version, fileObj in repos.iterFilesInTrove(
+                'foo:runtime', trv.getVersion(), trv.getFlavor(),
+                withFiles=True):
+            if path != '/foo':
+                continue
+            found += 1
+            for dep in expected:
+                self.assertTrue(fileObj.provides().satisfies(dep),
+                                str(fileObj.provides()))
+        self.assertEqual(found, 1)
+
+    def _assertProvidesRejected(self, *provisions):
+        for bad in provisions:
+            recipestr = self._rpmProvidesRecipe(bad)
+            self.assertRaises(policy.PolicyError, self.buildRecipe,
+                              recipestr, "TestRpmProvides")
+            self.resetWork()
+
+    def testRpmProvidesMalformed(self):
+        self._assertProvidesRejected(
+            'rpm: bad name', 'rpm: foo/bar', 'rpm: x(', 'rpm:')
+
+    def testRpmProvidesOtherPrefixesRejected(self):
+        # rpmlib: and other reserved prefixes must not be taken as rpm:
+        self._assertProvidesRejected(
+            'rpmlib: foo', 'rpmlib:foo', 'java: foo', 'trove: foo')
+
     def testNonShlibDirSonameSymlinkLimits(self):
         # CNY-1108: incorrect library link dependency info
         recipestr = """

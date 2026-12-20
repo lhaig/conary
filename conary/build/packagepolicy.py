@@ -2652,11 +2652,20 @@ class Provides(_dependency):
     directories.
 
     A C{I{provision}} may be C{'file'} to mark a file as providing its
-    filename, or a dependency type.  You can create a file, soname or
-    ABI C{I{provision}} manually; all other types are only automatically
+    filename, or a dependency type.  You can create a file, soname, ABI or
+    rpm C{I{provision}} manually; all other types are only automatically
     discovered.  Provisions that begin with C{file} are files, those that
-    start with C{soname:} are sonames, and those that start with C{abi:}
-    are ABIs.  Other prefixes are reserved.
+    start with C{soname:} are sonames, those that start with C{abi:}
+    are ABIs, and those that start with C{rpm:} are rpm dependencies.
+    Other prefixes are reserved.
+
+    An C{rpm:} provision lets a trove built from source satisfy the C{rpm:}
+    requirements of rpm capsules.  Use the name as Conary stores it, not as
+    C{rpm -q --provides} prints it: parentheses in the rpm name become
+    brackets, so C{rtld(GNU_HASH)} is C{rpm: rtld[GNU_HASH]} and
+    C{libc.so.6(GLIBC_2.17)(64bit)} is C{rpm: libc.so.6[64bit](GLIBC_2.17)}.
+    The text in parentheses at the end is the flag list.  A malformed
+    C{rpm:} provision is a policy error.
 
     Soname provisions are normally discovered automatically; they need
     to be provided manually only in two cases:
@@ -2687,6 +2696,11 @@ class Provides(_dependency):
 
     Demonstrates synthesizing a shared library provision for all the
     libperl.so symlinks.
+
+    C{r.Provides('rpm: rtld[GNU_HASH]', '%(essentiallibdir)s/ld-linux-aarch64.so.1')}
+
+    Demonstrates providing the rpm dependency C{rtld(GNU_HASH)} that rpm
+    capsules require.
 
     C{r.Provides(exceptDeps = 'java: .*')}
 
@@ -3396,6 +3410,16 @@ class Provides(_dependency):
             for pkg, _ in pkgFiles:
                 self._addDepToMap(path, pkg.providesMap, deps.AbiDependency, dep)
 
+        elif provision.startswith("rpm:"):
+            try:
+                dep = deps.RpmDependencies.parseDep(provision[4:].strip())
+            except deps.ParseError as e:
+                self.error('Provides %s for file %s: %s', provision, path, e)
+            else:
+                for pkg, _ in pkgFiles:
+                    self._addDepToMap(path, pkg.providesMap,
+                                      deps.RpmDependencies, dep)
+
         elif provision.startswith("soname:"):
             sm, finalpath = self._symlinkMagic(path, fullpath, macros, m)
             if self._isELF(sm, 'abi'):
@@ -3416,7 +3440,7 @@ class Provides(_dependency):
                                     basedir=basedir)
         else:
             self.error('Provides %s for file %s does not start with one of'
-                       ' "file", "abi:", or "soname"',
+                       ' "file", "abi:", "soname:", or "rpm:"',
                        provision, path)
 
 
