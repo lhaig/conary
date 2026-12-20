@@ -90,7 +90,8 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 ## 5. Non-goals
 
 - Config files, systemd units and install-time actions for source-built packages (milestone 2, section 9).
-- Moving group-bootstrap or the bootable root to from-source packages (milestone 3).
+- Go applications (milestone 3, section 9).
+- Moving group-bootstrap or the bootable root to from-source packages (milestone 4).
 - Languages other than C and C++ in gcc.
 - x86_64. This milestone is aarch64 only.
 - A cross-compiling bootstrap. Stage 1 uses the capsule toolchain as the host compiler.
@@ -120,7 +121,7 @@ Each milestone below gets its own PRD before it is planned. This section records
 
 ### Milestone 2: service integration (config files, systemd units, install-time actions)
 
-Added 2026-12-19 (user). Must land before any package with a daemon, a system user or a unit file is built from source (systemd, dbus, openssh, util-linux, shadow-utils), so it comes before milestone 3.
+Added 2026-12-19 (user). Must land before any package with a daemon, a system user or a unit file is built from source (systemd, dbus, openssh, util-linux, shadow-utils), so it comes before milestones 3 and 4.
 
 Today the capsules carry their unit files and `/etc` configs, and their RPM scriptlets run in the target root at install. A from-source package has no scriptlets: Conary uses tag handlers instead, and conary-policy has none for systemd (it predates it).
 
@@ -135,10 +136,26 @@ Proof (to be refined in its PRD):
 - Removing the package runs the matching handler actions (or documents what is left behind, as RPM does).
 - The VM boots with the package's service running.
 
-### Milestone 3: bootable core from source
+### Milestone 3: Go applications
+
+Added 2026-12-20 (user decisions). First proof: Bongo (bongo-project), a Go mail service using chi and templ. Comes after milestone 2 because a long-running service needs its units, users and config handling.
+
+Decisions:
+- **Toolchain:** golang as a Fedora capsule on `localhost@bootstrap:fc45-devel`, pinned to one Fedora release the way glibc-devel is pinned, so a Fedora update cannot change the compiler unnoticed. Building Go from source (it bootstraps from an older Go) moves to milestone 5 with the other toolchain capsules.
+- **Dependencies:** the rMake chroot has no network, so `go mod download` cannot run in a build. Each app has two sources pinned by sha256: the upstream tarball and a `vendor` tarball made by `go mod vendor` at the tagged commit, produced by a Warren script, not by hand. The build runs `go build -mod=vendor`.
+- **templ (Bongo):** the generated `_templ.go` files go in the source tarball at first; templ becomes a packaged build tool later.
+- **No prebuilt-binary shortcut:** it skips the offline build and dependency discovery this milestone is meant to prove, and conflicts with the from-source goal.
+- **Static where possible:** build with `CGO_ENABLED=0` when the app allows it, so the binary has almost no runtime dependencies.
+
+Order (to be refined in its PRD):
+- Spike first: cook a trivial Go hello-world through rMake against the golang capsule. Check that Conary's strip and debuginfo policies handle a Go binary and what ELF dependencies Conary records for it (untested in this port).
+- Then the vendor-tarball script and a Go recipe pattern (Warren docs).
+- Then Bongo: recipe, systemd unit, sysusers and config through the milestone 2 handlers; it installs into a root and its service runs in the VM.
+
+### Milestone 4: bootable core from source
 
 Move group-bootstrap's members from fc45 capsules to `localhost@warren:1`, bottom up, keeping the VM boot passing at every step.
 
-### Milestone 4: the rest
+### Milestone 5: the rest
 
 The remaining capsules, until no Fedora capsule is left.
