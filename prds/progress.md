@@ -1669,3 +1669,15 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PATTERN: conary - AutoDoc puts README/COPYING/ChangeLog of an unpacked tree into :supdoc; remove them in the recipe if the component is unwanted, before the first source commit.
 - PATTERN: rmake - a header-only build took about 400 s for the dry run alone (tarball extraction in the chroot); a stage-1 build runs the cook twice (dry run, then the real build).
 - 2026-12-20: 12.4 BLOCKED before any write: gmp needs m4, absent from fc45 and fc45-devel. User: build m4 from source on :1-stage1 first (FR-8); approved refreshing localhost@warren:tools with conary at HEAD (commit-tools.sh). Advisor corrections for 12.4: no --enable-cxx (no gcc-c++/libstdc++-devel capsule); no gmp/mpfr/libmpc -devel capsules; check capsule rpm: requires before spending mpfr/libmpc source counts.
+
+## 2026-12-20 — 12.4 gmp, mpfr, libmpc from source to :1-stage1, file lists checked against the capsules (US-002) — DONE
+
+- warren 1a4a22e: m4 1.4.21-1-1, gmp 6.3.0-2-1 (provides rpm: gmp[aarch-64]), mpfr 4.2.2-1-1, libmpc 1.4.1-1-1 on :1-stage1; gmp capsule was in mpfr/libmpc chroots via python3-pycryptodomex, fixed in gmp source count 2, confirm absence in 13.1 chroot
+- PATTERN: rmake - build-source.sh checks the chroot only after the commit: scan every capsule in the chroot for rpm: requirements (python3-pycryptodomex requires rpm: gmp[aarch-64]) before the first source count
+- PATTERN: warren - gmplib.org can refuse automated downloads; fetch gmp from ftp.gnu.org (same sha256)
+
+## 2026-12-20 task 12.4 review notes (advisor MINOR)
+- tests/test_kernel_headers_recipe.py keeps a private copy of code_of (now in tests/recipe_ast.py); import it at the next kernel-headers change.
+- test_gmp_provides_the_rpm_name_capsules_require guards only the presence of the line; the cook and the chroot contents prove the path and syntax.
+- :supdoc on gmp carries every mpn/*/README (AutoDoc); same follow-up as kernel-headers.
+- Confirm in the 13.1 (binutils) job installing lines that no gmp capsule is in the chroot now that gmp 6.3.0-2-1 provides rpm: gmp[aarch-64].

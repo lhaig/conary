@@ -156,14 +156,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 11: Warren and rMake housekeeping — 5 tasks completed 2026-12-19 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 12: Warren labels and stage 1 support libraries
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 12.1 | Spike: how rMake resolves build-root troves across localhost@warren:1-stage1 and fc45-devel, and whether stage 2 can exclude the capsule toolchain (research note) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-20) | Spike: docs/build-roots.md (warren). ILP order decides (first label with the name wins, fall-through on miss); stage 1 ILP tools :1-stage1 fc45 fc45-devel works; stage 2 blocked: every fc45 ELF capsule requires rpm: rtld[GNU_HASH], only glibc:rpm provides it, recipes cannot declare rpm: provides (packagepolicy Provides). Advisor MINOR: :1-devel commit path unspecified, experiment commands not kept verbatim, libxcrypt scope. |
-| 12.2 | Source-build path to localhost@warren:1-stage1, :1 and :1-devel; refuses capsule troves, idempotent rerun, docs list the labels (US-001) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-20) | warren 5eb66ee: build-source.sh STAGE=1\|2, toolchain-stage{1,2}.txt (NAME [runtime\|devel]), labels 1-stage1 / 1 / 1-devel, pre- and post-commit capsule refusal (rmake changeset + showcs), per-label buildreq log; fc45 path unchanged; 884 passed, 25 mutations. Advisor MINOR: refuse top-level NAME:rpm (fixed by orchestrator, mutation-proven); pre-commit path and installing fixture not yet run against real rMake (capture in 12.3); stage-2 ILP lacks :1/:1-devel so a stage-2 package cannot buildRequire an earlier stage-2 build (open for 14.1); capsule-files downloads a full changeset per commit. |
-| 12.3 | kernel-headers from source to :1-stage1 (US-002) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-20) | warren: kernel-headers 7.3.3 (kernel.org tarball, sha256 pinned) -> localhost@warren:1-stage1 kernel-headers=7.3.3-1-1 (:devel 996 headers = capsule, missing 0; :supdoc 135 doc files extra); make ARCH=arm64 headers (headers_install needs rsync, absent); rerun skips; compare-files and installing-blocks subcommands; real fixtures; 902 passed. Advisor MINOR: drop :supdoc at the next kernel-headers source count (stage 2); empty flavor though arm64-specific; installing_lines now skips indented non-trove lines (untested rule). |
-| 12.4 | gmp, mpfr, libmpc from source to :1-stage1, file lists checked against the capsules (US-002) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-20; needs: 12.2 |
+## Phase 12: Warren labels and stage 1 support libraries — 4 tasks completed 2026-12-20 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 13: Stage 1 toolchain
 
