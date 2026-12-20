@@ -1639,3 +1639,12 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PRD moved to prds/backlog/prd-warren-self-hosting-toolchain.md; Phases 12-14 added (10 tasks).
 - User decisions: stage 1 on localhost@warren:1-stage1, stage 2 on :1 and :1-devel; expected-fail lists from our own first run, each failure explained.
 - Approved writes: localhost@warren:1, :1-devel, :1-stage1, commits only. Nothing to fc45, fc45-devel or group-bootstrap.
+
+## 2026-12-20 — 12.1 Spike: how rMake resolves build-root troves across localhost@warren:1-stage1 and fc45-devel, and whether stage 2 can exclude the capsule toolchain (research note) — DONE
+
+- Spike: docs/build-roots.md (warren). ILP order decides (first label with the name wins, fall-through on miss); stage 1 ILP tools :1-stage1 fc45 fc45-devel works; stage 2 blocked: every fc45 ELF capsule requires rpm: rtld[GNU_HASH], only glibc:rpm provides it, recipes cannot declare rpm: provides (packagepolicy Provides). Advisor MINOR: :1-devel commit path unspecified, experiment commands not kept verbatim, libxcrypt scope.
+- PATTERN: rmake - installLabelPath order decides build-requirement labels: first label holding the name wins, a missing name falls through silently; buildLabel is not searched.
+- PATTERN: rmake - rmake query JOB --info --troves --logs lists the chroot troves as name=label/version; use it for build-root checks.
+- PATTERN: rmake - the dispatcher withholds jobs from a node whose load average exceeds loadThreshold (default 2); on a busy host a job sits at Loading. Set loadThreshold in the node config.
+- PATTERN: conary - every fc45 ELF capsule requires rpm: rtld[GNU_HASH] (only glibc:rpm provides it) and r.Provides cannot add rpm: provisions, so a chroot with any capsule pulls the glibc capsule.
+- PATTERN: process - spike notes must keep the literal experiment commands and output; container /tmp is gone afterwards.
