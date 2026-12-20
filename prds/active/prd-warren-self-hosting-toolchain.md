@@ -92,6 +92,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 - FR-4: The walk-down rule holds. If a package cannot be built, build the one beneath it first; never fake a build.
 - FR-5: Writes to conary-repo are limited to `localhost@warren:1`, `:1-devel` and `:1-stage1`, approved when this PRD was imported (2026-12-20). Nothing is written to fc45, fc45-devel or group-bootstrap.
 - FR-6: Every task commits its recipes and tests to Warren, with `Assisted-by: Claude`.
+- FR-8 (2026-12-20, task 12.4): m4 is built from source on `:1-stage1` before gmp (gmp's configure needs it and no capsule label has it), so the toolchain is eight packages: kernel-headers, m4, gmp, mpfr, libmpc, binutils, glibc, gcc. m4 is rebuilt in stage 2 like the others. The conary on `localhost@warren:tools` is refreshed (commit-tools.sh, approved 2026-12-20) so chroot cooks can use `rpm:` provisions.
 - FR-7: Conary's `r.Provides` accepts `rpm:` provisions (for example `r.Provides('rpm: rtld[GNU_HASH]', '%(essentiallibdir)s/ld-linux-aarch64.so.1')`), with unit tests; existing provision classes behave as before.
 
 ## 5. Non-goals
