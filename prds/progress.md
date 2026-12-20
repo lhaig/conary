@@ -1649,3 +1649,10 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PATTERN: conary - every fc45 ELF capsule requires rpm: rtld[GNU_HASH] (only glibc:rpm provides it) and r.Provides cannot add rpm: provisions, so a chroot with any capsule pulls the glibc capsule.
 - PATTERN: process - spike notes must keep the literal experiment commands and output; container /tmp is gone afterwards.
 - 2026-12-20: decision after 12.1: extend Conary Provides policy for rpm: provisions (Phase 15, task 15.1), so stage 2 can exclude toolchain capsules. 14.1 must not start before 15.1 is DONE.
+
+## 2026-12-20 — 12.2 Source-build path to localhost@warren:1-stage1, :1 and :1-devel; refuses capsule troves, idempotent rerun, docs list the labels (US-001) — DONE
+
+- warren 5eb66ee: build-source.sh STAGE=1|2, toolchain-stage{1,2}.txt (NAME [runtime|devel]), labels 1-stage1 / 1 / 1-devel, pre- and post-commit capsule refusal (rmake changeset + showcs), per-label buildreq log; fc45 path unchanged; 884 passed, 25 mutations. Advisor MINOR: refuse top-level NAME:rpm (fixed by orchestrator, mutation-proven); pre-commit path and installing fixture not yet run against real rMake (capture in 12.3); stage-2 ILP lacks :1/:1-devel so a stage-2 package cannot buildRequire an earlier stage-2 build (open for 14.1); capsule-files downloads a full changeset per commit.
+- PATTERN: warren - conary rq --capsules --ls is not capsule-only (lists every file of a source trove); use a changeset plus showcs --capsules --ls.
+- PATTERN: warren - rmake query --troves drops components; to inspect a job result for :rpm components use rmake changeset JOB and conary showcs --troves.
+- PATTERN: testing - safety checks that parse tool output need a captured real-output fixture, not a hand-written one.
