@@ -155,3 +155,28 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 ## Phase 10: rMake message bus mutual TLS — 4 tasks completed 2026-12-19 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 11: Warren and rMake housekeeping — 5 tasks completed 2026-12-19 (see [TASKS-archive.md](TASKS-archive.md))
+
+## Phase 12: Warren labels and stage 1 support libraries
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 12.1 | Spike: how rMake resolves build-root troves across localhost@warren:1-stage1 and fc45-devel, and whether stage 2 can exclude the capsule toolchain (research note) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needed by 14.1 |
+| 12.2 | Source-build path to localhost@warren:1-stage1, :1 and :1-devel; refuses capsule troves, idempotent rerun, docs list the labels (US-001) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO |  |
+| 12.3 | kernel-headers from source to :1-stage1 (US-002) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.2 |
+| 12.4 | gmp, mpfr, libmpc from source to :1-stage1, file lists checked against the capsules (US-002) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.2 |
+
+## Phase 13: Stage 1 toolchain
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 13.1 | binutils stage 1: testsuite with explained expected-fail list, hello-world assembles and links (US-003) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.3 |
+| 13.2 | glibc stage 1: testsuite against an explained expected-fail list, chroot program reports 2.44 (US-004) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 13.1 |
+| 13.3 | gcc stage 1: C and C++, make bootstrap compare, chroot C and C++ test programs (US-005) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.4, 13.2 |
+
+## Phase 14: Stage 2 and the self-hosting proof
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 14.1 | Stage 2 build-root check (no toolchain trove from fc45 or fc45-devel), all seven rebuilt to :1 and :1-devel (US-006) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.1, 13.3 |
+| 14.2 | Stage 1 vs stage 2 binary comparison; rMake e2e C build passes with :1-devel as toolchain (US-006) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.1 |
+| 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](backlog/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.2 |

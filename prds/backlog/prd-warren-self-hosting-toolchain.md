@@ -10,6 +10,11 @@ User decisions 2026-12-19:
 - **Recipes are written by hand from upstream tarballs**, like `recipes/zlib-ng-compat`. Fedora's specs are a reference for patches and configure flags only.
 - **From-source packages go on new Warren labels**, `localhost@warren:1` (runtime) and `localhost@warren:1-devel` (build-only). fc45 stays the capsule source.
 
+User decisions 2026-12-20 (import):
+- **Stage 1 has its own label**, `localhost@warren:1-stage1`. Stage 2 goes to `:1` and `:1-devel`. Both stages stay on the server for comparison.
+- **Expected-fail lists start from our own first run.** Each recorded failure gets a reason (Fedora's known failures or an upstream bug where one matches) and the list is committed; later runs fail on any new failure.
+- **Writes approved** to `localhost@warren:1`, `:1-devel` and `:1-stage1`, commits only (never remove or markremove).
+
 The toolchain in scope, with the versions on fc45 / fc45-devel today:
 
 | Package | Version | Role |
@@ -26,7 +31,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 ## 2. Goals
 
-- The seven toolchain packages are built from upstream sources by rMake and committed to `localhost@warren:1` / `:1-devel`.
+- The seven toolchain packages are built from upstream sources by rMake and committed to `localhost@warren:1-stage1` (stage 1) and `localhost@warren:1` / `:1-devel` (stage 2).
 - **Stage 1:** the capsule toolchain on fc45-devel builds the from-source toolchain.
 - **Stage 2:** the stage-1 toolchain rebuilds the same sources, with no gcc, binutils or glibc capsule in the build root.
 - **Self-hosting proof:** stage-2 gcc and binutils produce the same output as stage 1 (gcc's own `make compare`-style check, plus compiling a test program).
@@ -38,19 +43,19 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 **Description:** As the maintainer, I want from-source packages to have their own labels, so that capsules and source builds never mix on one label.
 
 **Acceptance criteria:**
-- [ ] `build-source.sh` (or a sibling) cooks a recipe through rMake and commits it to `localhost@warren:1` or `:1-devel`, as the recipe declares. A rerun with no change commits nothing.
-- [ ] `conary rq --labels --install-label localhost@warren:1-devel` lists only troves built from recipes in `recipes/`. No capsule ever lands there; a check in the script refuses a capsule trove.
+- [ ] `build-source.sh` (or a sibling) cooks a recipe through rMake and commits it to `localhost@warren:1-stage1`, `:1` or `:1-devel`, as the stage and recipe declare. A rerun with no change commits nothing.
+- [ ] `conary rq --labels --install-label` for each Warren label lists only troves built from recipes in `recipes/`. No capsule ever lands there; a check in the script refuses a capsule trove.
 - [ ] Docs list the labels and what goes on each.
 
 ### US-002: kernel-headers, gmp, mpfr, libmpc from source
 **Acceptance criteria:**
 - [ ] Each has a recipe in `recipes/NAME/` from the upstream tarball, pinned by sha256. Patches are listed with their origin.
-- [ ] Each cooks in rMake against fc45 + fc45-devel and commits to `localhost@warren:1-devel` (headers and -devel parts) and `:1` (runtime libraries).
+- [ ] Each cooks in rMake against fc45 + fc45-devel and commits to `localhost@warren:1-stage1`.
 - [ ] For each, the installed file list (shared libraries, headers, pkg-config files) covers the Fedora capsule's runtime and -devel file list, with differences listed and explained in build-notes.
 
 ### US-003: binutils from source (stage 1)
 **Acceptance criteria:**
-- [ ] The binutils recipe cooks with the capsule gcc and commits to `:1-devel`.
+- [ ] The binutils recipe cooks with the capsule gcc and commits to `:1-stage1`.
 - [ ] Its testsuite (`make check` for ld, gas and binutils) runs in the build. Failures are recorded and compared with Fedora's known list; no new unexplained failure.
 - [ ] `as` and `ld` from the stage-1 trove assemble and link a hello-world that runs.
 
@@ -68,8 +73,8 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 ### US-006: Stage 2: the toolchain rebuilds itself
 **Acceptance criteria:**
-- [ ] The rMake build root for stage 2 contains the stage-1 toolchain from `:1-devel` and no gcc, binutils or glibc capsule. A check lists the build root's troves and fails if any toolchain trove comes from fc45 or fc45-devel.
-- [ ] All seven packages rebuild in stage 2 and commit new versions.
+- [ ] The rMake build root for stage 2 contains the stage-1 toolchain from `:1-stage1` and no gcc, binutils or glibc capsule. A check lists the build root's troves and fails if any toolchain trove comes from fc45 or fc45-devel.
+- [ ] All seven packages rebuild in stage 2 and commit to `:1` and `:1-devel`.
 - [ ] Stage-1 and stage-2 gcc and binutils binaries match, up to recorded differences such as build IDs and paths. Any other difference fails the task.
 - [ ] rMake's e2e C build passes with `:1-devel` as its toolchain in place of fc45-devel.
 
@@ -84,7 +89,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 - FR-2: Recipes are written for Warren. No Fedora spec or SRPM is cooked directly.
 - FR-3: Build order: kernel-headers, gmp, mpfr, libmpc, binutils, glibc, gcc. Then the same order again for stage 2.
 - FR-4: The walk-down rule holds. If a package cannot be built, build the one beneath it first; never fake a build.
-- FR-5: Writes to conary-repo are limited to `localhost@warren:1` and `:1-devel`, approved when this PRD is imported. Nothing is written to fc45, fc45-devel or group-bootstrap.
+- FR-5: Writes to conary-repo are limited to `localhost@warren:1`, `:1-devel` and `:1-stage1`, approved when this PRD was imported (2026-12-20). Nothing is written to fc45, fc45-devel or group-bootstrap.
 - FR-6: Every task commits its recipes and tests to Warren, with `Assisted-by: Claude`.
 
 ## 5. Non-goals
@@ -99,7 +104,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 ## 6. Technical considerations
 
 - **Build time.** gcc bootstrap and the glibc testsuite take hours on 16 CPUs. Tasks that run them need long timeouts and background runs.
-- **Build root.** rMake's chroot resolves build requirements by label. Stage 2 needs a resolution order that prefers `:1-devel` and excludes the fc45-devel toolchain. Check how rMake's `resolveTroves` / installLabelPath handles this before writing recipes.
+- **Build root.** rMake's chroot resolves build requirements by label. Stage 1 builds after the first need from-source packages from `:1-stage1` ahead of fc45-devel, and stage 2 needs a resolution order that takes the toolchain from `:1-stage1` and excludes the fc45-devel toolchain. Check how rMake's `resolveTroves` / installLabelPath handles this before writing recipes.
 - **Packaging.** Conary policy splits components (`:runtime`, `:devel`, `:lib`). The capsule names (`glibc-devel`, `libstdc++`) differ from Conary's component model. Map them in docs and in the e2e test's build requirements.
 - **Container.** The devenv container's own Fedora toolchain is not involved; builds run in rMake chroots.
 
@@ -112,8 +117,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 ## 8. Open questions
 
-- Should stage 2 versions replace stage 1 on the same label (newer source count), or should stage 1 go on a separate label such as `:1-stage1`? Decide during import.
-- glibc and gcc testsuite failures need an expected-fail list. Should it start from Fedora's, or from our own first run?
+Resolved at import (2026-12-20), see section 1: stage 1 on `:1-stage1`; expected-fail lists from our own first run, each failure explained.
 
 ## 9. Roadmap: later milestones
 
