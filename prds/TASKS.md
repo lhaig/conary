@@ -180,3 +180,9 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 | 14.1 | Stage 2 build-root check (no toolchain trove from fc45 or fc45-devel), all seven rebuilt to :1 and :1-devel (US-006) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.1, 13.3 |
 | 14.2 | Stage 1 vs stage 2 binary comparison; rMake e2e C build passes with :1-devel as toolchain (US-006) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.1 |
 | 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.2 |
+
+## Phase 15: Conary rpm: provisions for source troves
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 15.1 | Conary r.Provides accepts rpm: provisions so source troves can satisfy capsule rpm: requirements (FR-7); unit tests, conary_test subset green | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needed by 14.1; independent |

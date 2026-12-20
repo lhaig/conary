@@ -14,6 +14,7 @@ User decisions 2026-12-20 (import):
 - **Stage 1 has its own label**, `localhost@warren:1-stage1`. Stage 2 goes to `:1` and `:1-devel`. Both stages stay on the server for comparison.
 - **Expected-fail lists start from our own first run.** Each recorded failure gets a reason (Fedora's known failures or an upstream bug where one matches) and the list is committed; later runs fail on any new failure.
 - **Writes approved** to `localhost@warren:1`, `:1-devel` and `:1-stage1`, commits only (never remove or markremove).
+- **Source troves may carry `rpm:` provisions** (decided 2026-12-20 after the 12.1 spike, warren docs/build-roots.md). Every fc45 ELF capsule requires `rpm: rtld[GNU_HASH]`, which only the glibc capsule provides, and Conary's `Provides` policy reserved every class but `file`, `soname:` and `abi:`. Conary's `Provides` policy is extended so the from-source glibc, libgcc and libstdc++ can declare the `rpm:` names capsules require, and the stage-2 chroot can be free of toolchain capsules.
 
 The toolchain in scope, with the versions on fc45 / fc45-devel today:
 
@@ -91,6 +92,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 - FR-4: The walk-down rule holds. If a package cannot be built, build the one beneath it first; never fake a build.
 - FR-5: Writes to conary-repo are limited to `localhost@warren:1`, `:1-devel` and `:1-stage1`, approved when this PRD was imported (2026-12-20). Nothing is written to fc45, fc45-devel or group-bootstrap.
 - FR-6: Every task commits its recipes and tests to Warren, with `Assisted-by: Claude`.
+- FR-7: Conary's `r.Provides` accepts `rpm:` provisions (for example `r.Provides('rpm: rtld[GNU_HASH]', '%(essentiallibdir)s/ld-linux-aarch64.so.1')`), with unit tests; existing provision classes behave as before.
 
 ## 5. Non-goals
 

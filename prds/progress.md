@@ -1648,3 +1648,4 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - PATTERN: rmake - the dispatcher withholds jobs from a node whose load average exceeds loadThreshold (default 2); on a busy host a job sits at Loading. Set loadThreshold in the node config.
 - PATTERN: conary - every fc45 ELF capsule requires rpm: rtld[GNU_HASH] (only glibc:rpm provides it) and r.Provides cannot add rpm: provisions, so a chroot with any capsule pulls the glibc capsule.
 - PATTERN: process - spike notes must keep the literal experiment commands and output; container /tmp is gone afterwards.
+- 2026-12-20: decision after 12.1: extend Conary Provides policy for rpm: provisions (Phase 15, task 15.1), so stage 2 can exclude toolchain capsules. 14.1 must not start before 15.1 is DONE.
