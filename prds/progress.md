@@ -1681,3 +1681,18 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - test_gmp_provides_the_rpm_name_capsules_require guards only the presence of the line; the cook and the chroot contents prove the path and syntax.
 - :supdoc on gmp carries every mpn/*/README (AutoDoc); same follow-up as kernel-headers.
 - Confirm in the 13.1 (binutils) job installing lines that no gmp capsule is in the chroot now that gmp 6.3.0-2-1 provides rpm: gmp[aarch-64].
+
+## 2026-12-21 — 13.1 binutils stage 1: testsuite with explained expected-fail list, hello-world assembles and links (US-003) — DONE
+
+- warren ac1aea7: tcl 9.0.4-1-1, expect 5.45.4-1-1, dejagnu 1.6.3-1-1, binutils 2.47-1-1 on :1-stage1; binutils testsuite gas 1248/ld 1899/binutils 283 passes, 6 explained expected fails; hello-worlds via stage-1 as/ld pass; capsule as/ld built binutils (gcc capsule requires rpm: binutils)
+- PATTERN: warren - build-source.sh DRY_RUN_ONLY=NAME runs one package's dry run, logs everything, commits nothing; use it to iterate on a recipe before any source count
+- PATTERN: process - lint a recipe for debug lines before the real run: anything left in costs a source count to remove
+- PATTERN: rmake - gcc:rpm requires rpm: binutils, so the binutils capsule is in every stage-1 chroot unless a source binutils provides that name
+
+## 2026-12-21 task 13.1 review notes (advisor MINOR)
+- recipes/tcl test step keeps a debug `id;` and a noisy grep -A40; drop at the next tcl source count.
+- libtcl9.0.so has no SONAME (Fedora's conf patch needs autoconf); dependents record the file name. Revisit when autoconf exists; adding the soname changes what dependents record.
+- ld testsuite: 1899 passes vs Fedora's 2262 on aarch64 (157 unsupported). Compare per sub-suite before stage-2 binutils; some suites may skip silently (no g++).
+- binutils 2.47-1-1 provides rpm: binutils; check in 13.2's job installing lines whether the binutils capsule drops out of the glibc chroot, and which as/ld built glibc.
+- libc-free hello-world exit code is not asserted (output goes through tee).
+- pyflakes flags tests/test_repo_sh.py (existing, untouched).
