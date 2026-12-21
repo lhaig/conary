@@ -162,7 +162,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 13.1 | binutils stage 1: testsuite with explained expected-fail list, hello-world assembles and links (US-003) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.3 |
+| 13.1 | binutils stage 1: testsuite with explained expected-fail list, hello-world assembles and links (US-003) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-21; needs: 12.3 |
 | 13.2 | glibc stage 1: testsuite against an explained expected-fail list, chroot program reports 2.44 (US-004) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 13.1 |
 | 13.3 | gcc stage 1: C and C++, make bootstrap compare, chroot C and C++ test programs (US-005) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.4, 13.2 |
 
