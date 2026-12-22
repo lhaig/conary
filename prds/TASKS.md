@@ -169,3 +169,9 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 | 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.2 |
 
 ## Phase 15: Conary rpm: provisions for source troves — 1 task completed 2026-12-20 (see [TASKS-archive.md](TASKS-archive.md))
+
+## Phase 16: Toolchain branch protection
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 16.1 | gcc built with --enable-standard-branch-protection on :1-stage1, then the seven compiled stage-2 packages rebuilt and marked for BTI/PAC/GCS (FR-13) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-22; needs: 14.1; runs before 14.2 |

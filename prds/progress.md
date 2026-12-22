@@ -1745,3 +1745,7 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - Review fixes that touch no committed recipe are in the Warren commit. gmp.recipe's stale --enable-cxx comment waits for its next rebuild.
 - FR-12 clarified: "builds search both" means packages built after stage 2.
 - Open: whether to rebuild for branch protection before 14.2.
+
+### Decision (2026-12-22): branch protection
+
+The user chose to fix it and rebuild all: gcc with --enable-standard-branch-protection gets a second count on :1-stage1, then the seven compiled stage-2 packages (FR-13, task 16.1). 16.1 runs before 14.2, whose comparison uses the new versions.
