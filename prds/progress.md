@@ -1696,3 +1696,16 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - binutils 2.47-1-1 provides rpm: binutils; check in 13.2's job installing lines whether the binutils capsule drops out of the glibc chroot, and which as/ld built glibc.
 - libc-free hello-world exit code is not asserted (output goes through tee).
 - pyflakes flags tests/test_repo_sh.py (existing, untouched).
+
+## 2026-12-22 — 13.2 glibc stage 1: testsuite against an explained expected-fail list, chroot program reports 2.44 (US-004) — DONE
+
+- warren dd260f0: bison 3.8.2-1-1 (377 pass, 0 fail, 399 skipped) and glibc 2.44-1-1 (6024 pass, 0 fail, expected-fail list empty) on :1-stage1; program check reports 2.44 from the new libc and loader; binutils capsule absent from the chroot; suite 1070 passed
+- PATTERN: conary - the strip macro is eu-strip; when it is not in the chroot the Strip policy silently leaves programs and shared libraries unstripped. Set r.macros.strip = 'strip -g' in new recipes and compare ELF sizes with the capsule
+- PATTERN: conary - FixupMultilibPaths moves a loader out of /usr/lib unless given an exception
+- PATTERN: rmake - the glibc-devel, glibc-common and langpack capsules require rpm: glibc-2.44-3.fc45, so a bare glibc-devel buildRequire pulls the capsule glibc back; name the source glibc components
+- PATTERN: conary - the installed libc.so is a linker script with absolute paths; link destdir checks against explicit crt files and libc.so.6 and prove it with /proc/self/maps
+
+## 2026-12-22 task 13.2 review notes (advisor MINOR)
+- All stage-1 packages ship unstripped programs and shared libraries (eu-strip absent from the chroot). Set the strip macro in gcc (13.3); decide for the others at the stage-2 rebuild (14.1).
+- Extra UNSUPPORTED glibc tests (malloc, nss, elf, debug, nptl, resolv) were not checked test by test; read their .out files in a later run.
+- 13.3: 1-stage1 now satisfies soname requirements with the new glibc while some capsules pull in the capsule glibc by versioned name. Name glibc components and check that only one glibc is installed in the gcc chroot.
