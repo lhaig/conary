@@ -1731,3 +1731,17 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - User approved the push (done: conary 5297c87b2, warren 308a258, rmake add6685), the deferred group-bootstrap recook, and the sweep for Phases 12-15.
 - group-bootstrap=fc45_1af4f4bbd959-1-1 on localhost@bootstrap:fc45 replaces fc45_42195567b960-1-1. The only member change is zlib-ng-compat 2.3.3-2-1 to 2.3.3-3-1; 224 members; a second run skips. Not installed or booted yet: 14.3 does both. "group-bootstrap unchanged" in 14.3 means this version.
 - Sweep (invariants and comments, Phases 12-15) runs after 14.3.
+
+## 2026-12-22 — 14.1 Stage 2 build-root check (no toolchain trove from fc45 or fc45-devel), all seven rebuilt to :1 and :1-devel (US-006) — DONE
+
+- Eight packages on :1 and :1-devel, one source count each, second run skips; 1-stage1 unchanged; suite 1268 passed. Open: branch protection (BTI/PAC/GCS) is lost in everything the source-built gcc links, needs a user decision before 14.2.
+- PATTERN: A gcc whose target libraries are built without branch protection silently drops BTI/PAC/GCS marking from everything it links; check readelf -n and glibc's configure answers after a toolchain change
+- PATTERN: gnulib's posix_spawn_file_actions_addchdir replacement recurses with glibc 2.44 headers: set ac_cv_func_posix_spawn_file_actions_addchdir=yes
+- PATTERN: When a dry run shows a security or design regression, stop before the irreversible commits and ask
+
+### 14.1 review notes (2026-12-22)
+
+- Checked by the orchestrator: labels and versions, suite (1268 passed, 4 skipped), and branch protection in scratch roots of both stages. Stage-1 libc.so.6 and ld.so are marked BTI/PAC/GCS, stage-2 are not; libgcc.a is 0 of 398 marked in both stages; libstdc++, libgcc_s, gmp and mpfr are unmarked in both.
+- Review fixes that touch no committed recipe are in the Warren commit. gmp.recipe's stale --enable-cxx comment waits for its next rebuild.
+- FR-12 clarified: "builds search both" means packages built after stage 2.
+- Open: whether to rebuild for branch protection before 14.2.
