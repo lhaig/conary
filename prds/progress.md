@@ -1709,3 +1709,16 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - All stage-1 packages ship unstripped programs and shared libraries (eu-strip absent from the chroot). Set the strip macro in gcc (13.3); decide for the others at the stage-2 rebuild (14.1).
 - Extra UNSUPPORTED glibc tests (malloc, nss, elf, debug, nptl, resolv) were not checked test by test; read their .out files in a later run.
 - 13.3: 1-stage1 now satisfies soname requirements with the new glibc while some capsules pull in the capsule glibc by versioned name. Name glibc components and check that only one glibc is installed in the gcc chroot.
+
+## 2026-12-22 — 13.3 gcc stage 1: C and C++, make bootstrap compare, chroot C and C++ test programs (US-005) — DONE
+
+- warren 308a258: gcc 16.2.0-1-1 (C, C++, LTO) on :1-stage1; make bootstrap comparison passed in the dry run and asserted in the cook; execute.exp 24628 and g++ eh 884 passes, 0 fail; check-stage1-chroot.sh compiles and runs C and C++ in a root with 0 toolchain capsules; suite 1215 passed; the working recipe differs from the label (accepted by the user)
+- PATTERN: warren - a shell check in r.Run that sets a flag inside a cmd | while read loop never fails; use exit 1 in the loop and done || exit 1, and test it by running the recorded step with fake tools
+- PATTERN: rmake - once a source package on 1-stage1 provides rpm: names that capsules require, the resolver installs it next to the capsule and one silently overwrites the other; a label-pinned buildRequire does not prevent it
+- PATTERN: conary - buildRequires accepts name=@namespace:tag or name=:tag, not name=host@namespace:tag
+
+## 2026-12-22 task 13.3 review notes
+- gcc:source 16.2.0-1 has a symbol version check that cannot fail. The user accepted the build (2026-12-22): no second stage-1 source count; the working recipe has the fixed check, tested on the committed libraries but not yet in a cook.
+- build-source.sh STAGE=1 now stops at gcc: the recipe differs from the label and its guard refuses a chroot that holds the stage-1 gcc. The guard must not apply to stage 2, where the stage-1 gcc is the compiler.
+- Conary cannot parse an rpm: name with a '+', so libstdc++ names are not provided; only the gcc-c++ and libstdc++-devel capsules require them.
+- /usr/lib64/bfd-plugins/liblto_plugin.so is missing: use gcc-ar, gcc-nm and gcc-ranlib for LTO archives.
