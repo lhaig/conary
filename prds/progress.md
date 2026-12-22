@@ -1722,3 +1722,7 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 - build-source.sh STAGE=1 now stops at gcc: the recipe differs from the label and its guard refuses a chroot that holds the stage-1 gcc. The guard must not apply to stage 2, where the stage-1 gcc is the compiler.
 - Conary cannot parse an rpm: name with a '+', so libstdc++ names are not provided; only the gcc-c++ and libstdc++-devel capsules require them.
 - /usr/lib64/bfd-plugins/liblto_plugin.so is missing: use gcc-ar, gcc-nm and gcc-ranlib for LTO archives.
+
+## 2026-12-22 task 14.1 findings before the start
+- Read-only resolve of a stage-2 root (conary update --resolve --test, ILP tools 1-stage1 fc45 fc45-devel): with source components named, no gcc, binutils, glibc, gmp, mpfr, libgcc or libstdc++ capsule comes in. tcl:devellib requires trove: glibc-devel:rpm and pulls in the capsule glibc-devel, glibc, glibc-common, langpack and libxcrypt-devel; only expect needs it to build.
+- User decision: labels split by use (FR-12).
