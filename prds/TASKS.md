@@ -164,7 +164,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 |---|------|-----|--------|-------|
 | 13.1 | binutils stage 1: testsuite with explained expected-fail list, hello-world assembles and links (US-003) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-21) | warren ac1aea7: tcl 9.0.4-1-1, expect 5.45.4-1-1, dejagnu 1.6.3-1-1, binutils 2.47-1-1 on :1-stage1; binutils testsuite gas 1248/ld 1899/binutils 283 passes, 6 explained expected fails; hello-worlds via stage-1 as/ld pass; capsule as/ld built binutils (gcc capsule requires rpm: binutils) |
 | 13.2 | glibc stage 1: testsuite against an explained expected-fail list, chroot program reports 2.44 (US-004) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-22) | warren dd260f0: bison 3.8.2-1-1 (377 pass, 0 fail, 399 skipped) and glibc 2.44-1-1 (6024 pass, 0 fail, expected-fail list empty) on :1-stage1; program check reports 2.44 from the new libc and loader; binutils capsule absent from the chroot; suite 1070 passed |
-| 13.3 | gcc stage 1: C and C++, make bootstrap compare, chroot C and C++ test programs (US-005) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 12.4, 13.2 |
+| 13.3 | gcc stage 1: C and C++, make bootstrap compare, chroot C and C++ test programs (US-005) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-22; needs: 12.4, 13.2 |
 
 ## Phase 14: Stage 2 and the self-hosting proof
 
