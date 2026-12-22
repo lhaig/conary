@@ -1726,3 +1726,8 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 ## 2026-12-22 task 14.1 findings before the start
 - Read-only resolve of a stage-2 root (conary update --resolve --test, ILP tools 1-stage1 fc45 fc45-devel): with source components named, no gcc, binutils, glibc, gmp, mpfr, libgcc or libstdc++ capsule comes in. tcl:devellib requires trove: glibc-devel:rpm and pulls in the capsule glibc-devel, glibc, glibc-common, langpack and libxcrypt-devel; only expect needs it to build.
 - User decision: labels split by use (FR-12).
+
+## 2026-12-22 group-bootstrap recook and approvals
+- User approved the push (done: conary 5297c87b2, warren 308a258, rmake add6685), the deferred group-bootstrap recook, and the sweep for Phases 12-15.
+- group-bootstrap=fc45_1af4f4bbd959-1-1 on localhost@bootstrap:fc45 replaces fc45_42195567b960-1-1. The only member change is zlib-ng-compat 2.3.3-2-1 to 2.3.3-3-1; 224 members; a second run skips. Not installed or booted yet: 14.3 does both. "group-bootstrap unchanged" in 14.3 means this version.
+- Sweep (invariants and comments, Phases 12-15) runs after 14.3.
