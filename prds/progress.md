@@ -1749,3 +1749,15 @@ PATTERN: py3-port - Binding '' with AF_INET6 listens on every interface (dual-st
 ### Decision (2026-12-22): branch protection
 
 The user chose to fix it and rebuild all: gcc with --enable-standard-branch-protection gets a second count on :1-stage1, then the seven compiled stage-2 packages (FR-13, task 16.1). 16.1 runs before 14.2, whose comparison uses the new versions.
+
+## 2026-12-22 — 16.1 gcc built with --enable-standard-branch-protection on :1-stage1, then the seven compiled stage-2 packages rebuilt and marked for BTI/PAC/GCS (FR-13) — DONE
+
+- gcc 16.2.0-2 on 1-stage1 and :1, six more packages at count -2; all marked BTI/PAC/GCS except libhwasan and the GCS bit of libitm; BTI enforcement proven; suite 1339 passed.
+- PATTERN: gcc 16 marks C objects in .ARM.attributes (readelf -AW) and assembly and linked output in .note.gnu.property (readelf -nW); check both on objects and archives
+- PATTERN: One input object without the property note, even without code, drops BTI/PAC/GCS marking from the whole linked output
+- PATTERN: Prove BTI is enforced with a marked program that calls a function without a landing pad (SIGILL, rc 132) and an unmarked control
+
+### 16.1 review notes (2026-12-22)
+
+- Checked by the orchestrator: marking in scratch roots of both stages, all recipes unchanged against their labels, suite 1339 passed and 4 skipped, BTI enforcement (rc 132 marked, rc 0 unmarked).
+- Open conary defect: a real install of the eight packages into an empty root fails with FileNotFoundError in tmpDir (mkstemp in netclient._getChangeSet), 3 of 3 runs; works with "threaded False". Traceback and build logs: ../warren/work/logs-16.1/ (git-ignored). Needs its own task and a user decision.
