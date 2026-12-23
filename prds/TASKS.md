@@ -166,14 +166,10 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 |---|------|-----|--------|-------|
 | 14.1 | Stage 2 build-root check (no toolchain trove from fc45 or fc45-devel), all seven rebuilt to :1 and :1-devel (US-006) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-22) | Eight packages on :1 and :1-devel, one source count each, second run skips; 1-stage1 unchanged; suite 1268 passed. Open: branch protection (BTI/PAC/GCS) is lost in everything the source-built gcc links, needs a user decision before 14.2. |
 | 14.2 | Stage 1 vs stage 2 binary comparison; rMake e2e C build passes with :1-devel as toolchain (US-006) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-23) | gcc stage 1 = stage 2 up to ar dates, build ID and executable_checksum; binutils and m4 rebuilt from :1/:1-devel equal the committed builds (binutils meets US-006 by this fixed point); e2e with E2E_TOOLCHAIN=warren 23 passed; hello 1.0-38 and 1.0-39. |
-| 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.2 |
+| 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-23; needs: 14.2 |
 
 ## Phase 15: Conary rpm: provisions for source troves — 1 task completed 2026-12-20 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 16: Toolchain branch protection — 1 task completed 2026-12-22 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 17: Conary chroot race
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 17.1 | conary update into a separate root: the chroot for user and group lookups must not break the download thread (FileNotFoundError in mkstemp); failing test first, then fix and baseline | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | ACTIVE | Started 2026-12-23; needs: 14.2; runs before 14.3; traceback in ../warren/work/logs-16.1/conary-error.txt |
+## Phase 17: Conary chroot race — 1 task completed 2026-12-23 (see [TASKS-archive.md](TASKS-archive.md))

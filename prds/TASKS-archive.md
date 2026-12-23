@@ -272,3 +272,9 @@ message (from 2.7 review).
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
 | 16.1 | gcc built with --enable-standard-branch-protection on :1-stage1, then the seven compiled stage-2 packages rebuilt and marked for BTI/PAC/GCS (FR-13) | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-22) | gcc 16.2.0-2 on 1-stage1 and :1, six more packages at count -2; all marked BTI/PAC/GCS except libhwasan and the GCS bit of libitm; BTI enforcement proven; suite 1339 passed. |
+
+## Phase 17: Conary chroot race
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 17.1 | conary update into a separate root: the chroot for user and group lookups must not break the download thread (FileNotFoundError in mkstemp); failing test first, then fix and baseline | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-23) | download thread unshares its root (os.unshare CLONE_FS), unthreaded fallback where refused; cause was rpm's own chroot; baseline identical per test plus 4 newer tests: 2764 passed, 71 skipped, 2 known failures |

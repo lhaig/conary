@@ -1768,3 +1768,17 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - PATTERN: cc1's executable_checksum is an MD5 over objects and .a files; non-deterministic ar dates make it differ between any two gcc builds
 - PATTERN: A comparison tool must report a byte difference that none of its normalisations explains
 - PATTERN: rmake e2e driver.sh creates a missing /build/rmake-e2e as root and then refuses it; create it as the user first (open defect)
+
+## 2026-12-23 — 17.1 conary update into a separate root: the chroot for user and group lookups must not break the download thread (FileNotFoundError in mkstemp); failing test first, then fix and baseline — DONE
+
+- download thread unshares its root (os.unshare CLONE_FS), unthreaded fallback where refused; cause was rpm's own chroot; baseline identical per test plus 4 newer tests: 2764 passed, 71 skipped, 2 known failures
+- PATTERN: rpm's ts.run chroots the whole process from C while a capsule installs; a wrapper around os.chroot does not see it, compare os.stat('/') in the rpm callback
+- PATTERN: os.unshare(CLONE_FS) is refused (EPERM) under devenv/run, also with --root; tests that need it run only under devenv/run-rmake --root
+- PATTERN: When a race does not reproduce reliably, force the interleaving with events on both old and fixed code
+
+### 17.1 review notes (2026-12-23)
+
+- Checked by the orchestrator: privileged test passed under run-rmake --root; forced interleaving with the eight packages failed 2 of 2 on old code and passed 2 of 2 on fixed code; group-bootstrap installed 2 of 2 with threads (222 rpm packages).
+- Unforced, the old code failed only 1 of 8 runs, so the proof rests on the forced runs.
+- Open: the unthreaded path does not check cancelOperation between jobs, and installs into another root now take it where unshare is refused (devenv/run --root).
+- US-006 criterion for binutils reworded to the fixed-point rebuild.

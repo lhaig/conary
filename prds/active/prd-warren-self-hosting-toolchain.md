@@ -76,7 +76,7 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 **Acceptance criteria:**
 - [ ] The rMake build root for stage 2 contains the stage-1 toolchain from `:1-stage1` and no gcc, binutils or glibc capsule. A check lists the build root's troves and fails if any toolchain trove comes from fc45 or fc45-devel.
 - [ ] All seven packages rebuild in stage 2 and commit to `:1` and `:1-devel`.
-- [ ] Stage-1 and stage-2 gcc and binutils binaries match, up to recorded differences such as build IDs and paths. Any other difference fails the task.
+- [ ] Stage-1 and stage-2 gcc binaries match, and binutils rebuilt with the finished stage-2 toolchain matches the committed stage-2 binutils, up to recorded differences such as build IDs and paths. Any other difference fails the task. (Clarified 2026-12-23: stage-1 binutils was compiled by Fedora's gcc, so it cannot equal stage 2.)
 - [ ] rMake's e2e C build passes with `:1` and `:1-devel` as its toolchain in place of fc45-devel.
 
 ### US-007: The proof still passes
