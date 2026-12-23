@@ -171,3 +171,9 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 ## Phase 15: Conary rpm: provisions for source troves — 1 task completed 2026-12-20 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 16: Toolchain branch protection — 1 task completed 2026-12-22 (see [TASKS-archive.md](TASKS-archive.md))
+
+## Phase 17: Conary chroot race
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 17.1 | conary update into a separate root: the chroot for user and group lookups must not break the download thread (FileNotFoundError in mkstemp); failing test first, then fix and baseline | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | TODO | needs: 14.2; runs before 14.3; traceback in ../warren/work/logs-16.1/conary-error.txt |
