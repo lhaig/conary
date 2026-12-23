@@ -1808,3 +1808,7 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - GAP S7: rMake driver.sh, warren mode: labels changed during the run reduced to a log line, the marker still says unchanged
 - GAP S8: rMake driver.sh, warren mode: a Fedora toolchain in the build root no longer stops the run before the commit; test_e2e_hosted.py checks the trove list afterwards, so partly covered
 - PATTERN: testing - rMake's test_sampler_records_pid_and_comm_of_a_canary_process fails when several copies of the e2e tests run at once in one container; run them alone
+
+### Sweep gaps closed (2026-12-23)
+
+- S1 to S5 have tests (Warren, "test: guard the checks before an irreversible commit"); all five breaks and four variants fail a test. Suite 1422 passed, 4 skipped. S6 to S8 left open by the user's choice.
