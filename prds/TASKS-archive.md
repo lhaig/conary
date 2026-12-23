@@ -278,3 +278,11 @@ message (from 2.7 review).
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
 | 17.1 | conary update into a separate root: the chroot for user and group lookups must not break the download thread (FileNotFoundError in mkstemp); failing test first, then fix and baseline | [prd-warren-self-hosting-toolchain.md](active/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-23) | download thread unshares its root (os.unshare CLONE_FS), unthreaded fallback where refused; cause was rpm's own chroot; baseline identical per test plus 4 newer tests: 2764 passed, 71 skipped, 2 known failures |
+
+## Phase 14: Stage 2 and the self-hosting proof
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 14.1 | Stage 2 build-root check (no toolchain trove from fc45 or fc45-devel), all seven rebuilt to :1 and :1-devel (US-006) | [prd-warren-self-hosting-toolchain.md](done/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-22) | Eight packages on :1 and :1-devel, one source count each, second run skips; 1-stage1 unchanged; suite 1268 passed. Open: branch protection (BTI/PAC/GCS) is lost in everything the source-built gcc links, needs a user decision before 14.2. |
+| 14.2 | Stage 1 vs stage 2 binary comparison; rMake e2e C build passes with :1-devel as toolchain (US-006) | [prd-warren-self-hosting-toolchain.md](done/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-23) | gcc stage 1 = stage 2 up to ar dates, build ID and executable_checksum; binutils and m4 rebuilt from :1/:1-devel equal the committed builds (binutils meets US-006 by this fixed point); e2e with E2E_TOOLCHAIN=warren 23 passed; hello 1.0-38 and 1.0-39. |
+| 14.3 | run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) | [prd-warren-self-hosting-toolchain.md](done/prd-warren-self-hosting-toolchain.md) | DONE (2026-12-23) | root, image, boot-qemu and boot-lima passed with group-bootstrap fc45_1af4f4bbd959-1-1, 225 troves; labels unchanged; build notes have the bootstrap order and commands; boot-vm.sh and boot_check.py fixed; Warren suite 1412 passed, 4 skipped |

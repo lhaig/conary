@@ -81,8 +81,8 @@ The host is aarch64 with 16 CPUs. rMake builds in a chroot inside the devenv con
 
 ### US-007: The proof still passes
 **Acceptance criteria:**
-- [ ] `run-proof.sh` (stages that do not commit Fedora updates) and the VM boot pass with group-bootstrap unchanged. The runtime keeps fc45 capsules in this milestone.
-- [ ] build-notes documents the bootstrap order, the stage-1 and stage-2 commands, and the recorded testsuite results.
+- [x] `run-proof.sh` (stages that do not commit Fedora updates) and the VM boot pass with group-bootstrap unchanged. The runtime keeps fc45 capsules in this milestone.
+- [x] build-notes documents the bootstrap order, the stage-1 and stage-2 commands, and the recorded testsuite results.
 
 ## 4. Functional requirements
 

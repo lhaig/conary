@@ -1782,3 +1782,15 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - Unforced, the old code failed only 1 of 8 runs, so the proof rests on the forced runs.
 - Open: the unthreaded path does not check cancelOperation between jobs, and installs into another root now take it where unshare is refused (devenv/run --root).
 - US-006 criterion for binutils reworded to the fixed-point rebuild.
+
+## 2026-12-23 — 14.3 run-proof.sh (non-committing stages) and VM boot pass with group-bootstrap unchanged; build-notes documents order, commands and testsuite results (US-007) — DONE
+
+- root, image, boot-qemu and boot-lima passed with group-bootstrap fc45_1af4f4bbd959-1-1, 225 troves; labels unchanged; build notes have the bootstrap order and commands; boot-vm.sh and boot_check.py fixed; Warren suite 1412 passed, 4 skipped
+- PATTERN: A 1-byte-at-a-time serial log makes qemu boots 4 to 8 times slower when the host disk is busy; sample the qemu process before blaming the image
+- PATTERN: Match console output only after stripping terminal control sequences; a login shell's query can precede any line
+
+### 14.3 review notes (2026-12-23)
+
+- The orchestrator ran the proof itself: `run-proof.sh --repo hosted --from root`; version lists of the eight labels equal before and after.
+- Follow-ups for the sweep: boot-vm.sh could buffer the serial log (pipe through cat) so a busy disk does not slow the qemu boot past SHUTDOWN_WAIT.
+- cloud-init-local can start before dbus-broker and then fails to set the hostname (1 of 3 Lima boots); harmless for the proof.
