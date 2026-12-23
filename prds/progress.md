@@ -1794,3 +1794,17 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - The orchestrator ran the proof itself: `run-proof.sh --repo hosted --from root`; version lists of the eight labels equal before and after.
 - Follow-ups for the sweep: boot-vm.sh could buffer the serial log (pipe through cat) so a busy disk does not slow the qemu boot past SHUTDOWN_WAIT.
 - cloud-init-local can start before dbus-broker and then fails to set the hostname (1 of 3 Lima boots); harmless for the proof.
+
+## 2026-12-23: sweep of Phases 12-17 (invariants + comments)
+
+- Comments: task, phase, FR and US numbers removed from Warren docs, tests and stage lists (b9cb9e8) and rMake's e2e files (1f4047c). Recipes not touched (a comment there costs a source count); long script headers left, they are usage text.
+- Invariants: 40 one-line breaks in container copies (script: ../warren/work/sweep-20261223-mut.py, git-ignored), 32 caught, 8 not. The Warren survivors ran against the whole suite (1408 passed each time). The three conary guarantees were mutation-proven in 15.1 and 17.1 and not repeated.
+- GAP S1: build-source.sh dry run without `wait_job`: with STAGE=1 or the zlib-ng-compat path the source is committed before the build has succeeded
+- GAP S2: commit-devel.sh signature check (`rpm -K`) reduced to a log line: an unsigned rpm is committed to fc45-devel
+- GAP S3: commit-devel.sh duplicate-name guard reduced to a log line: a name of the runtime label also lands on fc45-devel (a test covers today's manifest, not the guard)
+- GAP S4: a recipe's `sha256sum -c` followed by `|| true`: the test looks at the order of the steps only, for every source recipe; a changed tarball is built
+- GAP S5: glibc.recipe symbol version check with `bad=1` instead of `exit 1` (lost in the pipeline subshell); gcc's is tested by running it, glibc's only by its text
+- GAP S6: boot-vm.sh final log check reduced to a message: a FAIL written after the first OK line passes
+- GAP S7: rMake driver.sh, warren mode: labels changed during the run reduced to a log line, the marker still says unchanged
+- GAP S8: rMake driver.sh, warren mode: a Fedora toolchain in the build root no longer stops the run before the commit; test_e2e_hosted.py checks the trove list afterwards, so partly covered
+- PATTERN: testing - rMake's test_sampler_records_pid_and_comm_of_a_canary_process fails when several copies of the e2e tests run at once in one container; run them alone
