@@ -1761,3 +1761,10 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - Checked by the orchestrator: marking in scratch roots of both stages, all recipes unchanged against their labels, suite 1339 passed and 4 skipped, BTI enforcement (rc 132 marked, rc 0 unmarked).
 - Open conary defect: a real install of the eight packages into an empty root fails with FileNotFoundError in tmpDir (mkstemp in netclient._getChangeSet), 3 of 3 runs; works with "threaded False". Traceback and build logs: ../warren/work/logs-16.1/ (git-ignored). Needs its own task and a user decision.
+
+## 2026-12-23 — 14.2 Stage 1 vs stage 2 binary comparison; rMake e2e C build passes with :1-devel as toolchain (US-006) — DONE
+
+- gcc stage 1 = stage 2 up to ar dates, build ID and executable_checksum; binutils and m4 rebuilt from :1/:1-devel equal the committed builds (binutils meets US-006 by this fixed point); e2e with E2E_TOOLCHAIN=warren 23 passed; hello 1.0-38 and 1.0-39.
+- PATTERN: cc1's executable_checksum is an MD5 over objects and .a files; non-deterministic ar dates make it differ between any two gcc builds
+- PATTERN: A comparison tool must report a byte difference that none of its normalisations explains
+- PATTERN: rmake e2e driver.sh creates a missing /build/rmake-e2e as root and then refuses it; create it as the user first (open defect)
