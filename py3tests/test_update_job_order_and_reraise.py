@@ -56,7 +56,7 @@ def test_applyUpdateL_reraises_worker_exception_instance():
 
     db = types.SimpleNamespace(getTransactionCounter=lambda: 7,
                                close=lambda: None)
-    cfg = types.SimpleNamespace(threaded=True, downloadFirst=False)
+    cfg = types.SimpleNamespace(root='/', threaded=True, downloadFirst=False)
     fake = _client(db=db, cfg=cfg, repos=None,
                    _validateJob=lambda jobs: None,
                    getRepos=lambda: None,

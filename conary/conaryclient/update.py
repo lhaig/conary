@@ -19,10 +19,12 @@
 Implements various update functionality for the Conary Client
 """
 
+import errno
 import itertools
 import re
 import os
 import tempfile
+import threading
 import traceback
 import sys
 
@@ -3488,6 +3490,17 @@ conary erase '%s=%s[%s]'
                 raise UpdateError("changeset cannot be applied:\n%s" % e)
             raise
 
+    def _downloadThread(self, isolate, q, allJobs, uJob, cfg, stopSelf):
+        # The main thread's chroot (rpm installing a capsule, user lookups)
+        # must not move the root under this thread.
+        if isolate:
+            try:
+                _unshareFs()
+            except Exception:
+                q.put((True, sys.exc_info()))
+                return
+        self._createAllCs(q, allJobs, uJob, cfg, stopSelf)
+
     def _createAllCs(self, q, allJobs, uJob, cfg, stopSelf):
         # Reopen the local database so we don't share a sqlite object
         # with the main thread. This gets the user map from the already
@@ -3700,8 +3713,18 @@ conary erase '%s=%s[%s]'
             removeHints.update([ ((x[0], x[1][0], x[1][1]), None)
                                     for x in job if x[1][0] is not None ])
 
-        if uJob.getChangesetsDownloaded() or \
-           self.cfg.downloadFirst or not self.cfg.threaded:
+        threaded = not (uJob.getChangesetsDownloaded() or
+                        self.cfg.downloadFirst or not self.cfg.threaded)
+        # Installing into another root may chroot the main thread: for user
+        # lookups as root, and in rpm while a capsule is installed.
+        isolate = (threaded and self.cfg.root != '/' and
+                   (os.getuid() == 0 or any(uJob.iterCapsuleTypes())))
+        if isolate and not _canUnshareFs():
+            log.debug('cannot give the download thread its own root; '
+                      'updating without threads')
+            threaded = False
+
+        if not threaded:
             def _applyCs(job, newCs, i, maxlen):
                 self.updateCallback.setUpdateHunk(i + 1, maxlen)
                 self.updateCallback.setUpdateJob(job)
@@ -3726,13 +3749,13 @@ conary erase '%s=%s[%s]'
             return
 
         import queue
-        from threading import Thread, Event
 
         csQueue = queue.Queue(5)
-        stopDownloadEvent = Event()
+        stopDownloadEvent = threading.Event()
 
-        downloadThread = Thread(None, self._createAllCs,
-                args = (csQueue, allJobs, uJob, self.cfg, stopDownloadEvent))
+        downloadThread = threading.Thread(None, self._downloadThread,
+                args = (isolate, csQueue, allJobs, uJob, self.cfg,
+                        stopDownloadEvent))
         downloadThread.start()
 
         try:
@@ -3802,6 +3825,36 @@ conary erase '%s=%s[%s]'
         elif mode != 'pin':
             makePins = False
         return self.db.syncCapsuleDatabase(makePins, callback)
+
+
+def _unshareFs():
+    """
+    Give the calling thread, for good, a root and working directory of its
+    own, so that chroot and chdir in other threads do not affect it.
+    Needs Linux and Python 3.12, but no privilege.
+
+    @raise OSError: not available, or refused (by seccomp in containers)
+    """
+    unshare = getattr(os, 'unshare', None)
+    flag = getattr(os, 'CLONE_FS', None)
+    if unshare is None or flag is None:
+        raise OSError(errno.ENOSYS, 'os.unshare is not available')
+    unshare(flag)
+
+
+def _canUnshareFs():
+    """Try L{_unshareFs} in a thread that ends at once."""
+    done = []
+    def probe():
+        try:
+            _unshareFs()
+        except OSError:
+            return
+        done.append(True)
+    thread = threading.Thread(target=probe)
+    thread.start()
+    thread.join()
+    return bool(done)
 
 
 def _convertRedirects(searchSource, newTroves):
