@@ -1855,3 +1855,16 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - To check in 19.2 on the VM: list-units and show output formats; a stop pattern that matches no instance; a service that dies a moment after its restart; a finished oneshot reported as not active; stopping a service that runs Conary.
 - redhat-systemd-presets-common must be in the group with the first source-built service (19.4): without a preset file every unit is enabled.
+
+## 2026-12-24 — 18.5 Test service package (two versions), recipe convention for service files with origin check, config merge and InitialContents tests, RPM config mapping in build notes (US-007, US-008) — DONE
+
+- warren-test-service versions 1 to 6 from one table; file_origins convention checked for every recipe; config file behaviour pinned with real updates. Removing a package deletes its edited config files without a message or copy (Conary behaviour, not changed). Review MINOR: origin check now sees continued lines, ./ and globs
+- PATTERN: conary: erasing a package deletes locally edited Config and InitialContents files with no message or saved copy; only rollback restores them
+- PATTERN: conary: owner, group and mode conflicts are never reported and the local value wins (StreamSet twm returns None)
+- PATTERN: conary: a Config file already on disk with other text refuses the first install; an InitialContents file is kept
+
+### 18.5 notes (2026-12-24)
+
+- 19.2: after version 4 of the test service start it by hand, because 5 opts out of restarts. Whether the handler reports the start failure of version 4 is open (Type=simple).
+- 19.3: a capsule's %config(noreplace) file is not merged when a source package replaces it: an edited file becomes .rpmsave. Applies to /etc/chrony.conf and /etc/chrony.keys. Package chrony.keys root:root 0640 and set the group with a z line.
+- Open, not approved: Conary deletes edited config files on package removal without a copy; attribute conflicts are not reported.

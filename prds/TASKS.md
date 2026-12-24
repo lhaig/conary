@@ -168,15 +168,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 17: Conary chroot race — 1 task completed 2026-12-23 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 18: Tag handlers
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 18.1 | Spike in scratch roots: log every handler call for install, update, binary-only change, removal, rollback and handler removal; choose how to tell first install from update and how to notice a binary-only change; build notes (US-001) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-24) | No Conary change needed. First install is told from an update by a list of known units kept by the handler, fed by files preupdate; a binary-only change by a second tag on the binary, same handler file (multitag). 20 tests as root, 15 + 5 skipped without. Review MINOR: restart rule and one limit corrected in the notes |
-| 18.2 | Handler package recipe with tag descriptions and the sysusers and tmpfiles handlers, run order fixed, idempotent, stdin input checked (US-002, US-003, FR-1, FR-2, FR-4, FR-8, FR-9, FR-10) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-24) | warren-tag-handlers 1.0: 10-sysusers and 20-tmpfiles, files update only, stdin, /etc overrides and masks honoured. 19 tests under run-rmake --root. Without /proc (install-root.sh today) directories and z lines are left to the first boot, with a message. Review PASS |
-| 18.3 | systemd unit handler for offline roots: preset on first install only, admin choice kept, disable on removal, no live calls (US-005, FR-5, FR-7, FR-8) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-24) | 30-units serves the tags units and unit-program; known list /var/lib/warren/units, pending list /run/warren/units-pending, opt-out X-RestartIfChanged=no. Live part written and tested with a stand-in systemctl, to be proved on a VM in 19.2. 33 tests as root. Review MINOR: six test gaps closed, each proven by a break |
-| 18.4 | build-source.sh refuses a package with a userinfo: or groupinfo: requirement before rmake commit (US-004, FR-3) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-24) | build-source.sh checks showcs --deps --all-troves of the dry run (before the source commit) and of the job (before rmake commit), with and without STAGE; unreadable output stops the build. 13 breaks caught. Review MINOR: test now checks the reason. Open: not yet seen on a changeset made by rMake |
-| 18.5 | Test service package (two versions), recipe convention for service files with origin check, config merge and InitialContents tests, RPM config mapping in build notes (US-007, US-008) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | ACTIVE | Started 2026-12-24; needs: 18.3; scratch repository only |
+## Phase 18: Tag handlers — 5 tasks completed 2026-12-24 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 19: Service integration live proof
 
