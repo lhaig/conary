@@ -1868,3 +1868,10 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - 19.2: after version 4 of the test service start it by hand, because 5 opts out of restarts. Whether the handler reports the start failure of version 4 is open (Type=simple).
 - 19.3: a capsule's %config(noreplace) file is not merged when a source package replaces it: an edited file becomes .rpmsave. Applies to /etc/chrony.conf and /etc/chrony.keys. Package chrony.keys root:root 0640 and set the group with a z line.
 - Open, not approved: Conary deletes edited config files on package removal without a copy; attribute conflicts are not reported.
+
+## 2026-12-24 — 19.1 Build path to localhost@warren:1-test; commit the handler package and test service there (FR-11) — DONE
+
+- STAGE=test and STAGE=release in build-source.sh, list services.txt; warren-tag-handlers=1.0-1-1 and warren-test-service=1-1-1 on localhost@warren:1-test, other labels unchanged, a rerun skips. The release stage refuses what was not built on 1-test from the same files. The ownership check worked on a real rMake changeset
+- PATTERN: warren: a recipe built against :1 must build-require glibc:runtime, or the build root setup stops with status 127 (no ldconfig)
+- PATTERN: warren: the "/afs: cpio: mkdir failed" message of the filesystem capsule in rMake chroots is harmless
+- PATTERN: warren: a package version cannot go back on a label: the latest source is the highest version, not the last committed
