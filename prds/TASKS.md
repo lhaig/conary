@@ -174,8 +174,14 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 19.1 | Build path to localhost@warren:1-test; commit the handler package and test service there (FR-11) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | TODO | needs: 18.4, 18.5; writes to :1-test approved 2026-12-23 |
+| 19.1 | Build path to localhost@warren:1-test; commit the handler package and test service there (FR-11) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | ACTIVE | Started 2026-12-24; needs: 18.4, 18.5; writes to :1-test approved 2026-12-23 |
 | 19.2 | Live updates in a booted VM: daemon-reload, one restart if running, opt-out, stop on removal, failed start reported (US-006, FR-6, FR-7) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | TODO | needs: 19.1 |
 | 19.3 | chrony from source with the stage-2 toolchain, committed to :1-test; service files, ownership and test suite results (US-009) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | TODO | needs: 19.1; libcap-devel and libseccomp-devel plus strict needs approved for fc45-devel, no NTS or libedit |
 | 19.4 | Test group on :1-test with its own image; boots under QEMU and Lima with chronyd and the test service active; US-006 passes there (US-010) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | TODO | needs: 19.2, 19.3; group-bootstrap and work/image.raw unchanged |
 | 19.5 | Commit the handler package and chrony to localhost@warren:1; run-proof.sh --repo hosted --from root passes; other labels unchanged (FR-11, US-010) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | TODO | needs: 19.4; one commit each to :1 approved 2026-12-23 |
+
+## Phase 20: Conary keeps edited config files on removal
+
+| # | Task | PRD | Status | Notes |
+|---|------|-----|--------|-------|
+| 20.1 | When a package is removed, or an update drops a config file, Conary saves a locally edited Config or InitialContents file beside the original and prints a message, as RPM does with .rpmsave; unedited files are deleted as today; rollback still restores the original. Tests with real updates; Warren build notes updated |  | TODO | Decided by the user 2026-12-24 as a separate task; does not hold up phase 19. Present behaviour is pinned in warren tests/test_config_files.py |
