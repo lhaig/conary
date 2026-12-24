@@ -1881,3 +1881,10 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - live-updates.sh: 14 of 14 checks on a booted VM (Lima, systemd 262). Found and fixed: a program that fails as it starts was reported in 0 of 10 rounds, now 10 of 10 (sleep 1 after try-restart); a finished oneshot is no failure. warren-tag-handlers=1.0-2-1 and test service 1 to 6 on 1-test. A failure later than a second is not reported
 - PATTERN: systemd: try-restart of a Type=simple unit returns before the program ran; is-active says active for 4 to 38 ms even if it fails at once
 - PATTERN: bash: calling a function as f || return 1 disables set -e in its whole body; give each step that must stop its own || return 1
+
+## 2026-12-25 — 19.3 chrony from source with the stage-2 toolchain, committed to :1-test; service files, ownership and test suite results (US-009) — DONE
+
+- chrony=4.9-1-1 on localhost@warren:1-test from the upstream tarball with the stage-2 toolchain; quickcheck in the cook (unit 18 pass 8 skip, simulation 69 of 70, 139-nts skipped); no NTS, no line editing; libcap-devel and libseccomp-devel on fc45-devel. Review MINOR: contents of sysconfig and ntp-units.d now tested
+- PATTERN: warren: rMake chroots have no which; test harnesses that use it fail wholesale (use command -v)
+- PATTERN: warren: configure scripts that add hardening only when CFLAGS is empty get none under Conary; pass the flags to configure
+- PATTERN: conary: AutoDoc packages README/COPYING/INSTALL of the whole build tree; r.AutoDoc(exceptions='/') turns it off
