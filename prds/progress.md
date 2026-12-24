@@ -1843,3 +1843,15 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - PATTERN: conary: NonBinariesInBindirs refuses a sourced file below /usr/libexec; use /usr/lib
 - PATTERN: systemd: systemd-tmpfiles refuses a chroot without /proc; a /dev/null mask dangles in a root without /dev
 - PATTERN: systemd: never call systemd-sysusers or systemd-tmpfiles with an empty name list, that means every file
+
+## 2026-12-24 — 18.3 systemd unit handler for offline roots: preset on first install only, admin choice kept, disable on removal, no live calls (US-005, FR-5, FR-7, FR-8) — DONE
+
+- 30-units serves the tags units and unit-program; known list /var/lib/warren/units, pending list /run/warren/units-pending, opt-out X-RestartIfChanged=no. Live part written and tested with a stand-in systemctl, to be proved on a VM in 19.2. 33 tests as root. Review MINOR: six test gaps closed, each proven by a break
+- PATTERN: systemd: systemctl disable leaves links of a masked unit and follows Also=; with no preset file systemctl preset enables every unit
+- PATTERN: testing: a stand-in for an external program must honour the arguments the code depends on and be able to fail for every verb
+- PATTERN: testing: scratch_conary runs with tags_from write /etc/conary/tags of the container; one run per container at a time
+
+### 18.3 notes (2026-12-24)
+
+- To check in 19.2 on the VM: list-units and show output formats; a stop pattern that matches no instance; a service that dies a moment after its restart; a finished oneshot reported as not active; stopping a service that runs Conary.
+- redhat-systemd-presets-common must be in the group with the first source-built service (19.4): without a preset file every unit is enabled.
