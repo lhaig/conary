@@ -1824,3 +1824,14 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - Known limit: removing the handler package and a service in one job calls only `handler preremove`, so that service is neither stopped nor disabled (against FR-7 in this one case). Documented; accepted as default unless the user says otherwise.
 - `handler update` calls run before all `files update` calls, across handlers: the file-name order (FR-2) alone does not guarantee users before directories when only one handler changed. Given to 18.2.
+
+## 2026-12-24 — 18.4 build-source.sh refuses a package with a userinfo: or groupinfo: requirement before rmake commit (US-004, FR-3) — DONE
+
+- build-source.sh checks showcs --deps --all-troves of the dry run (before the source commit) and of the job (before rmake commit), with and without STAGE; unreadable output stops the build. 13 breaks caught. Review MINOR: test now checks the reason. Open: not yet seen on a changeset made by rMake
+- PATTERN: conary: showcs CCS --deps omits NotByDefault components such as :debuginfo; add --all-troves
+- PATTERN: conary: r.Ownership with a non-root owner records userinfo:/groupinfo: requirements even when the same build provides the user
+
+### 18.4 notes (2026-12-24)
+
+- TODO before phase 18 closes: add to warren docs/build-notes.md (held back while 18.2 edits the file): build-source.sh refuses userinfo:/groupinfo: requirements, also from r.User (info-* packages) and when the same build provides the user; package as root:root and let tmpfiles.d set the owner (d for a directory, z for a packaged file); the check reads `showcs --deps --all-troves` of the dry run and of the job.
+- In 19.1: the first rMake run must be DRY_RUN_ONLY, to see the check accept a changeset made by rMake.
