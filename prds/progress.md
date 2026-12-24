@@ -1833,5 +1833,13 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 ### 18.4 notes (2026-12-24)
 
-- TODO before phase 18 closes: add to warren docs/build-notes.md (held back while 18.2 edits the file): build-source.sh refuses userinfo:/groupinfo: requirements, also from r.User (info-* packages) and when the same build provides the user; package as root:root and let tmpfiles.d set the owner (d for a directory, z for a packaged file); the check reads `showcs --deps --all-troves` of the dry run and of the job.
+- (done with 18.2) added to warren docs/build-notes.md (held back while 18.2 edits the file): build-source.sh refuses userinfo:/groupinfo: requirements, also from r.User (info-* packages) and when the same build provides the user; package as root:root and let tmpfiles.d set the owner (d for a directory, z for a packaged file); the check reads `showcs --deps --all-troves` of the dry run and of the job.
 - In 19.1: the first rMake run must be DRY_RUN_ONLY, to see the check accept a changeset made by rMake.
+
+## 2026-12-24 — 18.2 Handler package recipe with tag descriptions and the sysusers and tmpfiles handlers, run order fixed, idempotent, stdin input checked (US-002, US-003, FR-1, FR-2, FR-4, FR-8, FR-9, FR-10) — DONE
+
+- warren-tag-handlers 1.0: 10-sysusers and 20-tmpfiles, files update only, stdin, /etc overrides and masks honoured. 19 tests under run-rmake --root. Without /proc (install-root.sh today) directories and z lines are left to the first boot, with a message. Review PASS
+- PATTERN: conary: declare only implements files update for ordered tag handlers; every handler update call runs before any files update call
+- PATTERN: conary: NonBinariesInBindirs refuses a sourced file below /usr/libexec; use /usr/lib
+- PATTERN: systemd: systemd-tmpfiles refuses a chroot without /proc; a /dev/null mask dangles in a root without /dev
+- PATTERN: systemd: never call systemd-sysusers or systemd-tmpfiles with an empty name list, that means every file
