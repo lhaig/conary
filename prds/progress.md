@@ -1812,3 +1812,15 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 ### Sweep gaps closed (2026-12-23)
 
 - S1 to S5 have tests (Warren, "test: guard the checks before an irreversible commit"); all five breaks and four variants fail a test. Suite 1422 passed, 4 skipped. S6 to S8 left open by the user's choice.
+
+## 2026-12-24 — 18.1 Spike in scratch roots: log every handler call for install, update, binary-only change, removal, rollback and handler removal; choose how to tell first install from update and how to notice a binary-only change; build notes (US-001) — DONE
+
+- No Conary change needed. First install is told from an update by a list of known units kept by the handler, fed by files preupdate; a binary-only change by a second tag on the binary, same handler file (multitag). 20 tests as root, 15 + 5 skipped without. Review MINOR: restart rule and one limit corrected in the notes
+- PATTERN: conary: r.Create expands macros in contents (%% becomes %); pass macros=False for shell scripts
+- PATTERN: conary: warren tests/scratch_conary.py cooks and installs real packages with an in-process repository; rollback scenarios need DEVENV_ROOT=1
+- PATTERN: conary: tag handler calls in one job run preupdate, preremove (old files on disk), then handler update, files update, files remove; never act on new content in a pre call
+
+### 18.1 notes (2026-12-24)
+
+- Known limit: removing the handler package and a service in one job calls only `handler preremove`, so that service is neither stopped nor disabled (against FR-7 in this one case). Documented; accepted as default unless the user says otherwise.
+- `handler update` calls run before all `files update` calls, across handlers: the file-name order (FR-2) alone does not guarantee users before directories when only one handler changed. Given to 18.2.
