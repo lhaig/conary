@@ -1900,3 +1900,16 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - warren-tag-handlers=1.0-1-1 and chrony=4.9-1-1 on localhost@warren:1, same files as the builds tested on 1-test; a rerun skips; run-proof.sh --from root passed (root, image, QEMU, Lima); only the two packages and their sources added on seven labels; suite 1782 passed, 102 skipped
 - PATTERN: warren: a release rebuild can be checked against the tested build by comparing conary rq --ls --sha1s, --lsl, --tags and --deps of both labels
+
+## 2026-12-25 — Sweep of phases 18 and 19 (service integration)
+
+- Comments: no phase, task or requirement number left in the code; the blocks over 10 lines are file headers with usage and contracts, left as they are. Recipes on a label were not touched.
+- Invariants: 85 breaks on private copies: 77 guarded, 7 confirmed gaps, 1 refuted (a hidden quickcheck failure: the count check after it still stops the cook). Gaps in tests, not bugs. Not yet decided which get a test:
+  1. 20-tmpfiles: a failure of systemd-tmpfiles can be hidden (no test with a bad tmpfiles.d file)
+  2. 30-units: "cannot list the running services" can end with status 0
+  3. 30-units: "cannot examine UNIT" can end with status 0 (for 2 and 3 the systemctl stand-in cannot fail list-units or show)
+  4. 30-units preset: with a full copy of a new unit in /etc/systemd/system, the enabling link can be removed again
+  5. root_checks.py service-root: a missing service user is not noticed
+  6. root_checks.py service-root: a missing service group is not noticed
+  7. chrony.recipe: the check of chronyd's feature line (+SCFILTER, +PRIVDROP) can be made harmless with "|| true"
+- PATTERN: sweep: several mutations at once in one container gave 3 false "guarded" results; run one per container and read the failure text, not only the name of the failing test
