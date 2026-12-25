@@ -1913,3 +1913,7 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
   6. root_checks.py service-root: a missing service group is not noticed
   7. chrony.recipe: the check of chronyd's feature line (+SCFILTER, +PRIVDROP) can be made harmless with "|| true"
 - PATTERN: sweep: several mutations at once in one container gave 3 false "guarded" results; run one per container and read the failure text, not only the name of the failing test
+
+### Sweep gaps closed (2026-12-25)
+
+- All 7 gaps have a test in warren (9 test cases), each shown to fail under its break. Suite 1787 passed, 106 skipped, 0 failed; the 4 new root-only cases passed in the root runs. Tests only: no recipe, package or label changed.
