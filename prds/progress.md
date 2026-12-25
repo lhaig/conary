@@ -1888,3 +1888,10 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - PATTERN: warren: rMake chroots have no which; test harnesses that use it fail wholesale (use command -v)
 - PATTERN: warren: configure scripts that add hardening only when CFLAGS is empty get none under Conary; pass the flags to configure
 - PATTERN: conary: AutoDoc packages README/COPYING/INSTALL of the whole build tree; r.AutoDoc(exceptions='/') turns it off
+
+## 2026-12-25 — 19.4 Test group on :1-test with its own image; boots under QEMU and Lima with chronyd and the test service active; US-006 passes there (US-010) — DONE
+
+- group-warren-test=test_263bd269384f-1-1 on 1-test (group-bootstrap, handlers, test service, chrony). Committed group installed, imaged and booted: 7 root checks, QEMU and Lima, no failed unit, 10 of 10 service checks, live-updates.sh 14 of 14 on this image. Other labels, /build/root and work/image.raw unchanged
+- PATTERN: conary: verify --all leaves out a locally cooked group and all below it and prints nothing; verify it by name
+- PATTERN: conary: the latest version on a label is in Conary's own order; never sort digest versions by name
+- PATTERN: warren: host copies of image.raw are not sparse (about 5 GB each); delete test images after use
