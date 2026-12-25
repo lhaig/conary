@@ -170,15 +170,7 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 18: Tag handlers — 5 tasks completed 2026-12-24 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 19: Service integration live proof
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 19.1 | Build path to localhost@warren:1-test; commit the handler package and test service there (FR-11) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-24) | STAGE=test and STAGE=release in build-source.sh, list services.txt; warren-tag-handlers=1.0-1-1 and warren-test-service=1-1-1 on localhost@warren:1-test, other labels unchanged, a rerun skips. The release stage refuses what was not built on 1-test from the same files. The ownership check worked on a real rMake changeset |
-| 19.2 | Live updates in a booted VM: daemon-reload, one restart if running, opt-out, stop on removal, failed start reported (US-006, FR-6, FR-7) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-25) | live-updates.sh: 14 of 14 checks on a booted VM (Lima, systemd 262). Found and fixed: a program that fails as it starts was reported in 0 of 10 rounds, now 10 of 10 (sleep 1 after try-restart); a finished oneshot is no failure. warren-tag-handlers=1.0-2-1 and test service 1 to 6 on 1-test. A failure later than a second is not reported |
-| 19.3 | chrony from source with the stage-2 toolchain, committed to :1-test; service files, ownership and test suite results (US-009) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-25) | chrony=4.9-1-1 on localhost@warren:1-test from the upstream tarball with the stage-2 toolchain; quickcheck in the cook (unit 18 pass 8 skip, simulation 69 of 70, 139-nts skipped); no NTS, no line editing; libcap-devel and libseccomp-devel on fc45-devel. Review MINOR: contents of sysconfig and ntp-units.d now tested |
-| 19.4 | Test group on :1-test with its own image; boots under QEMU and Lima with chronyd and the test service active; US-006 passes there (US-010) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | DONE (2026-12-25) | group-warren-test=test_263bd269384f-1-1 on 1-test (group-bootstrap, handlers, test service, chrony). Committed group installed, imaged and booted: 7 root checks, QEMU and Lima, no failed unit, 10 of 10 service checks, live-updates.sh 14 of 14 on this image. Other labels, /build/root and work/image.raw unchanged |
-| 19.5 | Commit the handler package and chrony to localhost@warren:1; run-proof.sh --repo hosted --from root passes; other labels unchanged (FR-11, US-010) | [prd-warren-service-integration.md](active/prd-warren-service-integration.md) | ACTIVE | Started 2026-12-25; needs: 19.4; one commit each to :1 approved 2026-12-23 |
+## Phase 19: Service integration live proof — 5 tasks completed 2026-12-25 (see [TASKS-archive.md](TASKS-archive.md))
 
 ## Phase 20: Conary keeps edited config files on removal
 

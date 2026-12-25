@@ -1895,3 +1895,8 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - PATTERN: conary: verify --all leaves out a locally cooked group and all below it and prints nothing; verify it by name
 - PATTERN: conary: the latest version on a label is in Conary's own order; never sort digest versions by name
 - PATTERN: warren: host copies of image.raw are not sparse (about 5 GB each); delete test images after use
+
+## 2026-12-25 — 19.5 Commit the handler package and chrony to localhost@warren:1; run-proof.sh --repo hosted --from root passes; other labels unchanged (FR-11, US-010) — DONE
+
+- warren-tag-handlers=1.0-1-1 and chrony=4.9-1-1 on localhost@warren:1, same files as the builds tested on 1-test; a rerun skips; run-proof.sh --from root passed (root, image, QEMU, Lima); only the two packages and their sources added on seven labels; suite 1782 passed, 102 skipped
+- PATTERN: warren: a release rebuild can be checked against the tested build by comparing conary rq --ls --sha1s, --lsl, --tags and --deps of both labels
