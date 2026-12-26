@@ -1922,3 +1922,8 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - conary 907c82aad, warren 057ab29: an edited Config or InitialContents file is renamed to FILE.rpmsave when its trove is erased, an update drops it or a rollback removes the trove; conary remove PATH keeps no copy. 11 tests in conary_test/updatetest.py, 7 breaks caught. conary_test + py3tests 5581 passed, 75 skipped, 2 known failures; Warren suite 1787 passed, 106 skipped. The conary on the Warren labels is not updated.
 - PATTERN: testing - tests/test_tag_handler_calls.py needs devenv/run (DEVENV_ROOT=1 for all cases); under devenv/run-rmake --root it cannot resolve its scratch host, with or without a change
+
+### Conary with the saved config files on the tools label (2026-12-26)
+
+- User approved. commit-tools.sh wrote conary:source=2.5.9_gitd4c558e4f2ab-1 and conary=2.5.9_gitd4c558e4f2ab-1-1 to localhost@warren:tools (before: 2.5.9_git7e82fe472038). It also carries edfa8476b (download thread root). conary-policy was current and skipped. update.py and database.py in the package equal HEAD; a second run committed nothing.
+- Not done: localhost@bootstrap:fc45 (image and root) still has conary 2.5.9_git94ab79f5447c; needs its own approval.
