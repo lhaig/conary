@@ -1933,3 +1933,8 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 - User approved. localhost@bootstrap:fc45 got conary=2.5.9_gitde22e5406b82-1-1 (before: 2.5.9_git94ab79f5447c) and group-bootstrap=fc45_cac6e9ebcb76; the group recipe differs from the last one only in conary and its own version, no Fedora update. run-proof.sh --repo hosted --from root passed: root 25 s, image 21 s, QEMU 17 s, Lima 10 s.
 - Distance to a full bootstrap: the image is 223 Fedora RPMs from 158 source packages plus conary. Built from source in the image: zlib-ng and conary. Built on localhost@warren:1 but not in the image: glibc, gcc (libgcc, libgomp, libstdc++), gmp, mpfr. No recipe yet: 153.
 - User 2026-12-26: nobody runs this yet, breaking changes are fine.
+
+## 2026-12-26 — 21.1 One setting for the Warren repository host and one for the capsule host; scripts, modules, recipes and tests read them; a test refuses localhost@warren in tracked files outside docs/ (US-001) — DONE
+
+- warren 169ff78: repository.conf holds both hosts, read by the shell scripts and by repository.py; recipes spell the host out and a test compares them; hosted Conary and rMake configurations name both hosts. 6 breaks caught. Warren suite 1801 passed, 106 skipped; 45 root cases passed. The new host is not served yet (21.2).
+- PATTERN: testing - a new file that a script sources must be linked in tests/script_stub.py script_copy, or every copied script stops at that line

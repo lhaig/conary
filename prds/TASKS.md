@@ -178,38 +178,38 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 21.1 | One setting for the Warren repository host and one for the capsule host; scripts, modules, recipes and tests read them; a test refuses localhost@warren in tracked files outside docs/ (US-001) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO |  |
-| 21.2 | repo-vm.sh serves repo.warrenlinux.org as a second repository next to localhost, own database and contents, certificate covers the name; localhost unchanged (US-002) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.1 |
-| 21.3 | Backup of both repositories to a place outside the laptop, database first, encrypted; restore rehearsed in a throwaway VM (US-003) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.2; target to be named by the user |
-| 21.4 | Rebuild tools and stage 1 on repo.warrenlinux.org from the Fedora capsules, with the final recipes and all test suites (US-004) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.3; user approves the label writes |
-| 21.5 | Rebuild stage 2 there; compare with localhost@warren:1 and :1-devel, every difference explained (US-004) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.4 |
-| 21.6 | Rebuild zlib-ng-compat, warren-tag-handlers and chrony on repo.warrenlinux.org@warren:1 (US-004) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
+| 21.1 | One setting for the Warren repository host and one for the capsule host; scripts, modules, recipes and tests read them; a test refuses localhost@warren in tracked files outside docs/ (US-001) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | DONE (2026-12-26) | warren 169ff78: repository.conf holds both hosts, read by the shell scripts and by repository.py; recipes spell the host out and a test compares them; hosted Conary and rMake configurations name both hosts. 6 breaks caught. Warren suite 1801 passed, 106 skipped; 45 root cases passed. The new host is not served yet (21.2). |
+| 21.2 | repo-vm.sh serves repo.warrenlinux.org as a second repository next to localhost, own database and contents, certificate covers the name; localhost unchanged (US-002) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.1 |
+| 21.3 | Backup of both repositories to a place outside the laptop, database first, encrypted; restore rehearsed in a throwaway VM (US-003) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.2; target to be named by the user |
+| 21.4 | Rebuild tools and stage 1 on repo.warrenlinux.org from the Fedora capsules, with the final recipes and all test suites (US-004) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.3; user approves the label writes |
+| 21.5 | Rebuild stage 2 there; compare with localhost@warren:1 and :1-devel, every difference explained (US-004) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.4 |
+| 21.6 | Rebuild zlib-ng-compat, warren-tag-handlers and chrony on repo.warrenlinux.org@warren:1 (US-004) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
 
 ## Phase 22: Build tools from source
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 22.1 | Survey of the 61 source packages: version, URL, licence, build tools and libraries, patches; script orders them and fails on a cycle; user approves the tool list (US-008) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO |  |
-| 22.2 | make, tar, patch, perl, gettext, autoconf, automake, libtool, pkgconf, flex, gperf and others from the survey on :1-devel, built by the stage-2 toolchain (US-009) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.5, 22.1; may be split after the survey |
-| 22.3 | ninja and meson on :1-devel; check of the Fedora capsules in every chroot against an allowed list that only gets shorter (US-009) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 22.2 |
-| 22.4 | bison, tcl, expect and dejagnu rebuilt on :1-devel (US-016) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
+| 22.1 | Survey of the 61 source packages: version, URL, licence, build tools and libraries, patches; script orders them and fails on a cycle; user approves the tool list (US-008) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO |  |
+| 22.2 | make, tar, patch, perl, gettext, autoconf, automake, libtool, pkgconf, flex, gperf and others from the survey on :1-devel, built by the stage-2 toolchain (US-009) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.5, 22.1; may be split after the survey |
+| 22.3 | ninja and meson on :1-devel; check of the Fedora capsules in every chroot against an allowed list that only gets shorter (US-009) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 22.2 |
+| 22.4 | bison, tcl, expect and dejagnu rebuilt on :1-devel (US-016) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
 
 ## Phase 23: Core image from source
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 23.1 | glibc, gcc runtimes, gmp and mpfr from source in the image under the Fedora userland; dependency checks on, file dependencies such as /bin/sh checked first; boots in QEMU and Lima (US-010) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
-| 23.2 | 26 base libraries on :1 with test results and provides comparison; image boots (US-011) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 22.3, 23.1; to be split after the survey |
-| 23.3 | Shell and core tools from source, SELinux as a build option that is off; image boots (US-012) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 23.2 |
-| 23.4 | util-linux, e2fsprogs, shadow-utils, PAM, sudo and openssh from source; login, sudo and setuid checks in the VM (US-013) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 23.3 |
-| 23.5 | Warren base files in place of the Fedora identity, presets, setup and filesystem packages (US-014) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 23.3 |
-| 23.6 | Final proof: install from an empty root, boot, list of remaining Fedora RPMs, rebuilds without the replaced capsules (US-015) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 23.4, 23.5 |
+| 23.1 | glibc, gcc runtimes, gmp and mpfr from source in the image under the Fedora userland; dependency checks on, file dependencies such as /bin/sh checked first; boots in QEMU and Lima (US-010) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.5 |
+| 23.2 | 26 base libraries on :1 with test results and provides comparison; image boots (US-011) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 22.3, 23.1; to be split after the survey |
+| 23.3 | Shell and core tools from source, SELinux as a build option that is off; image boots (US-012) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 23.2 |
+| 23.4 | util-linux, e2fsprogs, shadow-utils, PAM, sudo and openssh from source; login, sudo and setuid checks in the VM (US-013) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 23.3 |
+| 23.5 | Warren base files in place of the Fedora identity, presets, setup and filesystem packages (US-014) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 23.3 |
+| 23.6 | Final proof: install from an empty root, boot, list of remaining Fedora RPMs, rebuilds without the replaced capsules (US-015) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 23.4, 23.5 |
 
 ## Phase 24: Publishing
 
 | # | Task | PRD | Status | Notes |
 |---|------|-----|--------|-------|
-| 24.1 | Signed packages with a Warren release key; clients refuse unsigned, wrongly signed and changed packages (US-005) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.6; user decides where the key is kept |
-| 24.2 | Server on nomad-prod: tests on x86_64 and PostgreSQL 17 with TLS, memory measured, own volume, upload port, backup without expiry (US-006) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 21.6; user approves every production change |
-| 24.3 | Command that copies :1, :1-devel and :tools with their sources to the server; lists first, refuses other labels and unsigned packages (US-007) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 24.1, 24.2 |
-| 24.4 | Others can build: checkout and cook with a read account, published build requirements check, documentation page (US-016) | [prd-warren-core-from-source.md](backlog/prd-warren-core-from-source.md) | TODO | needs: 22.4, 24.3 |
+| 24.1 | Signed packages with a Warren release key; clients refuse unsigned, wrongly signed and changed packages (US-005) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.6; user decides where the key is kept |
+| 24.2 | Server on nomad-prod: tests on x86_64 and PostgreSQL 17 with TLS, memory measured, own volume, upload port, backup without expiry (US-006) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 21.6; user approves every production change |
+| 24.3 | Command that copies :1, :1-devel and :tools with their sources to the server; lists first, refuses other labels and unsigned packages (US-007) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 24.1, 24.2 |
+| 24.4 | Others can build: checkout and cook with a read account, published build requirements check, documentation page (US-016) | [prd-warren-core-from-source.md](active/prd-warren-core-from-source.md) | TODO | needs: 22.4, 24.3 |
