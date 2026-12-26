@@ -1927,3 +1927,9 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - User approved. commit-tools.sh wrote conary:source=2.5.9_gitd4c558e4f2ab-1 and conary=2.5.9_gitd4c558e4f2ab-1-1 to localhost@warren:tools (before: 2.5.9_git7e82fe472038). It also carries edfa8476b (download thread root). conary-policy was current and skipped. update.py and database.py in the package equal HEAD; a second run committed nothing.
 - Not done: localhost@bootstrap:fc45 (image and root) still has conary 2.5.9_git94ab79f5447c; needs its own approval.
+
+### Conary with the saved config files in the image (2026-12-26)
+
+- User approved. localhost@bootstrap:fc45 got conary=2.5.9_gitde22e5406b82-1-1 (before: 2.5.9_git94ab79f5447c) and group-bootstrap=fc45_cac6e9ebcb76; the group recipe differs from the last one only in conary and its own version, no Fedora update. run-proof.sh --repo hosted --from root passed: root 25 s, image 21 s, QEMU 17 s, Lima 10 s.
+- Distance to a full bootstrap: the image is 223 Fedora RPMs from 158 source packages plus conary. Built from source in the image: zlib-ng and conary. Built on localhost@warren:1 but not in the image: glibc, gcc (libgcc, libgomp, libstdc++), gmp, mpfr. No recipe yet: 153.
+- User 2026-12-26: nobody runs this yet, breaking changes are fine.
