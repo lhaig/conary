@@ -1938,3 +1938,7 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 
 - warren 169ff78: repository.conf holds both hosts, read by the shell scripts and by repository.py; recipes spell the host out and a test compares them; hosted Conary and rMake configurations name both hosts. 6 breaks caught. Warren suite 1801 passed, 106 skipped; 45 root cases passed. The new host is not served yet (21.2).
 - PATTERN: testing - a new file that a script sources must be linked in tests/script_stub.py script_copy, or every copied script stops at that line
+
+### Repositories moved to the warrenlinux organisation (2026-12-26)
+
+- User approved. conary, conary-policy, rmake and warren were transferred on GitHub from lhaig to warrenlinux (old URLs redirect) and moved on the laptop from /Users/stokvis/dev/lhaig to /Users/stokvis/dev/warrenlinux. Remotes and README links updated; the Quartermaster agent of the four checkouts is warrenlinux. The container and the repository VM work from the new path. Older entries name the old path.

@@ -61,7 +61,7 @@ with this checkout bind-mounted at `/src` (also the working directory).
     default prints one line on stderr and `/rmake` is not mounted.
   Use `devenv/run env PYTHONPATH=/src:/rmake sh -c 'cd /rmake && make'`.
   `py3tests/test_devenv_rmake_src.py` tests the helper through bash.
-- warren: `devenv/run` mounts the warren checkout (https://github.com/lhaig/warren) read-write at `/distro`
+- warren: `devenv/run` mounts the warren checkout (https://github.com/warrenlinux/warren) read-write at `/distro`
   (its `work/` directory holds generated RPMs, repo and logs):
   - default `$ROOT/../warren`; override with `CONARY_DISTRO_SRC=<dir>`;
   - a missing default is silently not mounted; an explicit `CONARY_DISTRO_SRC` that
