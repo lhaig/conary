@@ -1917,3 +1917,8 @@ The user chose to fix it and rebuild all: gcc with --enable-standard-branch-prot
 ### Sweep gaps closed (2026-12-25)
 
 - All 7 gaps have a test in warren (9 test cases), each shown to fail under its break. Suite 1787 passed, 106 skipped, 0 failed; the 4 new root-only cases passed in the root runs. Tests only: no recipe, package or label changed.
+
+## 2026-12-26 — 20.1 When a package is removed, or an update drops a config file, Conary saves a locally edited Config or InitialContents file beside the original and prints a message, as RPM does with .rpmsave; unedited files are deleted as today; rollback still restores the original. Tests with real updates; Warren build notes updated — DONE
+
+- conary 907c82aad, warren 057ab29: an edited Config or InitialContents file is renamed to FILE.rpmsave when its trove is erased, an update drops it or a rollback removes the trove; conary remove PATH keeps no copy. 11 tests in conary_test/updatetest.py, 7 breaks caught. conary_test + py3tests 5581 passed, 75 skipped, 2 known failures; Warren suite 1787 passed, 106 skipped. The conary on the Warren labels is not updated.
+- PATTERN: testing - tests/test_tag_handler_calls.py needs devenv/run (DEVENV_ROOT=1 for all cases); under devenv/run-rmake --root it cannot resolve its scratch host, with or without a change

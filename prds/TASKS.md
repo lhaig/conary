@@ -172,8 +172,4 @@ container (Docker, source bind-mounted), work lands on the `main` branch (named 
 
 ## Phase 19: Service integration live proof — 5 tasks completed 2026-12-25 (see [TASKS-archive.md](TASKS-archive.md))
 
-## Phase 20: Conary keeps edited config files on removal
-
-| # | Task | PRD | Status | Notes |
-|---|------|-----|--------|-------|
-| 20.1 | When a package is removed, or an update drops a config file, Conary saves a locally edited Config or InitialContents file beside the original and prints a message, as RPM does with .rpmsave; unedited files are deleted as today; rollback still restores the original. Tests with real updates; Warren build notes updated |  | TODO | Decided by the user 2026-12-24 as a separate task; does not hold up phase 19. Present behaviour is pinned in warren tests/test_config_files.py |
+## Phase 20: Conary keeps edited config files on removal — 1 task completed 2026-12-26 (see [TASKS-archive.md](TASKS-archive.md))
