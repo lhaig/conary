@@ -420,11 +420,17 @@ class User(UserInfoRecipe):
                         d['TestRecipe1'].fileText)
 
         assert(not self.rollback(root1, rbbase+0))
-        # var sticks around as it contains the database
-        remains = [ 'var' ]
-        if owner != 'root':
-            remains.append('etc')
-        self.verifyDirectory(remains, dir = root1)
+        # var sticks around as it contains the database, etc for the copies of
+        # the config files edited above: no rollback holds their text
+        self.verifyDirectory([ 'var', 'etc' ], dir = root1)
+        saved = [ x for x in os.listdir(root1 + '/etc')
+                  if x.endswith('.rpmsave') ]
+        self.assertEqual(sorted(saved), [ 'changedconfig.rpmsave',
+                                          'unchangedconfig.rpmsave' ])
+        for name in saved:
+            self.verifyFile(root1 + '/etc/' + name, changedText)
+        if owner == 'root':
+            self.assertEqual(len(os.listdir(root1 + '/etc')), 2)
 
         self.resetRoot()
         self.updatePkg(self.rootDir, 'testcase', recurse = False)
@@ -1928,6 +1934,177 @@ warning: cannot remove /etc/unchangedconfig: No such file or directory
                             set([ 'testcase', 'testcase:runtime' ]))
 
         os.unlink(path)
+
+    def _editedConfig(self, **kwargs):
+        """
+        Installs foo:run=1 with a config and an initialContents file, both
+        edited, and a config file which is not.
+        """
+        self.addComponent('foo:run', '1', fileContents = [
+            ('/etc/foo/conf', 'conf1\n'),
+            ('/etc/foo/init', rephelp.RegularFile(contents = 'init1\n',
+                                config = False, initialContents = True)),
+            ('/etc/same', 'same1\n'),
+            ('/usr/bin/foo', 'foo1\n') ])
+        # keeps the component, drops the other files
+        self.addComponent('foo:run', '2', fileContents = [
+            ('/usr/bin/foo', 'foo1\n') ])
+        self.updatePkg('foo:run=1', **kwargs)
+        self.writeFile(self.rootDir + '/etc/foo/conf', 'local conf\n')
+        os.chmod(self.rootDir + '/etc/foo/conf', 0o600)
+        self.writeFile(self.rootDir + '/etc/foo/init', 'local init\n')
+
+    def _etcFiles(self):
+        found = {}
+        for (dirName, _, names) in os.walk(self.rootDir + '/etc'):
+            if '/conary' in dirName[len(self.rootDir):]:
+                continue
+            for name in names:
+                path = os.path.join(dirName, name)
+                with open(path) as f:
+                    found[path[len(self.rootDir):]] = f.read()
+        return found
+
+    savedMessages = ('warning: /etc/foo/conf saved as /etc/foo/conf.rpmsave\n',
+                     'warning: /etc/foo/init saved as /etc/foo/init.rpmsave\n')
+    savedFiles = { '/etc/foo/conf.rpmsave' : 'local conf\n',
+                   '/etc/foo/init.rpmsave' : 'local init\n' }
+    editedFiles = { '/etc/foo/conf' : 'local conf\n',
+                    '/etc/foo/init' : 'local init\n',
+                    '/etc/same' : 'same1\n' }
+
+    @testhelp.context('rollback')
+    def testErasedConfigFilesAreSaved(self):
+        self._editedConfig()
+        # erased, rolled back and erased again: the edit is still one
+        for attempt in range(2):
+            (rc, s) = self.captureOutput(self.erasePkg, self.rootDir,
+                                         'foo:run')
+            self.assertEqual(sorted(s.splitlines(True)),
+                             sorted(self.savedMessages))
+            self.assertEqual(self._etcFiles(), self.savedFiles)
+            sb = os.stat(self.rootDir + '/etc/foo/conf.rpmsave')
+            self.assertEqual(stat.S_IMODE(sb.st_mode), 0o600)
+
+            self.rollback(self.rootDir, 1)
+            self.assertEqual(self._etcFiles(),
+                             dict(self.savedFiles, **self.editedFiles))
+            sb = os.stat(self.rootDir + '/etc/foo/conf')
+            self.assertEqual(stat.S_IMODE(sb.st_mode), 0o600)
+
+    @testhelp.context('rollback')
+    def testDroppedConfigFilesAreSaved(self):
+        self._editedConfig()
+        (rc, s) = self.captureOutput(self.updatePkg, 'foo:run=2')
+        for message in self.savedMessages:
+            self.assertIn(message, s)
+        self.assertEqual(self._etcFiles(), self.savedFiles)
+        self.rollback(self.rootDir, 1)
+        self.assertEqual(self._etcFiles(),
+                         dict(self.savedFiles, **self.editedFiles))
+
+    @testhelp.context('rollback')
+    def testConfigFilesOfARolledBackInstallAreSaved(self):
+        # no rollback holds this text
+        self._editedConfig()
+        (rc, s) = self.captureOutput(self.rollback, self.rootDir, 0)
+        self.assertEqual(sorted(s.splitlines(True)),
+                         sorted(self.savedMessages))
+        self.assertEqual(self._etcFiles(), self.savedFiles)
+
+    def testSavedConfigFileReplacesAnOlderOne(self):
+        self._editedConfig()
+        self.writeFile(self.rootDir + '/etc/foo/conf.rpmsave', 'older\n')
+        self.captureOutput(self.erasePkg, self.rootDir, 'foo:run')
+        self.assertEqual(self._etcFiles(), self.savedFiles)
+
+    def testConfigFileStaysWhenItCannotBeSaved(self):
+        self._editedConfig()
+        util.mkdirChain(self.rootDir + '/etc/foo/conf.rpmsave')
+        (rc, s) = self.captureOutput(self.erasePkg, self.rootDir, 'foo:run')
+        self.assertIn('warning: /etc/foo/conf has local changes and '
+                      '/etc/foo/conf.rpmsave is a directory - not removing\n',
+                      s)
+        self.assertEqual(self._etcFiles(), {
+            '/etc/foo/conf' : 'local conf\n',
+            '/etc/foo/init.rpmsave' : 'local init\n' })
+
+    def testConfigFileMadeASymlinkIsSaved(self):
+        self._editedConfig()
+        path = self.rootDir + '/etc/foo/conf'
+        os.unlink(path)
+        os.symlink('elsewhere', path)
+        (rc, s) = self.captureOutput(self.erasePkg, self.rootDir, 'foo:run')
+        self.assertIn(self.savedMessages[0], s)
+        self.assertFalse(os.path.lexists(path))
+        self.assertEqual(os.readlink(path + '.rpmsave'), 'elsewhere')
+
+    def testUnsavedRemovals(self):
+        # the mode alone is no edit, nor is a file which is not configuration
+        self.addComponent('foo:run', '1', fileContents = [
+            ('/etc/foo', 'foo1\n'),
+            ('/etc/cache', rephelp.RegularFile(contents = 'cache1\n',
+                                config = False, transient = True)),
+            ('/usr/bin/foo', 'foo1\n') ])
+        self.updatePkg('foo:run=1')
+        os.chmod(self.rootDir + '/etc/foo', 0o600)
+        self.writeFile(self.rootDir + '/etc/cache', 'local\n')
+        self.writeFile(self.rootDir + '/usr/bin/foo', 'local\n')
+        (rc, s) = self.captureOutput(self.erasePkg, self.rootDir, 'foo:run')
+        self.assertEqual(s, '')
+        self.assertEqual(self._etcFiles(), {})
+        self.assertFalse(os.path.exists(self.rootDir + '/usr/bin/foo.rpmsave'))
+
+    @testhelp.context('rollback')
+    def testRemovedPathIsNotSaved(self):
+        # "conary remove PATH" asks for this very file to go
+        self._editedConfig()
+        self.captureOutput(self.removeFile, self.rootDir, '/etc/foo/conf')
+        self.assertEqual(sorted(self._etcFiles()),
+                         ['/etc/foo/init', '/etc/same'])
+        self.rollback(self.rootDir, 1)
+        self.assertEqual(self._etcFiles(), self.editedFiles)
+
+    def testOlderInitialContentsAreSaved(self):
+        # Nobody edited the file, but the installed version ships another
+        # text, and that is all the database knows
+        for version in ('1', '2'):
+            self.addComponent('foo:run', version, fileContents = [
+                ('/etc/init', rephelp.RegularFile(
+                    contents = 'init%s\n' % version,
+                    config = False, initialContents = True)) ])
+            self.updatePkg('foo:run=' + version)
+        self.assertEqual(self._etcFiles(), { '/etc/init' : 'init1\n' })
+        self.captureOutput(self.erasePkg, self.rootDir, 'foo:run')
+        self.assertEqual(self._etcFiles(), { '/etc/init.rpmsave' : 'init1\n' })
+
+    def testConfigFileTakenOverByAnotherTroveIsNotSaved(self):
+        self.addComponent('foo:run', '1',
+                          fileContents = [ ('/etc/foo', 'one\ntwo\n') ])
+        self.addComponent('bar:run', '1',
+                          fileContents = [ ('/etc/foo', 'one\ntwo\n') ])
+        self.updatePkg('foo:run=1')
+        self.writeFile(self.rootDir + '/etc/foo', 'one\nlocal\n')
+        self.captureOutput(self.updatePkg, ['bar:run=1', '-foo:run'])
+        self.assertEqual(self._etcFiles(), { '/etc/foo' : 'one\nlocal\n' })
+
+    def testFailedEraseRevertsSavedConfigFiles(self):
+        self._editedConfig()
+        self.writeFile(self.rootDir + '/etc/foo/conf.rpmsave', 'older\n')
+        before = self._etcFiles()
+
+        def fail(*args, **kwargs):
+            # the files have been saved by now; .ct* are the journal's backups
+            now = dict((path, text) for path, text in self._etcFiles().items()
+                       if not os.path.basename(path).startswith('.ct'))
+            self.assertEqual(now, self.savedFiles)
+            raise RuntimeError('commit failed')
+
+        self.mock(database.Database, 'commit', fail)
+        self.assertRaises(RuntimeError, self.captureOutput, self.erasePkg,
+                          self.rootDir, 'foo:run')
+        self.unmock()
+        self.assertEqual(self._etcFiles(), before)
 
     @testhelp.context('rollback', 'initialcontents')
     def testInitialContents(self):

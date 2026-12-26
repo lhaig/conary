@@ -56,13 +56,17 @@ class UpdateFlags(util.Flags):
 
     ignoreInitialContents: Flag constant value.  If set, the initialContents
     flag for files is ignored.
+
+    discardModifiedConfigFiles: Flag constant value.  If set, removing a
+    locally modified config or initialContents file leaves no .rpmsave copy.
     """
 
     __slots__ = [ 'merge', 'ignoreUGids', 'missingFilesOkay',
                   'ignoreInitialContents', '_replaceManagedFiles',
                   'replaceUnmanagedFiles', 'replaceModifiedFiles',
                   'replaceModifiedConfigFiles', 'ignoreMissingFiles',
-                  'skipCapsuleOps', '_replaceManagedSet' ]
+                  'skipCapsuleOps', 'discardModifiedConfigFiles',
+                  '_replaceManagedSet' ]
 
     def __init__(self, replaceManagedFiles = False, replaceManagedSet = set(),
                  **kwargs):
@@ -345,6 +349,50 @@ class FilesystemJob:
             return False
         return True
 
+    def _needsSaving(self, fileObj, target, info):
+        """
+        Does target, which is about to be removed, hold configuration the
+        user has changed?
+
+        @param fileObj: the file as the trove being removed has it
+        @param info: result of os.lstat(target)
+        """
+        if (self.isSourceTrove or self.discardModifiedConfigFiles
+                or not fileObj.hasContents):
+            return False
+
+        flags = fileObj.flags
+        if (flags.isSource() or flags.isTransient()
+                or not (flags.isConfig() or flags.isInitialContents())):
+            return False
+
+        if not stat.S_ISREG(info.st_mode):
+            # replaced by a symlink, for example
+            return True
+
+        return sha1helper.sha1FileBin(target) != fileObj.contents.sha1()
+
+    def _saveConfigFile(self, target, opJournal):
+        """
+        Move a config file aside instead of removing it. The suffix is RPM's:
+        tools which read every file in a directory (cron, logrotate,
+        run-parts) know to skip it.
+        """
+        saved = target + '.rpmsave'
+        rootLen = len(self.root.rstrip('/'))
+        savedInfo = util.lstat(saved)
+        if savedInfo and stat.S_ISDIR(savedInfo.st_mode):
+            self.callback.warning('%s has local changes and %s is a directory'
+                                  ' - not removing', target[rootLen:],
+                                  saved[rootLen:])
+            return
+
+        opJournal.backup(saved)
+        opJournal.rename(target, saved)
+        os.rename(target, saved)
+        self.callback.warning('%s saved as %s', target[rootLen:],
+                              saved[rootLen:])
+
     def apply(self, journal = None, opJournal = None, justDatabase = False,
               noScripts = False, capsuleChangeSet = None):
         assert(not self.errors)
@@ -404,6 +452,10 @@ class FilesystemJob:
                     self.callback.warning('%s was changed into a directory'
                                           ' - not removing',
                                           target[rootLen:])
+                    continue
+
+                if self._needsSaving(fileObj, target, info):
+                    self._saveConfigFile(target, opJournal)
                     continue
 
                 opJournal.backup(target)
@@ -1839,6 +1891,10 @@ class FilesystemJob:
 
         if flags is None:
             flags = UpdateFlags(merge = True)
+
+        # _singleTrove sets this; a job which only erases never gets there
+        self.isSourceTrove = False
+        self.discardModifiedConfigFiles = flags.discardModifiedConfigFiles
 
         if hasattr(self.db, 'iterFindPathReferences'):
             # this only works for local databases, not networked repositories

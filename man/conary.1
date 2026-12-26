@@ -115,6 +115,13 @@ Erase all instances of \fItrovename\fP (or only a specified \fIversion\fP)
 from the local system. It has the same syntax as \fBupdate\fR, but trove
 names which are not preceded by a plus or minus are removed instead of
 updated.
+
+A configuration or initialContents file with local changes is not deleted
+but renamed to \fIfile\fP\fB.rpmsave\fP, replacing an older file of that
+name, and a warning is printed.  The same happens when \fBconary update\fP
+installs a version of a trove which no longer has the file, and when
+\fBconary rollback\fP removes a trove.  Rolling the removal back restores the
+file and leaves the copy.
 .TP
 .B localcommit
 Applies a local changeset to the local system.  This is exactly

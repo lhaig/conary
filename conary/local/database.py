@@ -48,6 +48,7 @@ class CommitChangeSetFlags(util.Flags):
                   'test', 'keepJournal', 'replaceModifiedConfigFiles',
                   'skipCapsuleOps', 'noScripts',
                   'ignoreMissingFiles',
+                  'discardModifiedConfigFiles',
                   ]
 
     def shouldRunScripts(self, tagScriptsFile):
@@ -2112,6 +2113,7 @@ class Database(SqlDbRepository):
             skipCapsuleOps = commitFlags.skipCapsuleOps,
             replaceManagedSet = uJob.getAllowedPathConflicts(),
             ignoreMissingFiles=commitFlags.ignoreMissingFiles,
+            discardModifiedConfigFiles=commitFlags.discardModifiedConfigFiles,
             )
 
         if rollbackPhase:
@@ -2354,7 +2356,10 @@ class Database(SqlDbRepository):
             removeCs.newTrove(newTrv.diff(trv)[0])
 
         uJob = UpdateJob(self)
-        self.commitChangeSet(removeCs, uJob, callback = UpdateCallback())
+        # the user named these files: nothing is saved
+        self.commitChangeSet(removeCs, uJob, callback = UpdateCallback(),
+                             commitFlags = CommitChangeSetFlags(
+                                 discardModifiedConfigFiles = True))
 
     def _expandCollections(self, troveInfoList):
         troveSet = set()
