@@ -15,7 +15,8 @@ This is milestone 4 of the roadmap in `prds/done/prd-warren-self-hosting-toolcha
 
 - **Name:** `repo.warrenlinux.org`. A version reads `glibc=repo.warrenlinux.org@warren:1/2.44-1-1`.
 - **Move:** rebuild everything under the new name; do not clone the old packages.
-- **SELinux:** dropped. Nothing built from source links against it.
+- **SELinux:** wanted in Warren, but not in this image. The image here is as small as possible and exists to show that Conary works. Recipes keep SELinux as a build option, so it can be added without rewriting them (section 3.4).
+- **Sources are published too:** anyone who can read the repository can check out a package's recipe and sources, change it and build it locally (US-016).
 - **Goal:** a core image from source. The kernel, systemd, Python, RPM and Rust packages may still come from Fedora; they get a later PRD.
 - **Server:** on existing TydeWhatMay hardware. It fits on `nomad-prod`, with conditions; see section 3.5.
 - Nobody runs Warren yet, so breaking changes are fine: no migration code and no compatibility switches.
@@ -60,11 +61,18 @@ Builds commit to the build repository on the laptop. A separate, deliberate step
 
 ### 3.3 Labels on the new repository
 
-The layout of milestone 1 is kept: `@warren:tools`, `@warren:1-stage1`, `@warren:1`, `@warren:1-devel`, `@warren:1-test`. Only `:1` and `:1-devel` are copied to the server.
+The layout of milestone 1 is kept: `@warren:tools`, `@warren:1-stage1`, `@warren:1`, `@warren:1-devel`, `@warren:1-test`. `:1`, `:1-devel` and `:tools` are copied to the server, each with its `:source` packages, so that others can build with them (US-016).
 
-### 3.4 SELinux while Fedora packages remain
+### 3.4 SELinux: a build option, off for now
 
-Source builds are configured without SELinux and audit. Four packages that stay from Fedora in this milestone need `libselinux` directly: cloud-init, dbus-broker, krb5 and lvm2. The SELinux capsules therefore stay in the image for those four and leave with them later. SELinux itself is switched off (`selinux=0`) as soon as the first of coreutils, PAM or shadow-utils is replaced, because a half-labelled system is worse than none.
+Conary builds one recipe in several flavours, and has a `selinux` flag for this. A recipe that supports SELinux asks for it only when the flag is on:
+
+    if Use.selinux:
+        r.addBuildRequires(['libselinux:devel'])   # and --with-selinux
+
+- This milestone builds the `!selinux` flavour only, for the smallest image.
+- A later PRD builds libselinux, its tools and a policy, then the `selinux` flavour of the same recipes. Both flavours can be on the same label, and a system chooses one.
+- Four Fedora packages that stay in this milestone need `libselinux` directly: cloud-init, dbus-broker, krb5 and lvm2. The SELinux libraries therefore stay in the image as capsules for those four. SELinux is switched off at boot (`selinux=0`) as soon as coreutils, PAM or shadow-utils is replaced, because files written by tools without SELinux support would get wrong labels.
 
 ### 3.5 The server on `nomad-prod`
 
@@ -129,7 +137,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 **Description:** As a user of Warren, I want packages signed, so that a package changed on the server or on the way is refused.
 
 **Acceptance criteria:**
-- [ ] Packages on `:1` and `:1-devel` carry a signature by a Warren release key. The private key is not in the VM, on the server, in a repository or in a log.
+- [ ] Packages on `:1`, `:1-devel` and `:tools` carry a signature by a Warren release key. The private key is not in the VM, on the server, in a repository or in a log.
 - [ ] A client set to require the key (`trustThreshold`) installs a signed package.
 - [ ] The same client refuses a package that is unsigned, signed by another key, or changed after signing. Each case has a test.
 - [ ] The public key is in the image and in the Warren repository on GitHub.
@@ -153,7 +161,8 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 **Description:** As the maintainer, I want one command that publishes finished packages, so that publishing is a decision and not a side effect of a build.
 
 **Acceptance criteria:**
-- [ ] The command copies `:1` and `:1-devel` from the build repository to the server. `:tools`, `:1-stage1`, `:1-test` and all of `localhost` are never copied; a test proves the refusal.
+- [ ] The command copies `:1`, `:1-devel` and `:tools`, binaries and `:source` packages, from the build repository to the server. `:1-stage1`, `:1-test` and all of `localhost` are never copied; a test proves the refusal.
+- [ ] For every binary package on the server, the `:source` package it was built from is there too, with its recipe, patches and tarballs.
 - [ ] It first lists what would be copied, and copies only when told to.
 - [ ] A second run copies nothing. An interrupted run can be repeated.
 - [ ] It refuses an unsigned package.
@@ -167,6 +176,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 **Acceptance criteria:**
 - [ ] A file lists, for each package of section 6.2: version, upstream URL, licence, build tools, build libraries, and whether Fedora's patches matter.
 - [ ] A script orders the packages from that file and fails on a cycle. Each cycle has a written way out (for example, build once without the optional part).
+- [ ] It also lists which of the other 97 source packages the image could do without. The image is meant to be as small as possible: a package is in it only when something else in it, or a check, needs it.
 - [ ] Tools with no package on any label are named. The user approves the final list before US-009 starts.
 
 #### US-009: Build tools from source
@@ -176,6 +186,16 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 - [ ] make, tar, patch, perl, gettext, autoconf, automake, libtool, pkgconf, flex, gperf, ninja and meson, as corrected by US-008, are on `:1-devel`, built by the stage-2 toolchain.
 - [ ] Meson runs on Fedora's Python capsule in this milestone. That is the one accepted Fedora build tool besides those US-008 names.
 - [ ] A check prints the Fedora capsules in the chroot of each build and fails on one that is not on an allowed list. The list only gets shorter.
+
+#### US-016: Others can build Warren packages
+**Description:** As someone else who uses Warren, I want to fetch a package's recipe and sources and build it on my own machine, so that I can check it or change it.
+
+**Acceptance criteria:**
+- [ ] On a machine that has only a read account for the repository, `cvc checkout chrony=repo.warrenlinux.org@warren:1` gives the recipe and its patches.
+- [ ] `cvc cook chrony.recipe` there builds the package, with the tarballs taken from the repository. The upstream site is not contacted.
+- [ ] Changing the recipe and cooking again gives a package that installs into a scratch root. Nothing is written to the Warren repository.
+- [ ] Every build requirement is on `:1`, `:1-devel` or `:tools`. For that, bison, tcl, expect and dejagnu are rebuilt on `:1-devel`; today they exist only on `:1-stage1`. A check fails when a recipe on `:1` needs something that is not published, and lists the Fedora tools US-009 has not replaced yet.
+- [ ] A page in the Warren repository explains it: configuration, checkout, build, and `cvc shadow` for keeping a changed version in one's own repository.
 
 ### Part C: the core image
 
@@ -199,7 +219,8 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 #### US-012: Shell and core tools
 **Acceptance criteria:**
 - [ ] bash, coreutils, sed, grep, gawk, findutils, diffutils, gzip, cpio, procps-ng, psmisc, hostname, iproute and kmod are on `:1` and in the image.
-- [ ] None links against `libselinux` or `libaudit`; a check over the installed files fails if one does.
+- [ ] The `!selinux` builds link against neither `libselinux` nor `libaudit`; a check over the installed files fails if one does.
+- [ ] coreutils, sed and findutils carry the SELinux option in their recipes.
 - [ ] A remaining capsule's install script that calls these tools still works in an empty root.
 - [ ] The image boots in QEMU and Lima.
 
@@ -209,6 +230,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 - [ ] PAM's configuration is a plain set of files owned by Warren packages; authselect is gone.
 - [ ] Logging in over SSH with a key works, `sudo` works for the cloud-init user, a wrong password is refused, and root cannot log in with a password. Each is a test in the VM.
 - [ ] setuid programs are exactly those on a written list, with owner and mode.
+- [ ] util-linux, shadow-utils, PAM, sudo and openssh carry the SELinux option in their recipes.
 - [ ] An update of openssh keeps the host keys and an edited `sshd_config`.
 
 #### US-014: Warren's own base files
@@ -233,7 +255,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 - FR-2: Recipes are written for Warren. Fedora's spec files are a reference for flags and patches; none is built directly.
 - FR-3: If a package cannot be built, the one beneath it is built first. No build is faked and no failing test is skipped without a recorded reason.
 - FR-4: No Fedora capsule is ever committed to `repo.warrenlinux.org`; the existing capsule check covers the new host.
-- FR-5: No source build links against `libselinux`, `libsemanage`, `libsepol` or `libaudit`.
+- FR-5: SELinux support is behind `Use.selinux` in every recipe that has it, never removed. This milestone builds with the flag off, and those builds link against none of `libselinux`, `libsemanage`, `libsepol` and `libaudit`. The flag being on is not tested here.
 - FR-6: Compiled packages keep AArch64 branch protection; the marking check of milestone 1 runs on each.
 - FR-7: Each replacement is committed only after the image with it boots. The previous image group stays installable.
 - FR-8: Nothing is removed from any label.
@@ -244,6 +266,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 
 ### 6.1 Not in this milestone
 
+- SELinux: its libraries, tools and policy, and the `selinux` builds. Later PRD.
 - The kernel, systemd, dbus, Python and its modules, RPM, Rust, cloud-init, dracut, curl, krb5 and gnupg2: next PRD.
 - Public or anonymous access to the repository, and a public launch.
 - Building Fedora capsules under the new name.
@@ -264,7 +287,7 @@ The other 97 source packages (132 RPMs) stay from Fedora. US-008 may move a pack
 
 ## 7. Technical considerations
 
-- **Order.** US-003 comes before anything else is built. US-001, US-002 and US-004 follow in that order. US-005 to US-007 can run beside part B, because nothing in parts B and C needs the server.
+- **Order.** US-003 comes before anything else is built. US-001, US-002 and US-004 follow in that order. US-005 to US-007 and US-016 can run beside part B, because nothing in parts B and C needs the server.
 - **Versions.** The remaining capsules are Fedora 45. A source build needs the same library names and at least the same symbol versions as Fedora's, or a capsule stops working. That ties our versions to Fedora 45's until the next milestone.
 - **RPM's view.** A replaced capsule is no longer in the RPM database, so the remaining capsules' needs must be met by Conary's `rpm:` provisions, as for glibc in milestone 1. File dependencies such as `/bin/sh` have not been tried this way; US-010 or US-012 must check them first.
 - **Old names inside packages.** A package records what it was built with. Stage-1 packages will name `localhost` capsules there; stage-2 toolchain packages name `localhost` only for Fedora tools not yet replaced, such as make and tar.
