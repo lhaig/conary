@@ -176,7 +176,6 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 **Acceptance criteria:**
 - [ ] A file lists, for each package of section 6.2: version, upstream URL, licence, build tools, build libraries, and whether Fedora's patches matter.
 - [ ] A script orders the packages from that file and fails on a cycle. Each cycle has a written way out (for example, build once without the optional part).
-- [ ] It also lists which of the other 97 source packages the image could do without. The image is meant to be as small as possible: a package is in it only when something else in it, or a check, needs it.
 - [ ] Tools with no package on any label are named. The user approves the final list before US-009 starts.
 
 #### US-009: Build tools from source
@@ -283,7 +282,7 @@ If memory gets tight, `nomad-prod` can be made larger for about EUR 3 a month mo
 | Tools and login (US-012, US-013) | 20 | bash, coreutils, sed, grep, gawk, findutils, diffutils, gzip, cpio, util-linux, e2fsprogs, shadow-utils, pam, sudo, openssh, procps-ng, psmisc, iproute, kmod, hostname |
 | Warren's own, or dropped (US-014) | 10 | setup, filesystem, fedora-release, fedora-repos, chkconfig, tzdata, ca-certificates, redhat-systemd-presets, crypto-policies, authselect |
 
-The other 97 source packages (132 RPMs) stay from Fedora. US-008 may move a package between the two lists; the user approves such a change.
+The image keeps its current list of packages (user, 2026-12-26). The other 97 source packages (132 RPMs) stay from Fedora. US-008 may move a package between the two lists; the user approves such a change.
 
 ## 7. Technical considerations
 
